@@ -6,12 +6,12 @@
 -- local io = require 'io'
 require 'torch'
 
-ar = {}
+dlcomm = {}
 
 --------------------------------------------------------------------------------
 -- load all functions from lnexus
 --------------------------------------------------------------------------------
-local _lar = require 'liblar'
+local _ldlcomm = require 'libldlcomm'
 -- import nexus packages directly
 -- for k,v in pairs(_lnexus) do
 --   nexus[k] = v
@@ -20,21 +20,21 @@ local _lar = require 'liblar'
 --------------------------------------------------------------------------------
 -- create ar functions
 --------------------------------------------------------------------------------
-function ar.init()
-  _lar.init()
+function dlcomm.init()
+  _ldlcomm.init()
 end
 
-function ar.finalize()
-   _lar.finalize()
+function dlcomm.finalize()
+   _ldlcomm.finalize()
 end
 
-function ar.get_rank()
-  return _lar.get_rank()
+function dlcomm.get_rank()
+  return _ldlcomm.get_rank()
 end
 
-function ar.allreduce(t, cnt)
-   _lar.allreduce(t:storage(), cnt)
+function dlcomm.allreduce(t, cnt)
+   _ldlcomm.allreduce(t:storage(), cnt)
 end
 
-return ar
+return dlcomm
 

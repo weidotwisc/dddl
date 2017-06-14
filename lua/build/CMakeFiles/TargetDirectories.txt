@@ -1,7 +1,0 @@
-/Users/weiz/dlcomm/lua/build/CMakeFiles/install/local.dir
-/Users/weiz/dlcomm/lua/build/CMakeFiles/install/strip.dir
-/Users/weiz/dlcomm/lua/build/CMakeFiles/install.dir
-/Users/weiz/dlcomm/lua/build/CMakeFiles/list_install_components.dir
-/Users/weiz/dlcomm/lua/build/CMakeFiles/ldlcomm.dir
-/Users/weiz/dlcomm/lua/build/CMakeFiles/rebuild_cache.dir
-/Users/weiz/dlcomm/lua/build/CMakeFiles/edit_cache.dir

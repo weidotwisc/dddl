@@ -1,7 +1,7 @@
 require 'xlua'
 require 'optim'
 require 'nn'
-require 'ar'
+require 'dlcomm'
 require 'cutorch'
 dofile './provider.lua'
 local c = require 'trepl.colorize'
@@ -23,8 +23,8 @@ opt = lapp[[
 
 print(opt)
 
-ar.init()
-rank = ar.get_rank()
+dlcomm.init()
+rank = dlcomm.get_rank()
 gpuID = rank%4 + 1 -- assume we always have 4 GPUs on a server
 print('GPUID ', gpuID)
 cutorch.setDevice(gpuID) 
@@ -144,7 +144,7 @@ function train()
       return f,gradParameters
     end
     optim.sgd(feval, parameters, optimState)
-    ar.allreduce(parameters, parameters:size()[1])
+    dlcomm.allreduce(parameters, parameters:size()[1])
     parameters:div(opt.np)
   end
 
@@ -225,6 +225,6 @@ for i=1,opt.max_epoch do
   train()
   test()
 end
-ar.finalize()
+dlcomm.finalize()
 
 

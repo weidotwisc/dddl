@@ -1,0 +1,29 @@
+DIR=$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )
+export DLCOMM_HOME=$DIR
+if  [ x$DLCOMM_PLATFORM == "xMAC" ] 
+then
+     echo "MAC"
+     export MPI_HOME=/Users/weiz/install
+     export MPICXX=${MPI_HOME}/bin/mpicxx
+     export MPI_INCL_DIR=${MPI_HOME}/include
+     export MPI_LIB_DIR=${MPI_HOME}/lib
+     ##export CXX=/usr/local/CellDLCOMM/gcc/7.1.0/bin/g++-7 ## for -fopenmp
+     export CXX=g++
+elif [ x$DLCOMM_PLATFORM == "xdyce" ] 
+then
+     echo "DYCE"
+     export MPI_HOME=/mnt/nfs/nfsshDLCOMMe/user_homes/weiz/install
+     export MPICXX=${MPI_HOME}/bin/mpicxx
+     export MPI_INCL_DIR=${MPI_HOME}/include
+     export MPI_LIB_DIR=${MPI_HOME}/lib
+     export CXX=g++
+elif [ x$DLCOMM_PLATFORM == "xdigits" ] 
+then
+     echo "digits"
+     export MPI_HOME=/raid/weiz/install
+     export MPICXX=${MPI_HOME}/bin/mpicxx
+     export MPI_INCL_DIR=${MPI_HOME}/include
+     export MPI_LIB_DIR=${MPI_HOME}/lib
+     export CXX=g++
+fi
+     

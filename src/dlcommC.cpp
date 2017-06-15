@@ -6,14 +6,15 @@
  */
 
 #include "dlcommC.h"
+#include "syncp2p/SyncP2P.h"
 #include <stdlib.h>
 #include<mpi.h>
 #include <iostream>
-//#include <cuda.h>
-//#include <cuda_runtime_api.h>
+
 #ifdef __cplusplus
 extern "C"{
 #endif
+//////// Section of common MPI calls /////////////////
 void init(){
 	int provided, claimed;
 	MPI_Init_thread( 0, 0,  MPI_THREAD_MULTIPLE, &provided );// just ask for  MPI_THREAD_MULTIPLE for now
@@ -24,21 +25,37 @@ void init(){
 	std::cout<<"MPI thread support is at level "<<provided<<std::endl;
 
 }
-
-
-void allreduce(float *buf, int count){
-
-	MPI_Allreduce(MPI_IN_PLACE, buf, count, MPI_FLOAT, MPI_SUM,MPI_COMM_WORLD);
-}
-
 int getRank(){
 	int rank;
 	 MPI_Comm_rank (MPI_COMM_WORLD, &rank);
 	 return rank;
 }
+int getWorldSize(){
+	 int world_size;
+	 MPI_Comm_size(MPI_COMM_WORLD, &world_size);
+	 return world_size;
+}
 void finalize(){
 	MPI_Finalize();
 }
+
+////// Section of allreduce /////////////
+void allreduce(float *buf, int count){
+	MPI_Allreduce(MPI_IN_PLACE, buf, count, MPI_FLOAT, MPI_SUM,MPI_COMM_WORLD);
+}
+
+/** Section of SyncP2P */
+dlcomm::SyncP2P *syncP2P;
+void syncp2p_init(int elemenNum){
+	int rank = getRank();
+	int worldSize = getWorldSize();
+	syncP2P = new dlcomm::SyncP2P(rank, worldSize, elemenNum);
+}
+void syncp2p_push_pull_weights(float *weights){
+	syncP2P->pushAndPullWeights(weights);
+}
+/* end of section SyncP2P */
+
 #ifdef __cplusplus
 }
 #endif

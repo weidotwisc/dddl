@@ -7,6 +7,7 @@ then
      export MPICXX=${MPI_HOME}/bin/mpicxx
      export MPI_INCL_DIR=${MPI_HOME}/include
      export MPI_LIB_DIR=${MPI_HOME}/lib
+     export CUDA_HOME=/Developer/NVIDIA/CUDA-8.0
      ##export CXX=/usr/local/CellDLCOMM/gcc/7.1.0/bin/g++-7 ## for -fopenmp
      export CXX=g++
 elif [ x$DLCOMM_PLATFORM == "xdyce" ] 

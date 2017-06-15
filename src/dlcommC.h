@@ -13,11 +13,23 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+// plain common mpi
 void init();
 int getRank();
+int getWorldSize();
+void finalize();
+
+// allreduce
 void allreduce(float *buf, int cnt);
 
-void finalize();
+
+// sync p2p
+/*initialize syncp2p*/
+void syncp2p_init(int elementNum);
+/*syncp2op push and pull weights from neighbors*/
+void syncp2p_push_pull_weights(float *weights);
+
+
 #ifdef __cplusplus
 }
 #endif

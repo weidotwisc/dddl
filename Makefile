@@ -1,22 +1,49 @@
 DLCOMM_SRC := ./src/dlcommC.cpp 
 DLCOMM_OBJS := $(DLCOMM_SRC:%.cpp=%.o)
 
+DLCOMM_SYNCP2P_SRC := ./src/syncp2p/SyncP2P.cpp
+DLCOMM_SYNCP2P_OBJS := $(DLCOMM_SYNCP2P_SRC:%.cpp=%.o)
+
+CUDA_SRC := ./cuda/CudaUtils.cu
+CUDA_OBJS := $(CUDA_SRC:%.cu=%.o)
+
 TEST_SRC := ./test/test.cpp
 TEST_OBJS := $(TEST_SRC:%.cpp=%.o)
+
+NVCC ?= nvcc
+
+DLCOMM_CXXFLAGS := $(CXXFLAGS) -std=c++11 -O3 -I$(CUDA_HOME)/include/ -I$(DLCOMM_HOME)   -fpic -shared 
+DLCOMM_LDFLAGS := $(LDFLAGS) -L$(CUDA_HOME)/lib64 -L$(CUDA_HOME)/lib -lpthread -lcudart -lcublas
+
+ifeq ($(DLCOMM_PLATFORM), MAC)
+	# MAC
+	DLCOMM_CXXFLAGS := $(DLCOMM_CXXFLAGS) -D__APPLE__
+else
+	DLCOMM_CXXFLAGS := $(DLCOMM_CXXFLAGS) -fopenmp
+	DLCOMM_LDFLAGS := $(DLCOMM_LDFLAGS) -fopenmp
+endif
 
 LIBDIR := lib
 
 DLCOMMLIB := $(LIBDIR)/libdlcomm.so
 
 ./src/%.o: ./src/%.cpp
-	$(MPICXX)  -fpic -shared -c $< -o $@
+	$(MPICXX)  -fpic -shared -c $(DLCOMM_CXXFLAGS) $< -o $@
+	
+./src/syncp2p/%.o: ./src/syncp2p/%.cpp
+	echo $(DLCOMM_CXXFLAGS)
+	$(MPICXX)  -fpic -shared -c $(DLCOMM_CXXFLAGS) $< -o $@
+	
+
+./cuda/%.o:	./cuda/%.cu
+	$(NVCC) -m64 -c -Xcompiler -fPIC $(NVCCFLAGS)   $< -o $@
 
 ./test/%.o: ./test/%.cpp	
 	$(CXX) -O3 -c -I${DLCOMM_HOME}/include $< -o $@
 all:libdlcomm
 
-$(DLCOMMLIB):	$(DLCOMM_OBJS)  $(LIBDIR)
-	$(MPICXX) -fpic -shared $(DLCOMM_OBJS) -L${MPI_HOME}/lib -o $@ 
+$(DLCOMMLIB):	$(DLCOMM_OBJS)  $(DLCOMM_SYNCP2P_OBJS) $(CUDA_OBJS)	$(LIBDIR) 
+	$(MPICXX) -fpic -shared $(DLCOMM_OBJS) $(DLCOMM_SYNCP2P_OBJS) $(CUDA_OBJS)	 -L${MPI_HOME}/lib -o $@ $(DLCOMM_LDFLAGS) 
 
 
 $(LIBDIR): $(DLCOMM_OBJS) 

@@ -17,6 +17,7 @@ then
      export MPICXX=${MPI_HOME}/bin/mpicxx
      export MPI_INCL_DIR=${MPI_HOME}/include
      export MPI_LIB_DIR=${MPI_HOME}/lib
+     export CUDA_HOME=/usr/local/cuda
      export CXX=g++
 elif [ x$DLCOMM_PLATFORM == "xdigits" ] 
 then
@@ -25,6 +26,7 @@ then
      export MPICXX=${MPI_HOME}/bin/mpicxx
      export MPI_INCL_DIR=${MPI_HOME}/include
      export MPI_LIB_DIR=${MPI_HOME}/lib
+     export CUDA_HOME=/usr/local/cuda	
      export CXX=g++
 fi
      

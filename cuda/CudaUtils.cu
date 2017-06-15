@@ -9,6 +9,7 @@
 #include <iostream>
 #include<cuda.h>
 #include <cuda_runtime_api.h>
+#include <cublas_v2.h>
 #define MEMORY_ALIGNMENT  4096
 #define ALIGN_UP(x,size) ( ((size_t)x+(size-1))&(~(size-1)) )
 

@@ -8,7 +8,7 @@
 #ifndef CUDAUTILS_H_
 #define CUDAUTILS_H_
 #include <stdio.h>
-#include <cublas_v2.h>
+
 namespace dlcomm {
 #define cudacall(call) \
     do\

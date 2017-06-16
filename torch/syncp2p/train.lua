@@ -23,8 +23,9 @@ opt = lapp[[
 
 print(opt)
 
-dlcomm.init()
+dlcomm.init_mt()
 rank = dlcomm.get_rank()
+world_size = dlcomm.get_world_size();
 gpuID = rank%4 + 1 -- assume we always have 4 GPUs on a server
 print('GPUID ', gpuID)
 cutorch.setDevice(gpuID) 
@@ -128,7 +129,12 @@ function train()
 
   local tic = torch.tic()
   for t,v in ipairs(indices) do
-    xlua.progress(t, #indices)
+     -- added on 2017-06-16
+     if(t > #indices / world_size) then
+	break
+     end
+     -- end of added on 2017-06-16
+    xlua.progress(t, #indices/world_size)
 
     local inputs = provider.trainData.data:index(1,v)
     targets:copy(provider.trainData.labels:index(1,v))

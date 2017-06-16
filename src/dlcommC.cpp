@@ -16,6 +16,9 @@ extern "C"{
 #endif
 //////// Section of common MPI calls /////////////////
 void init(){
+  MPI_Init(NULL, NULL);
+}
+void init_mt(){
 	int provided, claimed;
 	MPI_Init_thread( 0, 0,  MPI_THREAD_MULTIPLE, &provided );// just ask for  MPI_THREAD_MULTIPLE for now
 	if(provided < MPI_THREAD_MULTIPLE){

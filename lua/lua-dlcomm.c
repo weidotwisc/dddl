@@ -39,6 +39,13 @@ static int ldlcomm_init(lua_State *L)
 	return 0;
 }
 
+static int ldlcomm_init_mt(lua_State *L)
+{
+
+	init_mt();
+	return 0;
+}
+
 
 /* THStorage: torch/pkg/torch/lib/TH/generic/THStorage.h */
 static int ldlcomm_allreduce(lua_State *L)
@@ -99,6 +106,7 @@ static int ldlcomm_syncp2p_push_pull_weights(lua_State *L)
 
 static const struct luaL_Reg ldlcomm_functions[] = {
 	{ "init",          ldlcomm_init   },
+	{ "init_mt",          ldlcomm_init_mt   },
 	{ "get_rank",          ldlcomm_get_rank   },
 	{"get_world_size", ldlcomm_get_world_size},
 	{ "allreduce",		   ldlcomm_allreduce},

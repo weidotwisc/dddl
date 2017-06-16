@@ -59,4 +59,4 @@ dlcommtest: $(DLCOMMLIB) $(TEST_OBJS)
 	$(CXX)  $(TEST_OBJS) -o "$@" -L${DLCOMM_HOME}/lib -ldlcomm
 
 clean:
-	$(RM) -fr dlcommtest ./lib ./include *.o ./src/*.o ./test/*.o
+	$(RM) -fr dlcommtest ./lib ./include *.o ./src/*.o ./src/syncp2p/*.o ./test/*.o

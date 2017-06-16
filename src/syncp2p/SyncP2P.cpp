@@ -69,7 +69,7 @@ void SyncP2P::pushAndPullWeights(float *weights){
 	while(ackedNum != toAckNum){
 		int idx;
 		MPI_Status status;
-
+		std::cout<<"about to do a wait_any"<<std::endl;
 		int err = MPI_Waitany(toAckNum, array_of_requests, &idx, &status);
 		 if (err!= MPI_SUCCESS) {
 			std::cerr<<"SyncP2P::pushAndPullWeights  MPI_Waitany failed"<<std::endl;

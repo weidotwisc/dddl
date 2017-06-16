@@ -24,6 +24,11 @@ function dlcomm.init()
   _ldlcomm.init()
 end
 
+function dlcomm.init_mt()
+  _ldlcomm.init_mt()
+end
+
+
 function dlcomm.finalize()
    _ldlcomm.finalize()
 end

@@ -66,11 +66,45 @@ static int ldlcomm_get_rank(lua_State *L){
 	return 1; // 1 means the number of returns is 1
 }
 
+static int ldlcomm_get_world_size(lua_State *L){
+	int res = getWorldSize();
+	lua_pushinteger(L, res); // push integer on the stack
+	return 1; // 1 means the number of returns is 1
+}
+
+static int ldlcomm_syncp2p_init(lua_State *L)
+{
+
+	ldlcomm_THStorage  *t;
+	const char *type;
+
+	
+	int cnt =  luaL_checkint(L, 1);
+	syncp2p_init(cnt);
+	
+	return 0;
+}
+
+static int ldlcomm_syncp2p_push_pull_weights(lua_State *L)
+{
+
+	ldlcomm_THStorage  *t;
+	const char *type;
+
+	type = luaT_typename(L, 1);
+	t = luaT_toudata(L, 1, type);
+	syncp2p_push_pull_weights((float*)t->data);
+	return 0;
+}
+
 static const struct luaL_Reg ldlcomm_functions[] = {
 	{ "init",          ldlcomm_init   },
 	{ "get_rank",          ldlcomm_get_rank   },
+	{"get_world_size", ldlcomm_get_world_size},
 	{ "allreduce",		   ldlcomm_allreduce},
 	{ "finalize", ldlcomm_finalize},
+	{"syncp2p_push_pull_weights", ldlcomm_syncp2p_push_pull_weights},
+	{"syncp2p_ldlcomm_syncp2p_init", ldlcomm_syncp2p_init},
 	{ NULL,            NULL                 },
 };
  

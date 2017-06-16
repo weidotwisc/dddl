@@ -32,9 +32,22 @@ function dlcomm.get_rank()
   return _ldlcomm.get_rank()
 end
 
+function dlcomm.get_world_size()
+   return _ldlcomm.get_world_size()
+end
+
 function dlcomm.allreduce(t, cnt)
    _ldlcomm.allreduce(t:storage(), cnt)
 end
+
+function dlcomm.syncp2p_init()
+   _ldlcomm.syncp2p_init()
+end
+
+function dlcomm.syncp2p_push_pull_weights(t)
+   _ldlcomm.syncp2p_push_pull_weights(t:storage())
+end
+
 
 return dlcomm
 

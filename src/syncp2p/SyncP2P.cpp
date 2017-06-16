@@ -29,10 +29,10 @@ SyncP2P::SyncP2P(int _rank, int _worldSize, int _elemNum) :rank(_rank),
 // we probably need a better communicator scheme
 void SyncP2P::initMPIRelated(){
   //array_of_requests = new MPI_Request[4];
-	array_of_requests[0] = s1Request;
-	array_of_requests[1] = s2Request;
-	array_of_requests[2] = r1Request;
-	array_of_requests[3] = r2Request;
+	s1Request = &array_of_requests[0];
+	s2Request = &array_of_requests[1];
+	r1Request = &array_of_requests[2];
+	r2Request = &array_of_requests[3];
 	dType = MPI_FLOAT;
 	s1Comm = MPI_COMM_WORLD;
 	s1Tag = rank;
@@ -43,8 +43,8 @@ void SyncP2P::initMPIRelated(){
 	r2Comm = MPI_COMM_WORLD;
 	r2Tag = rightRank;
 
-	MPI_Irecv(recvBuf1, elemNum, dType, leftRank, r1Tag, r1Comm, &r1Request);
-	MPI_Irecv(recvBuf2, elemNum, dType, rightRank, r2Tag, r2Comm, &r2Request);
+	MPI_Irecv(recvBuf1, elemNum, dType, leftRank, r1Tag, r1Comm, r1Request);
+	MPI_Irecv(recvBuf2, elemNum, dType, rightRank, r2Tag, r2Comm, r2Request);
 }
 
 SyncP2P::~SyncP2P() {
@@ -61,15 +61,14 @@ void SyncP2P::pushAndPullWeights(float *weights){
 	CudaUtils::memcpyDevice2Host(sendBuf1, weights, elemSz);
 	CudaUtils::memcpyDevice2Host(sendBuf2, weights, elemSz);
 	// send to the left rank
-	MPI_Isend(sendBuf1, elemNum, dType, leftRank, s1Tag, s1Comm, &s1Request);
+	MPI_Isend(sendBuf1, elemNum, dType, leftRank, s1Tag, s1Comm, s1Request);
 	// send to the right rank
-	MPI_Isend(sendBuf2, elemNum, dType, rightRank, s2Tag, s2Comm, &s2Request);
+	MPI_Isend(sendBuf2, elemNum, dType, rightRank, s2Tag, s2Comm, s2Request);
 	int ackedNum = 0;
 	int toAckNum = 4;
 	while(ackedNum != toAckNum){
 		int idx;
 		MPI_Status status;
-		std::cout<<"about to do a wait_any"<<std::endl;
 		int err = MPI_Waitany(toAckNum, array_of_requests, &idx, &status);
 		 if (err!= MPI_SUCCESS) {
 			std::cerr<<"SyncP2P::pushAndPullWeights  MPI_Waitany failed"<<std::endl;
@@ -91,8 +90,8 @@ void SyncP2P::pushAndPullWeights(float *weights){
 		wBuf[i] += recvBuf1[i]+recvBuf2[i];
 	}
 	CudaUtils::memcpyHost2Device(weights, wBuf, elemSz);
-	MPI_Irecv(recvBuf1, elemNum, dType, leftRank, r1Tag, r1Comm, &r1Request);
-	MPI_Irecv(recvBuf2, elemNum, dType, rightRank, r2Tag, r2Comm, &r2Request);
+	MPI_Irecv(recvBuf1, elemNum, dType, leftRank, r1Tag, r1Comm, r1Request);
+	MPI_Irecv(recvBuf2, elemNum, dType, rightRank, r2Tag, r2Comm, r2Request);
 	MPI_Barrier(MPI_COMM_WORLD);
 
 }

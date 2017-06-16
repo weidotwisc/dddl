@@ -37,15 +37,15 @@ private:
 	MPI_Datatype dType;
 	MPI_Comm s1Comm;
 	int s1Tag;
-	MPI_Request s1Request;
+	MPI_Request *s1Request;
 	MPI_Comm s2Comm;
 	int s2Tag;
-	MPI_Request s2Request;
+	MPI_Request *s2Request;
 	MPI_Comm r1Comm;
-	MPI_Request r1Request;
+	MPI_Request *r1Request;
 	int r1Tag;
 	MPI_Comm r2Comm;
-	MPI_Request r2Request;
+	MPI_Request *r2Request;
 	int r2Tag;
 };
 

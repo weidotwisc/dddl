@@ -26,7 +26,7 @@ SyncP2P::SyncP2P(int _rank, int _worldSize, int _elemNum) :rank(_rank),
 
 }
 
-// we probably need a better communicator scheme
+// we will need a better communicator scheme
 void SyncP2P::initMPIRelated(){
   //array_of_requests = new MPI_Request[4];
 	s1Request = &array_of_requests[0];

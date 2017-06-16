@@ -15,6 +15,7 @@ extern "C" {
 #endif
 // plain common mpi
 void init();
+  void init_mt();
 int getRank();
 int getWorldSize();
 void finalize();

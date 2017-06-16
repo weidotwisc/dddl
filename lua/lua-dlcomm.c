@@ -104,7 +104,7 @@ static const struct luaL_Reg ldlcomm_functions[] = {
 	{ "allreduce",		   ldlcomm_allreduce},
 	{ "finalize", ldlcomm_finalize},
 	{"syncp2p_push_pull_weights", ldlcomm_syncp2p_push_pull_weights},
-	{"syncp2p_ldlcomm_syncp2p_init", ldlcomm_syncp2p_init},
+	{"syncp2p_init", ldlcomm_syncp2p_init},
 	{ NULL,            NULL                 },
 };
  

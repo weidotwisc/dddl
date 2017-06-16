@@ -40,8 +40,8 @@ function dlcomm.allreduce(t, cnt)
    _ldlcomm.allreduce(t:storage(), cnt)
 end
 
-function dlcomm.syncp2p_init()
-   _ldlcomm.syncp2p_init()
+function dlcomm.syncp2p_init(cnt)
+   _ldlcomm.syncp2p_init(cnt)
 end
 
 function dlcomm.syncp2p_push_pull_weights(t)

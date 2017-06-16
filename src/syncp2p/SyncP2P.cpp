@@ -28,11 +28,11 @@ SyncP2P::SyncP2P(int _rank, int _worldSize, int _elemNum) :rank(_rank),
 
 // we probably need a better communicator scheme
 void SyncP2P::initMPIRelated(){
-	array_of_requests = new MPI_Request[4];
-	s1Request = array_of_requests[0];
-	s2Request = array_of_requests[1];
-	r1Request = array_of_requests[2];
-	r2Request = array_of_requests[3];
+  //array_of_requests = new MPI_Request[4];
+	array_of_requests[0] = s1Request;
+	array_of_requests[1] = s2Request;
+	array_of_requests[2] = r1Request;
+	array_of_requests[3] = r2Request;
 	dType = MPI_FLOAT;
 	s1Comm = MPI_COMM_WORLD;
 	s1Tag = rank;
@@ -53,7 +53,7 @@ SyncP2P::~SyncP2P() {
 	delete [] sendBuf2;
 	delete [] recvBuf1;
 	delete [] recvBuf2;
-	delete [] array_of_requests;
+	
 }
 
 void SyncP2P::pushAndPullWeights(float *weights){

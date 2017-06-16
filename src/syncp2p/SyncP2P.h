@@ -33,7 +33,7 @@ private:
 	float *wBuf; // on CPU hold my current weights
 
 // mpi related
-	MPI_Request *array_of_requests;
+	MPI_Request array_of_requests[4];
 	MPI_Datatype dType;
 	MPI_Comm s1Comm;
 	int s1Tag;

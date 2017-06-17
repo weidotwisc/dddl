@@ -41,6 +41,11 @@ function dlcomm.get_world_size()
    return _ldlcomm.get_world_size()
 end
 
+function dlcomm.bcast(t, cnt)
+   _ldlcomm.bcast(t:storage(), cnt)
+end
+
+
 function dlcomm.allreduce(t, cnt)
    _ldlcomm.allreduce(t:storage(), cnt)
 end

@@ -21,6 +21,7 @@ int getWorldSize();
 void finalize();
 
 // allreduce
+void bcast(float *buf, int cnt);
 void allreduce(float *buf, int cnt);
 
 

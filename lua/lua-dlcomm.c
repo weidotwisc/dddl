@@ -62,6 +62,21 @@ static int ldlcomm_allreduce(lua_State *L)
 	return 0;
 }
 
+static int ldlcomm_bcast(lua_State *L)
+{
+
+	ldlcomm_THStorage  *t;
+	const char *type;
+
+	type = luaT_typename(L, 1);
+	t = luaT_toudata(L, 1, type);
+	int sz =  luaL_checkint(L, 2);
+	bcast((float*) t->data, sz);
+
+	return 0;
+}
+
+
 static int ldlcomm_finalize(lua_State *L){
   finalize();
   return 0;
@@ -109,6 +124,7 @@ static const struct luaL_Reg ldlcomm_functions[] = {
 	{ "init_mt",          ldlcomm_init_mt   },
 	{ "get_rank",          ldlcomm_get_rank   },
 	{"get_world_size", ldlcomm_get_world_size},
+	{"bcast", ldlcomm_bcast},
 	{ "allreduce",		   ldlcomm_allreduce},
 	{ "finalize", ldlcomm_finalize},
 	{"syncp2p_push_pull_weights", ldlcomm_syncp2p_push_pull_weights},

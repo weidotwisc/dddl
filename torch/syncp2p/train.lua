@@ -98,6 +98,7 @@ parameters,gradParameters = model:getParameters()
 
 --- added on 2017-06-16
 dlcomm.syncp2p_init(parameters:size()[1])
+dlcomm.bcast(parameters, parameters:size()[1])
 --- end of added on 2017-06-16
 
 print(c.blue'==>' ..' setting criterion')

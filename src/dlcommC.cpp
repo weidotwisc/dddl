@@ -42,7 +42,14 @@ void finalize(){
 	MPI_Finalize();
 }
 
+
+
 ////// Section of allreduce /////////////
+void bcast(float *buffer, int count){
+	MPI_Bcast(buffer, count, MPI_FLOAT, 0, MPI_COMM_WORLD);
+
+}
+
 void allreduce(float *buf, int count){
 	MPI_Allreduce(MPI_IN_PLACE, buf, count, MPI_FLOAT, MPI_SUM,MPI_COMM_WORLD);
 }

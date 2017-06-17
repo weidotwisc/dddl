@@ -183,7 +183,8 @@ function test()
   confusion:updateValids()
   print('Test accuracy:', confusion.totalValid * 100)
   
-  if testLogger then
+  --if testLogger then
+  if false then -- 2017-06-16 not logging test yet
     paths.mkdir(opt.save)
     testLogger:add{train_acc, confusion.totalValid * 100}
     testLogger:style{'-','-'}
@@ -222,7 +223,8 @@ function test()
   end
 
   -- save model every 50 epochs
-  if epoch % 50 == 0 then
+  --if epoch % 50 == 0 then
+  if false == 0 then -- 2017-06-16 not checkpoint yet
     local filename = paths.concat(opt.save, 'model.net')
     print('==> saving model to '..filename)
     torch.save(filename, model:get(3):clearState())

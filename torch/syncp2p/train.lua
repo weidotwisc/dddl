@@ -141,7 +141,7 @@ function train()
      if(t > #indices / world_size) then
 	break
      end
-     if(solver.type=="syncp2padv") then
+     if(opt.solver=="syncp2padv") then
 	dlcomm.syncp2padv_push_weights(parameters)
      end
      -- end of added on 2017-06-16

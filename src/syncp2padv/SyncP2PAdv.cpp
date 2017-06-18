@@ -7,6 +7,7 @@
 
 #include "SyncP2PAdv.h"
 #include "cuda/CudaUtils.h"
+#include <string.h>
 namespace dlcomm {
 
 SyncP2PAdv::SyncP2PAdv(int _rank, int _worldSize, int _elemNum) :rank(_rank),
@@ -69,8 +70,10 @@ void SyncP2PAdv::initPthreadRelated(){
 
 
   void SyncP2PAdv::_pushWeights(){
-	  CudaUtils::memcpyDevice2Host(sendBuf1, wBuf, elemSz);
-	  	CudaUtils::memcpyDevice2Host(sendBuf2, wBuf, elemSz);
+	//  CudaUtils::memcpyDevice2Host(sendBuf1, wBuf, elemSz);
+	 // 	CudaUtils::memcpyDevice2Host(sendBuf2, wBuf, elemSz);
+	  memcpy(sendBuf1, wBuf, elemSz);
+	  memcpy(sendBuf1, wBuf, elemSz);
 	  	// send to the left rank
 	  	MPI_Isend(sendBuf1, elemNum, dType, leftRank, s1Tag, s1Comm, s1Request);
 	  	// send to the right rank

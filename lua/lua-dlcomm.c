@@ -119,6 +119,44 @@ static int ldlcomm_syncp2p_push_pull_weights(lua_State *L)
 	return 0;
 }
 
+static int ldlcomm_syncp2padv_init(lua_State *L)
+{
+
+	ldlcomm_THStorage  *t;
+	const char *type;
+
+	
+	int cnt =  luaL_checkint(L, 1);
+	syncp2padv_init(cnt);
+	
+	return 0;
+}
+
+static int ldlcomm_syncp2padv_push_weights(lua_State *L)
+{
+
+	ldlcomm_THStorage  *t;
+	const char *type;
+
+	type = luaT_typename(L, 1);
+	t = luaT_toudata(L, 1, type);
+	syncp2padv_push_weights((float*)t->data);
+	return 0;
+}
+
+static int ldlcomm_syncp2padv_pull_weights(lua_State *L)
+{
+
+	ldlcomm_THStorage  *t;
+	const char *type;
+
+	type = luaT_typename(L, 1);
+	t = luaT_toudata(L, 1, type);
+	syncp2padv_pull_weights((float*)t->data);
+	return 0;
+}
+
+
 static const struct luaL_Reg ldlcomm_functions[] = {
 	{ "init",          ldlcomm_init   },
 	{ "init_mt",          ldlcomm_init_mt   },
@@ -127,8 +165,12 @@ static const struct luaL_Reg ldlcomm_functions[] = {
 	{"bcast", ldlcomm_bcast},
 	{ "allreduce",		   ldlcomm_allreduce},
 	{ "finalize", ldlcomm_finalize},
-	{"syncp2p_push_pull_weights", ldlcomm_syncp2p_push_pull_weights},
 	{"syncp2p_init", ldlcomm_syncp2p_init},
+	{"syncp2p_push_pull_weights", ldlcomm_syncp2p_push_pull_weights},
+	{"syncp2padv_init", ldlcomm_syncp2padv_init},
+	{"syncp2padv_push_weights", ldlcomm_syncp2padv_push_weights},
+	{"syncp2padv_pull_weights", ldlcomm_syncp2padv_pull_weights},
+
 	{ NULL,            NULL                 },
 };
  

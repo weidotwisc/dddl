@@ -19,6 +19,7 @@ opt = lapp[[
    --backend                  (default nn)            backend
    --type                     (default cuda)          cuda/float/cl
    --np                       (default 1)             number of processes
+   --solver                   (default "syncp2p")     type of solvers
 ]]
 
 print(opt)
@@ -97,7 +98,13 @@ testLogger.showPlot = false
 parameters,gradParameters = model:getParameters()
 
 --- added on 2017-06-16
-dlcomm.syncp2p_init(parameters:size()[1])
+if(opt.solver == "syncp2p") then
+   dlcomm.syncp2p_init(parameters:size()[1])
+elseif(opt.solver == "syncp2padv") then
+   dlcomm.syncp2padv_init(parameters:size()[1])
+elseif(opt.solver == "asyncp2p") then
+   -- TODO
+end
 dlcomm.bcast(parameters, parameters:size()[1])
 --- end of added on 2017-06-16
 
@@ -134,6 +141,9 @@ function train()
      if(t > #indices / world_size) then
 	break
      end
+     if(solver.type=="syncp2padv") then
+	dlcomm.syncp2padv_push_weights(parameters)
+     end
      -- end of added on 2017-06-16
     xlua.progress(t, #indices/world_size)
 
@@ -155,8 +165,13 @@ function train()
     end
     optim.sgd(feval, parameters, optimState)
     -- added on 2017-06-16
-    dlcomm.syncp2p_push_pull_weights(parameters)
-    parameters:div(3)
+    if(opt.solver == "syncp2p") then
+       dlcomm.syncp2p_push_pull_weights(parameters)
+       parameters:div(3)
+    elseif(opt.solver == "syncp2padv") then
+       dlcomm.syncp2padv_pull_weights(parameters)
+       parameters:div(3)
+    end
     -- end of added on 2017-06-16
   end
 

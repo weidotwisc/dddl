@@ -19,18 +19,24 @@ void init();
 int getRank();
 int getWorldSize();
 void finalize();
-
-// allreduce
 void bcast(float *buf, int cnt);
 void allreduce(float *buf, int cnt);
 
 
-// sync p2p
+/* beginning  syncp2p */
 /*initialize syncp2p*/
 void syncp2p_init(int elementNum);
 /*syncp2op push and pull weights from neighbors*/
 void syncp2p_push_pull_weights(float *weights);
+/* end of  syncp2p*/
 
+/** beginning syncp2padv **/
+void syncp2padv_init(int elementNum);
+/*push weights to neighbors and recieve and the same time*/
+void syncp2padv_push_weights(float *weights);
+/*recieve weights from neighbors*/
+void syncp2padv_pull_weights(float *weights);
+/** end of syncp2padv **/
 
 #ifdef __cplusplus
 }

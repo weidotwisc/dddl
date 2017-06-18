@@ -7,6 +7,7 @@
 
 #include "dlcommC.h"
 #include "syncp2p/SyncP2P.h"
+#include "syncp2padv/SyncP2PAdv.h"
 #include <stdlib.h>
 #include<mpi.h>
 #include <iostream>
@@ -63,6 +64,21 @@ void syncp2p_init(int elemenNum){
 }
 void syncp2p_push_pull_weights(float *weights){
 	syncP2P->pushAndPullWeights(weights);
+}
+/* end of section SyncP2P */
+
+/** Section of SyncP2P */
+dlcomm::SyncP2PAdv *syncP2PAdv;
+void syncp2padv_init(int elemenNum){
+	int rank = getRank();
+	int worldSize = getWorldSize();
+	syncP2PAdv = new dlcomm::SyncP2PAdv(rank, worldSize, elemenNum);
+}
+void syncp2padv_push_weights(float *weights){
+	syncP2PAdv->pushWeights(weights);
+}
+void syncp2padv_pull_weights(float *weights){
+	syncP2PAdv->pullWeights(weights);
 }
 /* end of section SyncP2P */
 

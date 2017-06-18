@@ -58,6 +58,18 @@ function dlcomm.syncp2p_push_pull_weights(t)
    _ldlcomm.syncp2p_push_pull_weights(t:storage())
 end
 
+function dlcomm.syncp2padv_init(cnt)
+   _ldlcomm.syncp2padv_init(cnt)
+end
+
+function dlcomm.syncp2padv_push_weights(t)
+   _ldlcomm.syncp2padv_push_weights(t:storage())
+end
+
+function dlcomm.syncp2padv_pull_weights(t)
+   _ldlcomm.syncp2padv_pull_weights(t:storage())
+end
+
 
 return dlcomm
 

@@ -1,0 +1,61 @@
+/*
+ * SyncP2PAdv.h
+ *
+ *  Created on: Jun 16, 2017
+ *      Author: weiz
+ */
+
+#ifndef SRC_SYNCP2PADV_SYNCP2PADV_H_
+#define SRC_SYNCP2PADV_SYNCP2PADV_H_
+#include <mpi.h>
+namespace dlcomm {
+
+/*
+ * synchronous p2p, w/ pushing weights pull weights in comm thread
+ */
+class SyncP2PAdv {
+public:
+	SyncP2PAdv(int rank, int worldSize, int elemNum);
+	/* send the weights to the neighbors */
+	void pushWeights(float *weights);
+
+	/*aggregate weights */
+	void pullWeights(float *weights);
+
+private:
+	int rank;
+	int leftRank;
+	int rightRank;
+	int worldSize;
+	int elemNum;
+	int elemSz;
+	void initMPIRelated();
+	float *sendBuf1; // on CPU
+	float *sendBuf2; // on CPU
+	float *recvBuf1; // on CPU
+	float *recvBuf2;    // on CPU
+	float *wBuf; // on CPU hold my current weights
+
+// mpi related
+	MPI_Request array_of_requests[4];
+	MPI_Datatype dType;
+	MPI_Comm s1Comm;
+	int s1Tag;
+	MPI_Request *s1Request;
+	MPI_Comm s2Comm;
+	int s2Tag;
+	MPI_Request *s2Request;
+	MPI_Comm r1Comm;
+	MPI_Request *r1Request;
+	int r1Tag;
+	MPI_Comm r2Comm;
+	MPI_Request *r2Request;
+	int r2Tag;
+
+
+	virtual ~SyncP2PAdv();
+};
+
+} /* namespace dlcomm */
+
+#endif /* SRC_SYNCP2PADV_SYNCP2PADV_H_ */

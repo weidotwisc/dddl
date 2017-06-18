@@ -8,6 +8,7 @@
 #ifndef SRC_SYNCP2PADV_SYNCP2PADV_H_
 #define SRC_SYNCP2PADV_SYNCP2PADV_H_
 #include <mpi.h>
+#include <pthread.h>
 namespace dlcomm {
 
 /*
@@ -52,7 +53,20 @@ private:
 	MPI_Request *r2Request;
 	int r2Tag;
 
-
+// comm thd related
+	void initPthreadRelated();
+	pthread_t commTid;
+	void _pushWeights();
+	void commThdBody();
+	void initCommThd();
+    static void* staticCommThdHelper(void *voidArgs);
+    void startCommThd();
+    pthread_mutex_t pushMtx;
+    pthread_cond_t  pushCV;
+    int pushCnt;
+    pthread_mutex_t pullMtx;
+    pthread_cond_t pullCV;
+    int pullCnt;
 	virtual ~SyncP2PAdv();
 };
 

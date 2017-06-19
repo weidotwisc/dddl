@@ -73,17 +73,23 @@ void SyncP2PAdv::initPthreadRelated(){
 	//  CudaUtils::memcpyDevice2Host(sendBuf1, wBuf, elemSz);
 	 // 	CudaUtils::memcpyDevice2Host(sendBuf2, wBuf, elemSz);
 	  memcpy(sendBuf1, wBuf, elemSz);
-	  memcpy(sendBuf1, wBuf, elemSz);
+	  //std::cout<<"here 1"<<std::endl;
+	  memcpy(sendBuf2, wBuf, elemSz);
+	  //std::cout<<"here 2"<<std::endl;
 	  	// send to the left rank
 	  	MPI_Isend(sendBuf1, elemNum, dType, leftRank, s1Tag, s1Comm, s1Request);
+		//std::cout<<"here 3"<<std::endl;
 	  	// send to the right rank
 	  	MPI_Isend(sendBuf2, elemNum, dType, rightRank, s2Tag, s2Comm, s2Request);
+		//std::cout<<"here 4"<<std::endl;
 	  	int ackedNum = 0;
 	  	int toAckNum = 4;
 	  	while(ackedNum != toAckNum){
 	  		int idx;
 	  		MPI_Status status;
+			//std::cout<<"rank"<<rank<<" here 5"<<std::endl;
 	  		int err = MPI_Waitany(toAckNum, array_of_requests, &idx, &status);
+			//std::cout<<"rank"<<rank<<" here 6"<<std::endl;
 	  		 if (err!= MPI_SUCCESS) {
 	  			std::cerr<<"SyncP2P::pushAndPullWeights  MPI_Waitany failed"<<std::endl;
 	  			exit(1);
@@ -124,7 +130,10 @@ void SyncP2PAdv::initPthreadRelated(){
     	 	  while(pushCnt==0){
     	 		  pthread_cond_wait(&pushCV, &pushMtx);
     	 	  }
+		  //std::cout<<"rank"<<rank<<" comm thd is about to  push weights"<<std::endl;
     	 	  this->_pushWeights();
+		  //std::cout<<"rank"<<rank<<" comm thd finished pushing weights"<<std::endl;
+
     	 	  pushCnt--;
     	 	  pthread_cond_signal(&pushCV);
     	 	  pthread_mutex_unlock(&pushMtx);
@@ -168,11 +177,14 @@ void SyncP2PAdv::initPthreadRelated(){
    * Main thread calls pushWeight
    */
 void SyncP2PAdv::pushWeights(float *weights){
+  
 	pthread_mutex_lock(&pushMtx);
 	while(pushCnt == 1){
 		pthread_cond_wait(&pushCV, &pushMtx);
  	}
+
 	CudaUtils::memcpyDevice2Host(wBuf, weights, elemSz);
+
 	pushCnt++;
 	pthread_cond_signal(&pushCV);
 	pthread_mutex_unlock(&pushMtx);

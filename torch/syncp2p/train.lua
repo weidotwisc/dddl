@@ -164,6 +164,7 @@ function train()
       return f,gradParameters
     end
     optim.sgd(feval, parameters, optimState)
+    --print("finish sgd for one batch")
     -- added on 2017-06-16
     if(opt.solver == "syncp2p") then
        dlcomm.syncp2p_push_pull_weights(parameters)

@@ -70,26 +70,24 @@ void SyncP2PAdv::initPthreadRelated(){
 
 
   void SyncP2PAdv::_pushWeights(){
-	//  CudaUtils::memcpyDevice2Host(sendBuf1, wBuf, elemSz);
-	 // 	CudaUtils::memcpyDevice2Host(sendBuf2, wBuf, elemSz);
 	  memcpy(sendBuf1, wBuf, elemSz);
-	  //std::cout<<"here 1"<<std::endl;
+
 	  memcpy(sendBuf2, wBuf, elemSz);
-	  //std::cout<<"here 2"<<std::endl;
+
 	  	// send to the left rank
-	  	MPI_Isend(sendBuf1, elemNum, dType, leftRank, s1Tag, s1Comm, s1Request);
-		//std::cout<<"here 3"<<std::endl;
+	  MPI_Isend(sendBuf1, elemNum, dType, leftRank, s1Tag, s1Comm, s1Request);
+
 	  	// send to the right rank
-	  	MPI_Isend(sendBuf2, elemNum, dType, rightRank, s2Tag, s2Comm, s2Request);
-		//std::cout<<"here 4"<<std::endl;
+	  MPI_Isend(sendBuf2, elemNum, dType, rightRank, s2Tag, s2Comm, s2Request);
+
 	  	int ackedNum = 0;
 	  	int toAckNum = 4;
 	  	while(ackedNum != toAckNum){
 	  		int idx;
 	  		MPI_Status status;
-			//std::cout<<"rank"<<rank<<" here 5"<<std::endl;
+
 	  		int err = MPI_Waitany(toAckNum, array_of_requests, &idx, &status);
-			//std::cout<<"rank"<<rank<<" here 6"<<std::endl;
+
 	  		 if (err!= MPI_SUCCESS) {
 	  			std::cerr<<"SyncP2P::pushAndPullWeights  MPI_Waitany failed"<<std::endl;
 	  			exit(1);
@@ -103,13 +101,7 @@ void SyncP2PAdv::initPthreadRelated(){
 	  		 }
 	  		 ackedNum++;
 	  	}
-/*	  #ifndef __APPLE__
-	  #pragma omp parallel for
-	  #endif
-	  	for(int i = 0; i < elemNum; ++i){
-	  		wBuf[i] += recvBuf1[i]+recvBuf2[i];
-	  	}
-	  	CudaUtils::memcpyHost2Device(weights, wBuf, elemSz); */
+
 	  	MPI_Irecv(recvBuf1, elemNum, dType, leftRank, r1Tag, r1Comm, r1Request);
 	  	MPI_Irecv(recvBuf2, elemNum, dType, rightRank, r2Tag, r2Comm, r2Request);
 	  	MPI_Barrier(MPI_COMM_WORLD);

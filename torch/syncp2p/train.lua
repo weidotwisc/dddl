@@ -19,7 +19,7 @@ opt = lapp[[
    --backend                  (default nn)            backend
    --type                     (default cuda)          cuda/float/cl
    --np                       (default 1)             number of processes
-   --solver                   (default "syncp2p")     type of solvers
+   --solver                   (default "syncp2p")     type of solvers syncp2p|synp2padv|asynp2p
 ]]
 
 print(opt)
@@ -103,7 +103,7 @@ if(opt.solver == "syncp2p") then
 elseif(opt.solver == "syncp2padv") then
    dlcomm.syncp2padv_init(parameters:size()[1])
 elseif(opt.solver == "asyncp2p") then
-   -- TODO
+   dlcomm.asyncp2_init(parameters::size()[1])
 end
 dlcomm.bcast(parameters, parameters:size()[1])
 --- end of added on 2017-06-16
@@ -158,7 +158,10 @@ function train()
       local f = criterion:forward(outputs, targets)
       local df_do = criterion:backward(outputs, targets)
       model:backward(inputs, df_do)
-
+      if(opt.solver == "asyncp2p") then
+	 dlcomm.asyncp2p_pull_weights(parameters)
+	 parameters:div(2) -- pull weights
+      end
       confusion:batchAdd(outputs, targets)
 
       return f,gradParameters
@@ -172,6 +175,8 @@ function train()
     elseif(opt.solver == "syncp2padv") then
        dlcomm.syncp2padv_pull_weights(parameters)
        parameters:div(3)
+    elseif(opt.solver == "asyncp2p") then
+       dlcomm.asyncp2p_push_weights(parameters)
     end
     -- end of added on 2017-06-16
   end

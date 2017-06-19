@@ -38,6 +38,16 @@ void syncp2padv_push_weights(float *weights);
 void syncp2padv_pull_weights(float *weights);
 /** end of syncp2padv **/
 
+/** beginning asyncp2p **/
+void asyncp2p_init(int elementNum);
+/*push weights to neighbors and recieve and the same time*/
+void asyncp2p_push_weights(float *weights);
+/*recieve weights from neighbors*/
+void asyncp2p_pull_weights(float *weights);
+/** end of asyncp2p **/
+
+
+  
 #ifdef __cplusplus
 }
 #endif

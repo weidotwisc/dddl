@@ -8,6 +8,7 @@
 #include "dlcommC.h"
 #include "syncp2p/SyncP2P.h"
 #include "syncp2padv/SyncP2PAdv.h"
+#include "asyncp2p/AsyncP2P.h"
 #include <stdlib.h>
 #include<mpi.h>
 #include <iostream>
@@ -67,7 +68,7 @@ void syncp2p_push_pull_weights(float *weights){
 }
 /* end of section SyncP2P */
 
-/** Section of SyncP2P */
+/** Section of SyncP2PAdv */
 dlcomm::SyncP2PAdv *syncP2PAdv;
 void syncp2padv_init(int elemenNum){
 	int rank = getRank();
@@ -80,8 +81,24 @@ void syncp2padv_push_weights(float *weights){
 void syncp2padv_pull_weights(float *weights){
 	syncP2PAdv->pullWeights(weights);
 }
-/* end of section SyncP2P */
+/* end of section SyncP2PAdv */
 
+/** Section of SyncP2PAdv */
+dlcomm::AsyncP2P *asyncP2P;
+void asyncp2p_init(int elemenNum){
+	int rank = getRank();
+	int worldSize = getWorldSize();
+	asyncP2P = new dlcomm::AsyncP2P(rank, worldSize, elemenNum);
+}
+void asyncp2p_push_weights(float *weights){
+	asyncP2P->pushWeights(weights);
+}
+void asyncp2p_pull_weights(float *weights){
+	asyncP2P->pullWeights(weights);
+}
+/* end of section SyncP2PAdv */
+
+  
 #ifdef __cplusplus
 }
 #endif

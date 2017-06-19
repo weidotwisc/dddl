@@ -7,6 +7,9 @@ DLCOMM_SYNCP2P_OBJS := $(DLCOMM_SYNCP2P_SRC:%.cpp=%.o)
 DLCOMM_SYNCP2PADV_SRC := ./src/syncp2padv/SyncP2PAdv.cpp
 DLCOMM_SYNCP2PADV_OBJS := $(DLCOMM_SYNCP2PADV_SRC:%.cpp=%.o)
 
+DLCOMM_ASYNCP2P_SRC := ./src/asyncp2p/AsyncP2P.cpp
+DLCOMM_ASYNCP2P_OBJS := $(DLCOMM_ASYNCP2P_SRC:%.cpp=%.o)
+
 
 CUDA_SRC := ./cuda/CudaUtils.cu
 CUDA_OBJS := $(CUDA_SRC:%.cu=%.o)
@@ -41,7 +44,11 @@ DLCOMMLIB := $(LIBDIR)/libdlcomm.so
 ./src/syncp2padv/%.o: ./src/syncp2padv/%.cpp
 	echo $(DLCOMM_CXXFLAGS)
 	$(MPICXX)  -fpic -shared -c $(DLCOMM_CXXFLAGS) $< -o $@
-	
+
+./src/asyncp2p/%.o: ./src/asyncp2p/%.cpp
+	echo $(DLCOMM_CXXFLAGS)
+	$(MPICXX)  -fpic -shared -c $(DLCOMM_CXXFLAGS) $< -o $@
+
 
 ./cuda/%.o:	./cuda/%.cu
 	$(NVCC) -m64 -c -Xcompiler -fPIC $(NVCCFLAGS)   $< -o $@
@@ -50,8 +57,8 @@ DLCOMMLIB := $(LIBDIR)/libdlcomm.so
 	$(CXX) -O3 -c -I${DLCOMM_HOME}/include $< -o $@
 all:libdlcomm
 
-$(DLCOMMLIB):	$(DLCOMM_OBJS)  $(DLCOMM_SYNCP2P_OBJS) $(DLCOMM_SYNCP2PADV_OBJS) $(CUDA_OBJS)	$(LIBDIR) 
-	$(MPICXX) -fpic -shared $(DLCOMM_OBJS) $(DLCOMM_SYNCP2P_OBJS) $(DLCOMM_SYNCP2PADV_OBJS) $(CUDA_OBJS)	 -L${MPI_HOME}/lib -o $@ $(DLCOMM_LDFLAGS) 
+$(DLCOMMLIB):	$(DLCOMM_OBJS)  $(DLCOMM_SYNCP2P_OBJS) $(DLCOMM_SYNCP2PADV_OBJS) $(DLCOMM_ASYNCP2P_OBJS) $(CUDA_OBJS)	$(LIBDIR) 
+	$(MPICXX) -fpic -shared $(DLCOMM_OBJS) $(DLCOMM_SYNCP2P_OBJS) $(DLCOMM_SYNCP2PADV_OBJS) $(DLCOMM_ASYNCP2P_OBJS) $(CUDA_OBJS)	 -L${MPI_HOME}/lib -o $@ $(DLCOMM_LDFLAGS) 
 
 
 $(LIBDIR): $(DLCOMM_OBJS) 
@@ -67,4 +74,4 @@ dlcommtest: $(DLCOMMLIB) $(TEST_OBJS)
 	$(CXX)  $(TEST_OBJS) -o "$@" -L${DLCOMM_HOME}/lib -ldlcomm
 
 clean:
-	$(RM) -fr dlcommtest ./lib ./include *.o ./src/*.o ./src/syncp2p/*.o ./test/*.o
+	$(RM) -fr dlcommtest ./lib ./include *.o ./src/*.o ./src/syncp2p/*.o ./src/syncp2padv/*.o ./src/asyncp2p/*.o ./test/*.o

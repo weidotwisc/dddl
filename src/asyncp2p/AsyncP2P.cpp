@@ -35,10 +35,9 @@ void AsyncP2P::initWBuf(float *weightsOnDevice){
 }
 
 void AsyncP2P::initMPIRelated(){
-	s1Request = &array_of_requests[0];
-	s2Request = &array_of_requests[1];
-	r1Request = &array_of_requests[2];
-	r2Request = &array_of_requests[3];
+	
+	r1Request = &array_of_requests[0];
+	r2Request = &array_of_requests[1];
 	dType = MPI_FLOAT;
 	s1Comm = MPI_COMM_WORLD;
 	s1Tag = rank;

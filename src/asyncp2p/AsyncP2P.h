@@ -42,14 +42,14 @@ private:
 	float *wBuf; // on CPU hold my current weights
 
 // mpi related
-	MPI_Request array_of_requests[4];
+	MPI_Request array_of_requests[2]; // only useful for the two IRecvs
 	MPI_Datatype dType;
 	MPI_Comm s1Comm;
 	int s1Tag;
-	MPI_Request *s1Request;
+	//MPI_Request *s1Request; // in asyncp2p we dont do isend
 	MPI_Comm s2Comm;
 	int s2Tag;
-	MPI_Request *s2Request;
+	//MPI_Request *s2Request; // in asyncp2p we dont do Isend
 	MPI_Comm r1Comm;
 	MPI_Request *r1Request;
 	int r1Tag;

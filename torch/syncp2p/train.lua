@@ -123,6 +123,8 @@ optimState = {
   learningRateDecay = opt.learningRateDecay,
 }
 
+loss = 0
+lossQuantity=0
 
 function train()
   model:training()
@@ -142,6 +144,9 @@ function train()
   for t,v in ipairs(indices) do
      -- added on 2017-06-16
      if(t > #indices / world_size) then
+	print("\n rank",rank, " avg loss for  1 epoch = " .. tostring(loss/lossQuantity) )
+        loss=0
+        lossQuantity=0
 	break
      end
      --print("learner ", rank, " is about to process ", t, "-th batch")
@@ -160,6 +165,8 @@ function train()
       
       local outputs = model:forward(inputs)
       local f = criterion:forward(outputs, targets)
+      loss = loss + f
+      lossQuantity = lossQuantity + 1
       local df_do = criterion:backward(outputs, targets)
       model:backward(inputs, df_do)
       if(opt.solver == "asyncp2p") then

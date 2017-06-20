@@ -47,7 +47,9 @@ void asyncp2p_push_weights(float *weights);
 void asyncp2p_pull_weights(float *weights);
 /** end of asyncp2p **/
 
-
+/** beginning of compression **/
+void compression_
+/** end of compression  **/
   
 #ifdef __cplusplus
 }

@@ -1,0 +1,33 @@
+/*
+ * CC.h
+ *
+ *  Created on: Jun 20, 2017
+ *      Author: weiz
+ */
+
+#ifndef SRC_COMPRESSION_CC_H_
+#define SRC_COMPRESSION_CC_H_
+
+namespace dlcomm {
+
+/*
+ * Compression and Communication
+ */
+class CC {
+public:
+	CC();
+	void assignCnt(int cnt);
+	void bcastCnts();
+	void assignCompression(float *compression);
+	float** bcastCompression();
+	virtual ~CC();
+private:
+	int rank;
+	int worldSize;
+	int *cnts;
+	float **res;
+};
+
+} /* namespace dlcomm */
+
+#endif /* SRC_COMPRESSION_CC_H_ */

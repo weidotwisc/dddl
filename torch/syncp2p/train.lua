@@ -103,7 +103,7 @@ if(opt.solver == "syncp2p") then
 elseif(opt.solver == "syncp2padv") then
    dlcomm.syncp2padv_init(parameters:size()[1])
 elseif(opt.solver == "asyncp2p") then
-   dlcomm.asyncp2_init(parameters:size()[1])
+   dlcomm.asyncp2p_init(parameters:size()[1])
 end
 dlcomm.bcast(parameters, parameters:size()[1])
 if(opt.solver == "asyncp2p") then

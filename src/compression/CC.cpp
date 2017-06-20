@@ -8,6 +8,7 @@
 #include "CC.h"
 #include <mpi.h>
 #include <string.h>
+#include "cuda/CudaUtils.h"
 namespace dlcomm {
 
 CC::CC() {
@@ -30,14 +31,16 @@ void CC::assignCompression(float *compression){
 	memcpy(res[rank], compression, cnts[rank]*sizeof(float));
 }
 
-void CC::bcastCnts(){
+int* CC::bcastCnts(){
 	for(int i = 0; i < worldSize; ++i){
 		MPI_Bcast(&cnts[i], 1, MPI_INT, i, MPI_COMM_WORLD);
 	}
 	res = new float*[worldSize];
 	for(int i = 0; i < worldSize; ++i){
 		res[i] = new float[cnts[i]];
+		//CudaUtils::my
 	}
+	return cnts;
 }
 
 float **CC::bcastCompression(){

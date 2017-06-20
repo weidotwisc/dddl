@@ -50,7 +50,7 @@ void asyncp2p_pull_weights(float *weights);
 /** beginning of compression **/
 void cc_init();
 void cc_assignCnt(int cnt);
-void cc_bcastCnts();
+int* cc_bcastCnts();
 void cc_assignCompression(float *compression);
 float** cc_bcastCompression();
 void cc_finalize();

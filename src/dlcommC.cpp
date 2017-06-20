@@ -112,8 +112,8 @@ void cc_init(){
 void cc_assignCnt(int cnt){
 	cc->assignCnt(cnt);
 }
-void cc_bcastCnts(){
-	cc->bcastCnts();
+int* cc_bcastCnts(){
+	return cc->bcastCnts();
 }
 void cc_assignCompression(float *compression){
 	cc->assignCompression(compression);

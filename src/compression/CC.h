@@ -17,8 +17,9 @@ class CC {
 public:
 	CC();
 	void init();
+
 	void assignCnt(int cnt);
-	void bcastCnts();
+	int* bcastCnts();
 	void assignCompression(float *compression);
 	float** bcastCompression();
 	void finalize();

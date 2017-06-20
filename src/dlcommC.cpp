@@ -9,6 +9,7 @@
 #include "syncp2p/SyncP2P.h"
 #include "syncp2padv/SyncP2PAdv.h"
 #include "asyncp2p/AsyncP2P.h"
+#include "compression/CC.h"
 #include <stdlib.h>
 #include<mpi.h>
 #include <iostream>
@@ -102,6 +103,28 @@ void asyncp2p_pull_weights(float *weights){
 }
 /* end of section SyncP2PAdv */
 
+/** CC section **/
+dlcomm::CC *cc;
+void cc_init(){
+	cc = new dlcomm::CC();
+	cc->init();
+}
+void cc_assignCnt(int cnt){
+	cc->assignCnt(cnt);
+}
+void cc_bcastCnts(){
+	cc->bcastCnts();
+}
+void cc_assignCompression(float *compression){
+	cc->assignCompression(compression);
+}
+float** cc_bcastCompression(){
+	return cc->bcastCompression();
+}
+void cc_finalize(){
+	cc->finalize();
+}
+/** end of CC section **/
   
 #ifdef __cplusplus
 }

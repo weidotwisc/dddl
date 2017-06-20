@@ -136,7 +136,7 @@ void AsyncP2P::_send(int idx){
 			comm = r1Comm;
 	}else{
 			buf = recvBuf2;
-			dest = rightRank;
+			source = rightRank;
 			tag = r2Tag;
 			comm = r2Comm;
 	}
@@ -152,7 +152,7 @@ void AsyncP2P::senderThdBody(){
 		while(pushCnt==0){
 			pthread_cond_wait(&pushCV, &pushMtx);
 		}
-		pthread_mutex_lock(&wBufMtx);
+
 		float *buf= (targetIdx==0)?sendBuf1:sendBuf2;
 		pthread_mutex_lock(&wBufMtx);
 		memcpy(buf, wBuf, elemSz);
@@ -207,6 +207,7 @@ void AsyncP2P::pushWeights(float *weights){
 		}
 		pushCnt++;
 		pthread_cond_signal(&pushCV);
+		pthread_mutex_unlock(&pushMtx);
 	}else{
 		// if it is a reciever, do nothing
 	}

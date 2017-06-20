@@ -144,11 +144,12 @@ function train()
      if(t > #indices / world_size) then
 	break
      end
+     --print("learner ", rank, " is about to process ", t, "-th batch")
      if(opt.solver=="syncp2padv") then
 	dlcomm.syncp2padv_push_weights(parameters)
      end
      -- end of added on 2017-06-16
-    xlua.progress(t, #indices/world_size)
+    --xlua.progress(t, #indices/world_size)
 
     local inputs = provider.trainData.data:index(1,v)
     targets:copy(provider.trainData.labels:index(1,v))
@@ -179,7 +180,9 @@ function train()
        dlcomm.syncp2padv_pull_weights(parameters)
        parameters:div(3)
     elseif(opt.solver == "asyncp2p") then
+       --print("learner ", rank, " is about to push weights ")
        dlcomm.asyncp2p_push_weights(parameters)
+       --print("learner ", rank, "finished pushing weights ")
     end
     -- end of added on 2017-06-16
   end

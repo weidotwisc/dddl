@@ -11,10 +11,15 @@
 namespace dlcomm {
 
 CC::CC() {
+
+
+}
+
+void CC::init(){
+	MPI_Init(NULL, NULL);
 	MPI_Comm_rank(MPI_COMM_WORLD, &rank);
 	MPI_Comm_size(MPI_COMM_WORLD, &worldSize);
 	cnts = new int[worldSize];
-
 }
 
 void CC::assignCnt(int cnt){
@@ -40,6 +45,10 @@ float **CC::bcastCompression(){
 		MPI_Bcast(res[i], cnts[i], MPI_FLOAT, i, MPI_COMM_WORLD);
 	}
 	return res;
+}
+
+void CC::finalize(){
+	MPI_Finalize();
 }
 
 CC::~CC() {

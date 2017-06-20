@@ -16,10 +16,12 @@ namespace dlcomm {
 class CC {
 public:
 	CC();
+	void init();
 	void assignCnt(int cnt);
 	void bcastCnts();
 	void assignCompression(float *compression);
 	float** bcastCompression();
+	void finalize();
 	virtual ~CC();
 private:
 	int rank;

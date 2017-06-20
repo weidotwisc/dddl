@@ -5,6 +5,7 @@
  *      Author: weiz
  */
 #include "dlcommC.h"
+#include <assert.h>
 #include <iostream>
 using namespace std;
 
@@ -28,7 +29,7 @@ void testCC(){
 		cc_init();
 		int rank = getRank();
 		int worldSize = getWorldSize();
-		int cnt = 10*rank;
+		int cnt = 10*(rank+1);
 		float *compression = new float[cnt];
 		for(int i = 0; i  < cnt; ++i){
 			compression[i] = rank;
@@ -44,14 +45,21 @@ void testCC(){
 
 		// step 5 bcast compression
 		float **res = cc_bcastCompression();
-		for(int i =0; i < worldSize; ++i){
-			for(int j = 0; j < cnts[i]; ++j){
-				cout<<res[i][j]<<" ";
-			}
-			cout<<endl;
+		if(true){
+		  for(int i =0; i < worldSize; ++i){
+		    assert(cnts[i] == (i+1)*10);
+		    for(int j = 0; j < cnts[i]; ++j){
+		      assert(res[i][j] == i);
+		    }
+	 
+		  }
 		}
+		
+	      
 		// step 6 finalize
 		cc_finalize();
+		if(rank == 0) std::cout<<"Test CC passed"<<endl;
+		
 }
 
 

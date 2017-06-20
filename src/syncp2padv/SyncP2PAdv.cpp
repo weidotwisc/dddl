@@ -109,7 +109,7 @@ void SyncP2PAdv::initPthreadRelated(){
   }
 
   /**
-   * This is the consumer of the gradients
+   * This is the consumer of the weights
    * comm thread
    */
   void SyncP2PAdv::commThdBody(){
@@ -130,8 +130,9 @@ void SyncP2PAdv::initPthreadRelated(){
     	 	  pthread_cond_signal(&pushCV);
     	 	  pthread_mutex_unlock(&pushMtx);
 
-    	 	  // at this points, the two recev buffers already contain the pulled Weights
-    	 	  // step 2,
+    	 	  // step 2
+    	 	  // at this point, the two recieve buffers already contain the pulled Weights
+          // because in _pushWeights, it actually do waitany on all Isends and Irecvs
     	 	  pthread_mutex_lock(&pullMtx);
     	 	  while(pullCnt == 1){
     	 		  pthread_cond_wait(&pullCV,  &pullMtx);
@@ -184,7 +185,7 @@ void SyncP2PAdv::pushWeights(float *weights){
 
 void SyncP2PAdv::pullWeights(float *weights){
 	pthread_mutex_lock(&pullMtx);
-	while(pullCnt == 0){
+	while(pullCnt == 0){ // pullCnt=0 means the pull thread has produced 0 weights
 		pthread_cond_wait(&pullCV, &pullMtx);
 	}
 	CudaUtils::memcpyDevice2Host(wBuf, weights, elemSz);
@@ -202,7 +203,11 @@ void SyncP2PAdv::pullWeights(float *weights){
 }
 
 SyncP2PAdv::~SyncP2PAdv() {
-	// TODO Auto-generated destructor stub
+	delete [] wBuf;
+	delete [] sendBuf1;
+	delete [] sendBuf2;
+	delete [] recvBuf1;
+	delete [] recvBuf2;
 }
 
 } /* namespace dlcomm */

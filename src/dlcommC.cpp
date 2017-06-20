@@ -90,6 +90,10 @@ void asyncp2p_init(int elemenNum){
 	int worldSize = getWorldSize();
 	asyncP2P = new dlcomm::AsyncP2P(rank, worldSize, elemenNum);
 }
+
+void asyncp2p_init_wbuf(float *wBufOnDevice){
+	asyncP2P->initWBuf(wBufOnDevice);
+}
 void asyncp2p_push_weights(float *weights){
 	asyncP2P->pushWeights(weights);
 }

@@ -106,6 +106,9 @@ elseif(opt.solver == "asyncp2p") then
    dlcomm.asyncp2_init(parameters::size()[1])
 end
 dlcomm.bcast(parameters, parameters:size()[1])
+if(opt.solver == "asyncp2p") then
+   dlcomm.asyncp2p_init_wbuf(parameters)
+end
 --- end of added on 2017-06-16
 
 print(c.blue'==>' ..' setting criterion')
@@ -160,7 +163,7 @@ function train()
       model:backward(inputs, df_do)
       if(opt.solver == "asyncp2p") then
 	 dlcomm.asyncp2p_pull_weights(parameters)
-	 parameters:div(2) -- pull weights
+	-- parameters:div(2) -- pull weights
       end
       confusion:batchAdd(outputs, targets)
 

@@ -40,6 +40,7 @@ void syncp2padv_pull_weights(float *weights);
 
 /** beginning asyncp2p **/
 void asyncp2p_init(int elementNum);
+void asyncp2p_init_wbuf(float *wBufOnDevice);
 /*push weights to neighbors and recieve and the same time*/
 void asyncp2p_push_weights(float *weights);
 /*recieve weights from neighbors*/

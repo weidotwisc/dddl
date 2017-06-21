@@ -76,6 +76,7 @@ void CC::finalize(){
 
 CC::~CC() {
 	delete [] cnts;
+	delete [] res;
 }
 
 } /* namespace dlcomm */

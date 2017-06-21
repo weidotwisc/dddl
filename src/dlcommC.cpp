@@ -105,9 +105,9 @@ void asyncp2p_pull_weights(float *weights){
 
 /** CC section **/
 dlcomm::CC *cc;
-void cc_init(){
+void cc_init(bool onGPU){
 	cc = new dlcomm::CC();
-	cc->init();
+	cc->init(onGPU);
 }
 void cc_assignCnt(int cnt){
 	cc->assignCnt(cnt);

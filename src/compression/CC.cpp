@@ -12,11 +12,11 @@
 namespace dlcomm {
 
 CC::CC() {
-
-
+	onGPU = false;
 }
 
-void CC::init(){
+void CC::init(bool  onGPU){
+	this->onGPU = onGPU;
 	MPI_Init(NULL, NULL);
 	MPI_Comm_rank(MPI_COMM_WORLD, &rank);
 	MPI_Comm_size(MPI_COMM_WORLD, &worldSize);
@@ -28,7 +28,11 @@ void CC::assignCnt(int cnt){
 }
 
 void CC::assignCompression(float *compression){
-	memcpy(res[rank], compression, cnts[rank]*sizeof(float));
+	if(!onGPU){
+		memcpy(res[rank], compression, cnts[rank]*sizeof(float));
+	}else{// onGPU
+		CudaUtils::cudaMemcpyDevice2Device(res[rank], compression, cnts[rank]*sizeof(float));
+	}
 }
 
 int* CC::bcastCnts(){
@@ -37,8 +41,12 @@ int* CC::bcastCnts(){
 	}
 	res = new float*[worldSize];
 	for(int i = 0; i < worldSize; ++i){
-		res[i] = new float[cnts[i]];
-		//CudaUtils::my
+		if(!onGPU){
+			res[i] = new float[cnts[i]];
+		}else{
+			CudaUtils::mycudaMalloc(&(res[i]), cnts[i]*sizeof(float));
+		}
+
 	}
 	return cnts;
 }

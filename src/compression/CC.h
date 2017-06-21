@@ -16,7 +16,7 @@ namespace dlcomm {
 class CC {
 public:
 	CC();
-	void init();
+	void init(bool onGPU);
 
 	void assignCnt(int cnt);
 	int* bcastCnts();
@@ -29,6 +29,7 @@ private:
 	int worldSize;
 	int *cnts;
 	float **res;
+	bool onGPU;
 };
 
 } /* namespace dlcomm */

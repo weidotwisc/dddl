@@ -48,7 +48,7 @@ void asyncp2p_pull_weights(float *weights);
 /** end of asyncp2p **/
 
 /** beginning of compression **/
-void cc_init();
+void cc_init(bool onGPU);
 void cc_assignCnt(int cnt);
 int* cc_bcastCnts();
 void cc_assignCompression(float *compression);

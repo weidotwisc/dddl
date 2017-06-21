@@ -85,11 +85,11 @@ void testCC(int argc, char **argv){
 		    			//cout<<endl;
 		    		}
 		    		if(onGPU){
-		    			dlcomm::CudaUtils::mycudaFree(_res[i]);
+		    			delete [] _res[i];
 		    		}
 
 			}
-			delete [] _res;
+			if(onGPU) delete [] _res;
 
 			cc_releaseMem();
 			if(rank == 0) std::cout<<"Iter" <<_i<<" PASSED"<<endl;

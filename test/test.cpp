@@ -8,6 +8,7 @@
 #include "cuda/CudaUtils.h"
 #include <assert.h>
 #include <iostream>
+#include <string.h>
 using namespace std;
 
 
@@ -25,12 +26,15 @@ void testAllRedcue(){
 	finalize();
 }
 
-void testCC(bool onGPU){
+void testCC(int argc, char **argv){
+	assert(argc == 2);
+	int unit = atoi(argv[0]);
+	bool onGPU = (strcmp((argv[1]),"true")==0)?true:false;
 	// step 1 initialization
 		cc_init(onGPU);
 		int rank = getRank();
 		int worldSize = getWorldSize();
-		int unit = 10000;
+
 		int cnt = unit*(rank+1);
 		float *compression = new float[cnt];
 		for(int i = 0; i  < cnt; ++i){
@@ -84,8 +88,13 @@ void testCC(bool onGPU){
 
 
 int main(int argc, char **argv){
-  
-	testCC(true);
+	if(argc >= 2){
+		if(strcmp(argv[1], "allreduce")==0){
+			testAllRedcue();
+		}else if(strcmp(argv[1], "CC") == 0){
+			testCC(argc-2, argv+2);
+		}
+	}
 }
 
 

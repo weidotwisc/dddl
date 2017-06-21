@@ -82,7 +82,13 @@ void testCC(int argc, char **argv){
 		    		if(rank ==0){
 		    			//cout<<endl;
 		    		}
+		    		if(onGPU){
+		    			dlcomm::CudaUtils::mycudaFree(_res[i]);
+		    		}
+
 			}
+			delete [] _res;
+
 			cc_releaseMem();
 			if(rank == 0) std::cout<<"Iter" <<_i<<" PASSED"<<endl;
 		}// for(int _i= 0; _i <iter;++_i)

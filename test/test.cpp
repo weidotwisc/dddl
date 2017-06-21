@@ -37,7 +37,9 @@ void testCC(int argc, char **argv){
 
 		int rank = getRank();
 		int worldSize = getWorldSize();
-		dlcomm::CudaUtils::setDevice(rank);
+		if(onGPU){
+		  dlcomm::CudaUtils::setDevice(rank);
+		}
 		int cnt = unit*(rank+1);
 		float *compression = new float[cnt];
 		for(int i = 0; i  < cnt; ++i){

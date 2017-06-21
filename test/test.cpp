@@ -35,6 +35,10 @@ void testCC(bool onGPU){
 		for(int i = 0; i  < cnt; ++i){
 			compression[i] = rank;
 		}
+		float *_compression = compression;
+		if(onGPU){
+			dlcomm::CudaUtils::memcpyHost2Device(_compression, compression, sizeof(float)*cnt);
+		}
 		// step 2 assign cnt
 		cc_assignCnt(cnt);
 
@@ -42,7 +46,7 @@ void testCC(bool onGPU){
 		int *cnts = cc_bcastCnts();
 
 		// step 4 assign compression
-		cc_assignCompression(compression);
+		cc_assignCompression(_compression);
 
 		// step 5 bcast compression
 		float **res = cc_bcastCompression();

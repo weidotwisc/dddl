@@ -37,6 +37,7 @@ void testCC(bool onGPU){
 		}
 		float *_compression = compression;
 		if(onGPU){
+			dlcomm::CudaUtils::mycudaMalloc(&_compression, sizeof(float)*cnt);
 			dlcomm::CudaUtils::memcpyHost2Device(_compression, compression, sizeof(float)*cnt);
 		}
 		// step 2 assign cnt

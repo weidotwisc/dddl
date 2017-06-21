@@ -94,7 +94,10 @@ void testCC(int argc, char **argv){
 				if(onGPU) delete [] _res;
 			} // if(!perf)
 			cc_releaseMem();
-			if(rank == 0) std::cout<<"Iter" <<_i<<" PASSED"<<endl;
+			if(!perf){
+			  if(rank == 0) 
+			    std::cout<<"Iter" <<_i<<" PASSED"<<endl;
+			}
 		}// for(int _i= 0; _i <iter;++_i)
 	      
 		// step 7 finalize

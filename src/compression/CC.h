@@ -16,13 +16,19 @@ namespace dlcomm {
 class CC {
 public:
 	CC();
+	/*one time call*/
 	void init(bool onGPU);
+	void finalize();
+	/*end of one time call */
 
+	/*call per minibatch */
 	void assignCnt(int cnt);
 	int* bcastCnts();
 	void assignCompression(float *compression);
 	float** bcastCompression();
-	void finalize();
+	void releaseMem();
+	/*call per miniBatch*/
+
 	virtual ~CC();
 private:
 	int rank;

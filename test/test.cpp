@@ -28,9 +28,10 @@ void testAllRedcue(){
 }
 
 void testCC(int argc, char **argv){
-	assert(argc == 2);
+	assert(argc == 3);
 	int unit = atoi(argv[0]);
-	bool onGPU = (strcmp((argv[1]),"true")==0)?true:false;
+	int iter = atoi(argv[1]);
+	bool onGPU = (strcmp((argv[2]),"true")==0)?true:false;
 	// step 1 initialization
 		cc_init(onGPU);
 		int rank = getRank();
@@ -46,42 +47,45 @@ void testCC(int argc, char **argv){
 			dlcomm::CudaUtils::mycudaMalloc(&_compression, sizeof(float)*cnt);
 			dlcomm::CudaUtils::memcpyHost2Device(_compression, compression, sizeof(float)*cnt);
 		}
-		// step 2 assign cnt
-		cc_assignCnt(cnt);
 
-		// step 3 bcast cnt
-		int *cnts = cc_bcastCnts();
+		for(int _i = 0; _i < iter; ++_i){
+			// step 2 assign cnt
+			cc_assignCnt(cnt);
 
-		// step 4 assign compression
-		cc_assignCompression(_compression);
+			// step 3 bcast cnt
+			int *cnts = cc_bcastCnts();
 
-		// step 5 bcast compression
-		float **res = cc_bcastCompression();
-		float **_res;
-		if(!onGPU){
-			_res = res;
-		}else{
-			_res = new float*[worldSize];
-			for(int i = 0; i < worldSize; ++i){
-				_res[i] = new float[sizeof(float)*cnts[i]];
-				dlcomm::CudaUtils::memcpyDevice2Host(_res[i], res[i], cnts[i]*sizeof(float));
+			// step 4 assign compression
+			cc_assignCompression(_compression);
+
+			// step 5 bcast compression
+			float **res = cc_bcastCompression();
+			float **_res;
+			if(!onGPU){
+				_res = res;
+			}else{
+				_res = new float*[worldSize];
+				for(int i = 0; i < worldSize; ++i){
+					_res[i] = new float[sizeof(float)*cnts[i]];
+					dlcomm::CudaUtils::memcpyDevice2Host(_res[i], res[i], cnts[i]*sizeof(float));
+				}
 			}
-		}
-		for(int i =0; i < worldSize; ++i){
-			assert(cnts[i] == (i+1)*unit);
-		    	for(int j = 0; j < cnts[i]; ++j){
-		      assert(_res[i][j] == i);
-		      if(rank ==0){
-			//		    	  	  cout<<_res[i][j]<<" ";
-		      }
-		    	}
-			if(rank ==0){
-			  //cout<<endl;
+			for(int i =0; i < worldSize; ++i){
+				assert(cnts[i] == (i+1)*unit);
+		    		for(int j = 0; j < cnts[i]; ++j){
+		    			assert(_res[i][j] == i);
+		    			if(rank ==0){
+		    				//		    	  	  cout<<_res[i][j]<<" ";
+		    			}
+		    		}
+		    		if(rank ==0){
+		    			//cout<<endl;
+		    		}
 			}
-		}
-		
+			cc_releaseMem();
+		}// for(int _i= 0; _i <iter;++_i)
 	      
-		// step 6 finalize
+		// step 7 finalize
 		cc_finalize();
 		if(rank == 0) std::cout<<"Test CC passed"<<endl;
 		

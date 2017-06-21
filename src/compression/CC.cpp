@@ -21,6 +21,7 @@ void CC::init(bool  onGPU){
 	MPI_Comm_rank(MPI_COMM_WORLD, &rank);
 	MPI_Comm_size(MPI_COMM_WORLD, &worldSize);
 	cnts = new int[worldSize];
+	res = new float*[worldSize];
 }
 
 void CC::assignCnt(int cnt){
@@ -39,7 +40,7 @@ int* CC::bcastCnts(){
 	for(int i = 0; i < worldSize; ++i){
 		MPI_Bcast(&cnts[i], 1, MPI_INT, i, MPI_COMM_WORLD);
 	}
-	res = new float*[worldSize];
+
 	for(int i = 0; i < worldSize; ++i){
 		if(!onGPU){
 			res[i] = new float[cnts[i]];
@@ -58,6 +59,17 @@ float **CC::bcastCompression(){
 	return res;
 }
 
+void CC::releaseMem(){
+	if(!onGPU){
+		for(int i = 0; i < worldSize; ++i){
+			free(res[i]);
+		}
+	}else{
+		for(int i = 0; i < worldSize; ++i){
+			dlcomm::CudaUtils::mycudaFree(res[i]);
+		}
+	}
+}
 void CC::finalize(){
 	MPI_Finalize();
 }

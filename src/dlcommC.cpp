@@ -121,6 +121,9 @@ void cc_assignCompression(float *compression){
 float** cc_bcastCompression(){
 	return cc->bcastCompression();
 }
+void cc_releaseMem(){
+	cc->releaseMem();
+}
 void cc_finalize(){
 	cc->finalize();
 }

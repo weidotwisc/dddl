@@ -53,6 +53,7 @@ void cc_assignCnt(int cnt);
 int* cc_bcastCnts();
 void cc_assignCompression(float *compression);
 float** cc_bcastCompression();
+void cc_releaseMem();
 void cc_finalize();
 /** end of compression  **/
   

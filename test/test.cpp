@@ -28,10 +28,11 @@ void testAllRedcue(){
 }
 
 void testCC(int argc, char **argv){
-	assert(argc == 3);
+	assert(argc == 4);
 	int unit = atoi(argv[0]);
 	int iter = atoi(argv[1]);
-	bool onGPU = (strcmp((argv[2]),"true")==0)?true:false;
+	bool onGPU = (strcmp((argv[2]),"gpu")==0)?true:false;
+	bool perf = (strcmp(argv[3], "perf")==0)?true:false;
 	// step 1 initialization
 		cc_init(onGPU);
 
@@ -63,34 +64,35 @@ void testCC(int argc, char **argv){
 
 			// step 5 bcast compression
 			float **res = cc_bcastCompression();
-			float **_res;
-			if(!onGPU){
-				_res = res;
-			}else{
-				_res = new float*[worldSize];
-				for(int i = 0; i < worldSize; ++i){
-					_res[i] = new float[sizeof(float)*cnts[i]];
-					dlcomm::CudaUtils::memcpyDevice2Host(_res[i], res[i], cnts[i]*sizeof(float));
+			if(!perf){
+				float **_res;
+				if(!onGPU){
+					_res = res;
+				}else{
+					_res = new float*[worldSize];
+					for(int i = 0; i < worldSize; ++i){
+						_res[i] = new float[sizeof(float)*cnts[i]];
+						dlcomm::CudaUtils::memcpyDevice2Host(_res[i], res[i], cnts[i]*sizeof(float));
+					}
 				}
-			}
-			for(int i =0; i < worldSize; ++i){
-				assert(cnts[i] == (i+1)*unit);
-		    		for(int j = 0; j < cnts[i]; ++j){
-		    			assert(_res[i][j] == i);
-		    			if(rank ==0){
+				for(int i =0; i < worldSize; ++i){
+					assert(cnts[i] == (i+1)*unit);
+		    			for(int j = 0; j < cnts[i]; ++j){
+		    				assert(_res[i][j] == i);
+		    				if(rank ==0){
 		    				//		    	  	  cout<<_res[i][j]<<" ";
+		    				}
 		    			}
-		    		}
-		    		if(rank ==0){
+		    			if(rank ==0){
 		    			//cout<<endl;
-		    		}
-		    		if(onGPU){
-		    			delete [] _res[i];
-		    		}
+		    			}
+		    			if(onGPU){
+		    				delete [] _res[i];
+		    			}
 
-			}
-			if(onGPU) delete [] _res;
-
+				}
+				if(onGPU) delete [] _res;
+			} // if(!perf)
 			cc_releaseMem();
 			if(rank == 0) std::cout<<"Iter" <<_i<<" PASSED"<<endl;
 		}// for(int _i= 0; _i <iter;++_i)

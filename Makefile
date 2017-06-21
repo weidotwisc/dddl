@@ -60,7 +60,7 @@ DLCOMMLIB := $(LIBDIR)/libdlcomm.so
 	$(NVCC) -m64 -c -Xcompiler -fPIC $(NVCCFLAGS)   $< -o $@
 
 ./test/%.o: ./test/%.cpp	
-	$(CXX) -O3 -c -I${DLCOMM_HOME}/include $< -o $@
+	$(CXX) -O3 -c -I$(CUDA_HOME)/include/ -I${DLCOMM_HOME} -I${DLCOMM_HOME}/include $< -o $@
 all:libdlcomm
 
 $(DLCOMMLIB):	$(DLCOMM_OBJS)  $(DLCOMM_SYNCP2P_OBJS) $(DLCOMM_SYNCP2PADV_OBJS) $(DLCOMM_ASYNCP2P_OBJS) $(DLCOMM_COMPRESSION_OBJS) $(CUDA_OBJS)	$(LIBDIR) 

@@ -5,6 +5,7 @@
  *      Author: weiz
  */
 #include "dlcommC.h"
+#include "cuda/CudaUtils.h"
 #include <assert.h>
 #include <iostream>
 using namespace std;
@@ -24,9 +25,9 @@ void testAllRedcue(){
 	finalize();
 }
 
-void testCC(){
+void testCC(bool onGPU){
 	// step 1 initialization
-		cc_init();
+		cc_init(onGPU);
 		int rank = getRank();
 		int worldSize = getWorldSize();
 		int cnt = 10*(rank+1);
@@ -45,14 +46,25 @@ void testCC(){
 
 		// step 5 bcast compression
 		float **res = cc_bcastCompression();
-		if(true){
-		  for(int i =0; i < worldSize; ++i){
-		    assert(cnts[i] == (i+1)*10);
-		    for(int j = 0; j < cnts[i]; ++j){
-		      assert(res[i][j] == i);
-		    }
-	 
-		  }
+		float **_res;
+		if(!onGPU){
+			_res = res;
+		}else{
+			_res = new float*[worldSize];
+			for(int i = 0; i < worldSize; ++i){
+				_res[i] = new float[sizeof(float)*cnts[i]];
+				dlcomm::CudaUtils::memcpyDevice2Host(_res[i], res[i], cnts[i]*sizeof(float));
+			}
+		}
+		for(int i =0; i < worldSize; ++i){
+			assert(cnts[i] == (i+1)*10);
+		    	for(int j = 0; j < cnts[i]; ++j){
+		      assert(_res[i][j] == i);
+		      if(rank ==0){
+		    	  	  cout<<_res[i][j]<<" ";
+		      }
+		    	}
+		    	cout<<endl;
 		}
 		
 	      
@@ -64,7 +76,8 @@ void testCC(){
 
 
 int main(int argc, char **argv){
-	testCC();
+
+	testCC(true);
 }
 
 

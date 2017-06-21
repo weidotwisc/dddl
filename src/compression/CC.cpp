@@ -62,7 +62,7 @@ float **CC::bcastCompression(){
 void CC::releaseMem(){
 	if(!onGPU){
 		for(int i = 0; i < worldSize; ++i){
-			free(res[i]);
+			delete [] res[i];
 		}
 	}else{
 		for(int i = 0; i < worldSize; ++i){

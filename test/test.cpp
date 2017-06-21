@@ -83,12 +83,13 @@ void testCC(int argc, char **argv){
 		    		}
 			}
 			cc_releaseMem();
+			if(rank == 0) std::cout<<"Iter" <<_i<<" PASSED"<<endl;
 		}// for(int _i= 0; _i <iter;++_i)
 	      
 		// step 7 finalize
 		cc_finalize();
-		if(rank == 0) std::cout<<"Test CC passed"<<endl;
 		
+
 }
 
 

@@ -30,7 +30,8 @@ void testCC(bool onGPU){
 		cc_init(onGPU);
 		int rank = getRank();
 		int worldSize = getWorldSize();
-		int cnt = 10*(rank+1);
+		int unit = 10000;
+		int cnt = unit*(rank+1);
 		float *compression = new float[cnt];
 		for(int i = 0; i  < cnt; ++i){
 			compression[i] = rank;
@@ -62,14 +63,16 @@ void testCC(bool onGPU){
 			}
 		}
 		for(int i =0; i < worldSize; ++i){
-			assert(cnts[i] == (i+1)*10);
+			assert(cnts[i] == (i+1)*unit);
 		    	for(int j = 0; j < cnts[i]; ++j){
 		      assert(_res[i][j] == i);
 		      if(rank ==0){
-		    	  	  cout<<_res[i][j]<<" ";
+			//		    	  	  cout<<_res[i][j]<<" ";
 		      }
 		    	}
-		    	cout<<endl;
+			if(rank ==0){
+			  //cout<<endl;
+			}
 		}
 		
 	      
@@ -81,7 +84,7 @@ void testCC(bool onGPU){
 
 
 int main(int argc, char **argv){
-
+  
 	testCC(true);
 }
 

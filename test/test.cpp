@@ -34,9 +34,10 @@ void testCC(int argc, char **argv){
 	bool onGPU = (strcmp((argv[2]),"true")==0)?true:false;
 	// step 1 initialization
 		cc_init(onGPU);
+
 		int rank = getRank();
 		int worldSize = getWorldSize();
-
+		dlcomm::CudaUtils::setDevice(rank);
 		int cnt = unit*(rank+1);
 		float *compression = new float[cnt];
 		for(int i = 0; i  < cnt; ++i){

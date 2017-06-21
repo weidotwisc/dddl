@@ -144,7 +144,7 @@ function train()
   for t,v in ipairs(indices) do
      -- added on 2017-06-16
      if(t > #indices / world_size) then
-	print("\n rank",rank, " avg loss for  1 epoch = " .. tostring(loss/lossQuantity) )
+	print("\n rank",rank, " avg loss for  1 epoch = " , tostring(loss/lossQuantity) )
         loss=0
         lossQuantity=0
 	break

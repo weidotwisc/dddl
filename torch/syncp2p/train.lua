@@ -259,7 +259,7 @@ function test()
 
   -- save model every 50 epochs
   --if epoch % 50 == 0 then
-  if false == 0 then -- 2017-06-16 not checkpoint yet
+  if false  then -- 2017-06-16 not checkpoint yet
     local filename = paths.concat(opt.save, 'model.net')
     print('==> saving model to '..filename)
     torch.save(filename, model:get(3):clearState())
@@ -271,7 +271,9 @@ end
 
 for i=1,opt.max_epoch do
   train()
-  test()
+  if(i==opt.max_epoch) then
+     test()
+  end
 end
 dlcomm.finalize()
 

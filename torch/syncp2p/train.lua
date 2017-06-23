@@ -125,7 +125,7 @@ optimState = {
 
 loss = 0
 lossQuantity=0
-
+--epoch=0
 function train()
   model:training()
   epoch = epoch or 1
@@ -258,9 +258,10 @@ function test()
   end
 
   -- save model every 50 epochs
-  --if epoch % 50 == 0 then
-  if false  then -- 2017-06-16 not checkpoint yet
-    local filename = paths.concat(opt.save, 'model.net')
+  print("wei epoch: ", epoch)
+  if true then -- only test called in the last epoch
+  --if   then -- 2017-06-16 not checkpoint yet
+    local filename = paths.concat(opt.save, 'model.net.r'..rank)
     print('==> saving model to '..filename)
     torch.save(filename, model:get(3):clearState())
   end

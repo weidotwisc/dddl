@@ -278,7 +278,7 @@ end
 
 for i=1,opt.max_epoch do
   train()
-  if(i%test_step==1) then
+  if(i%opt.test_step==0) then
      test()
   end
 end

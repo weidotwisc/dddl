@@ -217,6 +217,7 @@ void AsyncP2P::pushWeights(float *weights){
 
 
 void AsyncP2P::pullWeights(float *weights){
+// FIXME: w should be locked while applying gradient, the lock should be applied when cpu sees the weights with gradient applied.
 	pthread_mutex_lock(&wBufMtx);
 	CudaUtils::memcpyHost2Device(weights, wBuf, elemSz);
 	pthread_mutex_unlock(&wBufMtx);

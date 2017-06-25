@@ -157,6 +157,7 @@ void AsyncP2P::senderThdBody(){
 		float *buf= (targetIdx==0)?sendBuf1:sendBuf2;
 		pthread_mutex_lock(&wBufMtx);
 		memcpy(buf, wBuf, elemSz);
+                // FIXME: Xiangru: unlock until weights averaged with receiver's response
 		pthread_mutex_unlock(&wBufMtx);
 		pushCnt--;
 		pthread_cond_signal(&pushCV);

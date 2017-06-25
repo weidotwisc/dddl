@@ -19,7 +19,8 @@ opt = lapp[[
    --backend                  (default nn)            backend
    --type                     (default cuda)          cuda/float/cl
    --np                       (default 1)             number of processes
-   --solver                   (default "syncp2p")     type of solvers syncp2p|synp2padv|asynp2p
+   --solver                   (default "syncp2p")     type of solvers syncp2p|synp2padv|asynp2p|allreduce
+   --test_step                (default 1)             how often to test
 ]]
 
 print(opt)
@@ -169,12 +170,18 @@ function train()
       lossQuantity = lossQuantity + 1
       local df_do = criterion:backward(outputs, targets)
       model:backward(inputs, df_do)
+      --- 2017-06-24 ---
       if(opt.solver == "asyncp2p") then
 	 dlcomm.asyncp2p_pull_weights(parameters)
 	-- parameters:div(2) -- pull weights
       end
+      if(opt.solver == "allreduce") then
+	 dlcomm.allreduce(gradParameters, gradParameters:size()[1])
+	 gradParameters:div(opt.np)
+      end
+      -- 2017-06-24 ---
       confusion:batchAdd(outputs, targets)
-
+      
       return f,gradParameters
     end
     optim.sgd(feval, parameters, optimState)
@@ -259,8 +266,7 @@ function test()
 
   -- save model every 50 epochs
   print("wei epoch: ", epoch)
-  if true then -- only test called in the last epoch
-  --if   then -- 2017-06-16 not checkpoint yet
+  if epoch == opt.max_epoch then -- only test called in the last epoch
     local filename = paths.concat(opt.save, 'model.net.r'..rank)
     print('==> saving model to '..filename)
     torch.save(filename, model:get(3):clearState())
@@ -272,7 +278,7 @@ end
 
 for i=1,opt.max_epoch do
   train()
-  if(i==opt.max_epoch) then
+  if(i%test_step==1) then
      test()
   end
 end

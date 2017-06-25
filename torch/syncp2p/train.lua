@@ -172,6 +172,7 @@ function train()
       model:backward(inputs, df_do)
       --- 2017-06-24 ---
       if(opt.solver == "asyncp2p") then
+        -- FIXME: Xiangru: need to get the other side's response here
 	 dlcomm.asyncp2p_pull_weights(parameters)
 	-- parameters:div(2) -- pull weights
       end
@@ -188,6 +189,7 @@ function train()
     --print("finish sgd for one batch")
     -- added on 2017-06-16
     if(opt.solver == "syncp2p") then
+       -- FIXME: Xiangru: the gradient applied should have lr*3 to complement this averaging.
        dlcomm.syncp2p_push_pull_weights(parameters)
        parameters:div(3)
     elseif(opt.solver == "syncp2padv") then

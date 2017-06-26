@@ -175,8 +175,10 @@ function train()
         -- FIXME: Xiangru: need to get the other side's response here
 	 dlcomm.asyncp2p_pull_weights(parameters)
 	-- parameters:div(2) -- pull weights
-      end
-      if(opt.solver == "allreduce") then
+      elseif(opt.solver == "syncp2padv") then
+	 dlcomm.syncp2padv_pull_weights(parameters)
+	 parameters:div(3)
+      elseif(opt.solver == "allreduce") then
 	 dlcomm.allreduce(gradParameters, gradParameters:size()[1])
 	 gradParameters:div(opt.np)
       end
@@ -191,9 +193,6 @@ function train()
     if(opt.solver == "syncp2p") then
        -- FIXME: Xiangru: the gradient applied should have lr*3 to complement this averaging.
        dlcomm.syncp2p_push_pull_weights(parameters)
-       parameters:div(3)
-    elseif(opt.solver == "syncp2padv") then
-       dlcomm.syncp2padv_pull_weights(parameters)
        parameters:div(3)
     elseif(opt.solver == "asyncp2p") then
        --print("learner ", rank, " is about to push weights ")

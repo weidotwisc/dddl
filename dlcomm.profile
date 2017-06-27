@@ -28,5 +28,15 @@ then
      export MPI_LIB_DIR=${MPI_HOME}/lib
      export CUDA_HOME=/usr/local/cuda	
      export CXX=g++
+elif [ x$DLCOMM_PLATFORM == "xcs" ] 
+then
+     echo "Composable System"
+     export MPI_HOME=/home/weiz/gpfs/install
+     export MPICXX=${MPI_HOME}/bin/mpicxx
+     export MPI_INCL_DIR=${MPI_HOME}/include
+     export MPI_LIB_DIR=${MPI_HOME}/lib
+     export CUDA_HOME=/usr/local/cuda
+     export CXX=g++
 fi
+export LD_LIBRARY_PATH=${DLCOMM_HOME}/lib:$LD_LIBRARY_PATH
      

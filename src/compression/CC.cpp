@@ -9,6 +9,7 @@
 #include <mpi.h>
 #include <string.h>
 #include "cuda/CudaUtils.h"
+#include <iostream>
 namespace dlcomm {
 
 CC::CC() {
@@ -17,7 +18,17 @@ CC::CC() {
 
 void CC::init(bool  onGPU){
 	this->onGPU = onGPU;
-	MPI_Init(NULL, NULL);
+	//MPI_Init(NULL, NULL);
+	int provided, claimed;
+	MPI_Init_thread(0, 0, MPI_THREAD_MULTIPLE,
+                  &provided); // just ask for  MPI_THREAD_MULTIPLE for now
+	if (provided < MPI_THREAD_MULTIPLE) {
+	  std::cerr << " the provided level MPI thread support is " << provided
+		    << std::endl;
+	  exit(1);
+	}
+  
+	std::cout << "MPI thread support is at level " << provided << std::endl;
 	MPI_Comm_rank(MPI_COMM_WORLD, &rank);
 	MPI_Comm_size(MPI_COMM_WORLD, &worldSize);
 	cnts = new int[worldSize];

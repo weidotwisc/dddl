@@ -15,67 +15,65 @@ namespace dlcomm {
  */
 class AsyncP2P {
 public:
-	AsyncP2P(int rank, int worldSize, int elemNum);
-	// at the very beginning, copy the weights from device to wBuf on host
-	void initWBuf(float *weightsOnDevice);
-		/* send the weights to the neighbors */
-		void pushWeights(float *weights);
+  AsyncP2P(int rank, int worldSize, int elemNum);
+  // at the very beginning, copy the weights from device to wBuf on host
+  void initWBuf(float *weightsOnDevice);
+  /* send the weights to the neighbors */
+  void pushWeights(float *weights);
 
-		/*aggregate weights */
-		void pullWeights(float *weights);
-	virtual ~AsyncP2P();
+  /*aggregate weights */
+  void pullWeights(float *weights);
+  virtual ~AsyncP2P();
 
 private:
-	int rank;
-	int leftRank;
-	int rightRank;
-	bool sender;
+  int rank;
+  int leftRank;
+  int rightRank;
+  bool sender;
 
-	int worldSize;
-	int elemNum;
-	int elemSz;
-	void initMPIRelated();
-	float *sendBuf1; // on CPU
-	float  *sendBuf2; // on CPU
-	float *recvBuf1; // on CPU
-	float *recvBuf2; // on CPU
-	float *wBuf; // on CPU hold my current weights
+  int worldSize;
+  int elemNum;
+  int elemSz;
+  void initMPIRelated();
+  float *sendBuf1; // on CPU
+  float *sendBuf2; // on CPU
+  float *recvBuf1; // on CPU
+  float *recvBuf2; // on CPU
+  float *wBuf;     // on CPU hold my current weights
 
-// mpi related
-	MPI_Request array_of_requests[2]; // only useful for the two IRecvs
-	MPI_Datatype dType;
-	MPI_Comm s1Comm;
-	int s1Tag;
-	//MPI_Request *s1Request; // in asyncp2p we dont do isend
-	MPI_Comm s2Comm;
-	int s2Tag;
-	//MPI_Request *s2Request; // in asyncp2p we dont do Isend
-	MPI_Comm r1Comm;
-	MPI_Request *r1Request;
-	int r1Tag;
-	MPI_Comm r2Comm;
-	MPI_Request *r2Request;
-	int r2Tag;
+  // mpi related
+  MPI_Request array_of_requests[2]; // only useful for the two IRecvs
+  MPI_Datatype dType;
+  MPI_Comm s1Comm;
+  int s1Tag;
+  // MPI_Request *s1Request; // in asyncp2p we dont do isend
+  MPI_Comm s2Comm;
+  int s2Tag;
+  // MPI_Request *s2Request; // in asyncp2p we dont do Isend
+  MPI_Comm r1Comm;
+  MPI_Request *r1Request;
+  int r1Tag;
+  MPI_Comm r2Comm;
+  MPI_Request *r2Request;
+  int r2Tag;
 
-// pthread related
-	void initPthreadRelated();
-	pthread_t commTid;
-	pthread_mutex_t wBufMtx;
-	pthread_mutex_t pushMtx;
-	pthread_cond_t pushCV;
-	int pushCnt;
-	/// reciever learner
-	void avgWeights(float *buf);
-	void recieverThdBody();
-	// sender learner
-	void _send(int idx);
-	void senderThdBody();
-	void commThdBody();
+  // pthread related
+  void initPthreadRelated();
+  pthread_t commTid;
+  pthread_mutex_t wBufMtx;
+  pthread_mutex_t pushMtx;
+  pthread_cond_t pushCV;
+  int pushCnt;
+  /// reciever learner
+  void avgWeights(float *buf);
+  void recieverThdBody();
+  // sender learner
+  void _send(int idx);
+  void senderThdBody();
+  void commThdBody();
 
-	static void* staticCommThdHelper(void *voidArgs);
-	void startCommThd();
-
-
+  static void *staticCommThdHelper(void *voidArgs);
+  void startCommThd();
 };
 
 } /* namespace dlcomm */

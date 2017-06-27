@@ -8,6 +8,7 @@
 #include "SyncP2P.h"
 #include "cuda/CudaUtils.h"
 #include <mpi.h>
+#include <iostream>
 namespace dlcomm {
 
 SyncP2P::SyncP2P(int _rank, int _worldSize, int _elemNum) :rank(_rank),

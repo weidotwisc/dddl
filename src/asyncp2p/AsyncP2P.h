@@ -8,6 +8,7 @@
 #ifndef SRC_ASYNCP2P_ASYNCP2P_H_
 #define SRC_ASYNCP2P_ASYNCP2P_H_
 #include <mpi.h>
+#include <pthread.h>
 namespace dlcomm {
 
 /*

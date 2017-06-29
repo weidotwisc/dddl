@@ -6,3 +6,4 @@ export CUDA_HOME=/usr/local/cuda-8.0/
 export NVCC=${CUDA_HOME}/bin/nvcc
 export CXX=g++
 export LD_LIBRARY_PATH=${DLCOMM_HOME}/lib:$LD_LIBRARY_PATH
+export PATH=${MPI_HOME}/bin:$PATH

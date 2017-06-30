@@ -28,7 +28,7 @@ void CC::init(bool  onGPU){
 	  exit(1);
 	}
   
-	std::cout << "MPI thread support is at level " << provided << std::endl;
+	//	std::cout << "MPI thread support is at level " << provided << std::endl;
 	MPI_Comm_rank(MPI_COMM_WORLD, &rank);
 	MPI_Comm_size(MPI_COMM_WORLD, &worldSize);
 	cnts = new int[worldSize];

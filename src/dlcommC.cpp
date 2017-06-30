@@ -28,7 +28,7 @@ void init_mt() {
               << std::endl;
     exit(1);
   }
-  std::cout << "MPI thread support is at level " << provided << std::endl;
+  //std::cout << "MPI thread support is at level " << provided << std::endl;
 }
 int getRank() {
   int rank;

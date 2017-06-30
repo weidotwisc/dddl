@@ -12,6 +12,12 @@
 #include <stdlib.h>
 using namespace std;
 
+void test101(){
+	cc_init(true);
+	int rank = getRank();
+	cout<<"hello world on rank "<<rank<<endl;
+	cc_finalize();
+}
 
 void testAllRedcue(){
 	init();
@@ -26,6 +32,8 @@ void testAllRedcue(){
 	cout<<endl;
 	finalize();
 }
+
+
 
 void testCC(int argc, char **argv){
 	assert(argc == 4);
@@ -113,6 +121,8 @@ int main(int argc, char **argv){
 			testAllRedcue();
 		}else if(strcmp(argv[1], "CC") == 0){
 			testCC(argc-2, argv+2);
+		}else if(strcmp(argv[1], "101") == 0){
+			test101();
 		}
 	}
 }

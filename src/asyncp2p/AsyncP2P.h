@@ -11,9 +11,6 @@
 #include <pthread.h>
 namespace dlcomm {
 
-/*
- *
- */
 class AsyncP2P {
 public:
   AsyncP2P(int rank, int worldSize, int elemNum);

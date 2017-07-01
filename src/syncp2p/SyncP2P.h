@@ -10,43 +10,41 @@
 #include <mpi.h>
 namespace dlcomm {
 
-/*
- *
- */
 class SyncP2P {
 public:
-	SyncP2P(int rank, int worldSize, int elemNum);
-	void pushAndPullWeights(float* weights);
-	virtual ~SyncP2P();
-private:
-	int rank;
-	int leftRank;
-	int rightRank;
-	int worldSize;
-	int elemNum;
-	int elemSz;
-	void initMPIRelated();
-	float *sendBuf1; // on CPU
-	float *sendBuf2; // on CPU
-	float *recvBuf1; // on CPU
-	float *recvBuf2;    // on CPU
-	float *wBuf; // on CPU hold my current weights
+  SyncP2P(int rank, int worldSize, int elemNum);
+  void pushAndPullWeights(float *weights);
+  virtual ~SyncP2P();
 
-// mpi related
-	MPI_Request array_of_requests[4];
-	MPI_Datatype dType;
-	MPI_Comm s1Comm;
-	int s1Tag;
-	MPI_Request *s1Request;
-	MPI_Comm s2Comm;
-	int s2Tag;
-	MPI_Request *s2Request;
-	MPI_Comm r1Comm;
-	MPI_Request *r1Request;
-	int r1Tag;
-	MPI_Comm r2Comm;
-	MPI_Request *r2Request;
-	int r2Tag;
+private:
+  int rank;
+  int leftRank;
+  int rightRank;
+  int worldSize;
+  int elemNum;
+  int elemSz;
+  void initMPIRelated();
+  float *sendBuf1; // on CPU
+  float *sendBuf2; // on CPU
+  float *recvBuf1; // on CPU
+  float *recvBuf2; // on CPU
+  float *wBuf;     // on CPU hold my current weights
+
+  // mpi related
+  MPI_Request array_of_requests[4];
+  MPI_Datatype dType;
+  MPI_Comm s1Comm;
+  int s1Tag;
+  MPI_Request *s1Request;
+  MPI_Comm s2Comm;
+  int s2Tag;
+  MPI_Request *s2Request;
+  MPI_Comm r1Comm;
+  MPI_Request *r1Request;
+  int r1Tag;
+  MPI_Comm r2Comm;
+  MPI_Request *r2Request;
+  int r2Tag;
 };
 
 } /* namespace dlcomm */

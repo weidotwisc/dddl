@@ -7,8 +7,8 @@
 
 #include "AsyncP2P.h"
 #include "cuda/CudaUtils.h"
-#include <string.h>
 #include <iostream>
+#include <string.h>
 namespace dlcomm {
 
 AsyncP2P::AsyncP2P(int _rank, int _worldSize, int _elemNum)

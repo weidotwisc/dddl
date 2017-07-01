@@ -1,6 +1,6 @@
 DIR=$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )
 export DLCOMM_HOME=$DIR
-if  [ x$DLCOMM_PLATFORM == "xMAC" ] 
+if  [ x$DLCOMM_PLATFORM == "xMAC" ]
 then
      echo "MAC"
      export MPI_HOME=/Users/weiz/install
@@ -10,7 +10,7 @@ then
      export CUDA_HOME=/Developer/NVIDIA/CUDA-8.0
      ##export CXX=/usr/local/CellDLCOMM/gcc/7.1.0/bin/g++-7 ## for -fopenmp
      export CXX=g++
-elif [ x$DLCOMM_PLATFORM == "xdyce" ] 
+elif [ x$DLCOMM_PLATFORM == "xdyce" ]
 then
      echo "DYCE"
      export MPI_HOME=/mnt/nfs/nfsshare/user_homes/weiz/install
@@ -19,16 +19,16 @@ then
      export MPI_LIB_DIR=${MPI_HOME}/lib
      export CUDA_HOME=/usr/local/cuda
      export CXX=g++
-elif [ x$DLCOMM_PLATFORM == "xdigits" ] 
+elif [ x$DLCOMM_PLATFORM == "xdigits" ]
 then
      echo "digits"
      export MPI_HOME=/raid/weiz/install
      export MPICXX=${MPI_HOME}/bin/mpicxx
      export MPI_INCL_DIR=${MPI_HOME}/include
      export MPI_LIB_DIR=${MPI_HOME}/lib
-     export CUDA_HOME=/usr/local/cuda	
+     export CUDA_HOME=/usr/local/cuda
      export CXX=g++
-elif [ x$DLCOMM_PLATFORM == "xcs" ] 
+elif [ x$DLCOMM_PLATFORM == "xcs" ]
 then
      echo "Composable System"
      export MPI_HOME=/home/weiz/gpfs/install
@@ -37,6 +37,13 @@ then
      export MPI_LIB_DIR=${MPI_HOME}/lib
      export CUDA_HOME=/usr/local/cuda
      export CXX=g++
+else
+     echo "Default"
+     export MPI_HOME=/usr
+     export MPICXX=${MPI_HOME}/bin/mpicxx
+     export MPI_INCL_DIR=${MPI_HOME}/include
+     export MPI_LIB_DIR=${MPI_HOME}/lib
+     export CUDA_HOME=/opt/cuda
+     export CXX=g++
 fi
 export LD_LIBRARY_PATH=${DLCOMM_HOME}/lib:$LD_LIBRARY_PATH
-     

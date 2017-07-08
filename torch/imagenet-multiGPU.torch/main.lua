@@ -12,7 +12,7 @@ require 'paths'
 require 'xlua'
 require 'optim'
 require 'nn'
-
+require 'dlcomm'
 torch.setdefaulttensortype('torch.FloatTensor')
 
 local opts = paths.dofile('opts.lua')
@@ -28,8 +28,16 @@ opt.imageSize = model.imageSize or opt.imageSize
 opt.imageCrop = model.imageCrop or opt.imageCrop
 
 print(opt)
+--- dlcomm added on 2017-07-08 
+dlcomm.init_mt()
+rank = dlcomm.get_rank()
+world_size = dlcomm.get_world_size();
+gpuID = rank%4 + 1 -- assume we always have 4 GPUs on a server
+print('GPUID ', gpuID)
+cutorch.setDevice(gpuID) 
+-- dlcomm added on 2017-07-08
 
-cutorch.setDevice(opt.GPU) -- by default, use GPU 1
+
 
 print('Saving everything to: ' .. opt.save)
 os.execute('mkdir -p ' .. opt.save)

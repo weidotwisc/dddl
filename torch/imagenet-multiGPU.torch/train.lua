@@ -7,6 +7,7 @@
 --  of patent rights can be found in the PATENTS file in the same directory.
 --
 require 'optim'
+require 'dlcomm'
 local Threads = require 'threads'
 Threads.serialization('threads.sharedserialize')
 
@@ -104,7 +105,7 @@ function train()
    local tm = torch.Timer()
    top1_epoch = 0
    loss_epoch = 0
-   for i=1,opt.epochSize do
+   for i=1,opt.epochSize/world_size do -- Wei 2017-07-08, modify it to /world_size
       -- queue jobs to data-workers
       donkeys:addjob(
          -- the job callback (runs in data-worker thread)
@@ -140,8 +141,10 @@ function train()
    -- clear the intermediate states in the model before saving to disk
    -- this saves lots of disk space
    model:clearState()
-   saveDataParallel(paths.concat(opt.save, 'model_' .. epoch .. '.t7'), model) -- defined in util.lua
-   torch.save(paths.concat(opt.save, 'optimState_' .. epoch .. '.t7'), optimState)
+   -- Wei 2017-07-08 dont save the model and solver state
+   --saveDataParallel(paths.concat(opt.save, 'model_' .. epoch .. '.t7'), model) -- defined in util.lua
+   --torch.save(paths.concat(opt.save, 'optimState_' .. epoch .. '.t7'), optimState)
+   -- Wei 2017-07-08 don't save the model and solver state
 end -- of train()
 -------------------------------------------------------------------------------------------
 -- GPU inputs (preallocate)
@@ -152,6 +155,19 @@ local timer = torch.Timer()
 local dataTimer = torch.Timer()
 
 local parameters, gradParameters = model:getParameters()
+--- added on 2017-07-08
+if(opt.solver == "syncp2p") then
+   dlcomm.syncp2p_init(parameters:size()[1])
+elseif(opt.solver == "syncp2padv") then
+   dlcomm.syncp2padv_init(parameters:size()[1])
+elseif(opt.solver == "asyncp2p") then
+   dlcomm.asyncp2p_init(parameters:size()[1])
+end
+dlcomm.bcast(parameters, parameters:size()[1])
+if(opt.solver == "asyncp2p") then
+   dlcomm.asyncp2p_init_wbuf(parameters)
+end
+--- end of added on 2017-07-08
 
 -- 4. trainBatch - Used by train() to train a single batch after the data is loaded.
 function trainBatch(inputsCPU, labelsCPU)
@@ -173,10 +189,33 @@ function trainBatch(inputsCPU, labelsCPU)
       err = criterion:forward(outputs, labels)
       local gradOutputs = criterion:backward(outputs, labels)
       model:backward(inputs, gradOutputs)
+      --- 2017-07-08 ---
+      if(opt.solver == "asyncp2p") then
+        -- FIXME: Xiangru: need to get the other side's response here
+	 dlcomm.asyncp2p_pull_weights(parameters)
+	-- parameters:div(2) -- pull weights
+      elseif(opt.solver == "syncp2padv") then
+	 dlcomm.syncp2padv_pull_weights(parameters)
+	 parameters:div(3)
+      elseif(opt.solver == "allreduce") then
+	 dlcomm.allreduce(gradParameters, gradParameters:size()[1])
+	 gradParameters:div(opt.np)
+      end
+      -- 2017-07-08 ---
       return err, gradParameters
    end
    optim.sgd(feval, parameters, optimState)
-
+   -- added on 2017-07-08
+    if(opt.solver == "syncp2p") then
+       -- FIXME: Xiangru: the gradient applied should have lr*3 to complement this averaging.
+       dlcomm.syncp2p_push_pull_weights(parameters)
+       parameters:div(3)
+    elseif(opt.solver == "asyncp2p") then
+       --print("learner ", rank, " is about to push weights ")
+       dlcomm.asyncp2p_push_weights(parameters)
+       --print("learner ", rank, "finished pushing weights ")
+    end
+    -- end of added on 2017-07-08
    cutorch.synchronize()
    batchNumber = batchNumber + 1
    loss_epoch = loss_epoch + err

@@ -105,7 +105,7 @@ function train()
    local tm = torch.Timer()
    top1_epoch = 0
    loss_epoch = 0
-   for i=1,opt.epochSize/world_size do -- Wei 2017-07-08, modify it to /world_size
+   for i=1,opt.epochSize
       -- queue jobs to data-workers
       donkeys:addjob(
          -- the job callback (runs in data-worker thread)

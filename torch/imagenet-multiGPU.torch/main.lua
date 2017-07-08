@@ -50,6 +50,8 @@ epoch = opt.epochNumber
 
 for i=1,opt.nEpochs do
    train()
-   test()
+   if(i%opt.test_step==0) then
+     test()
+   end
    epoch = epoch + 1
 end

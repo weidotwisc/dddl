@@ -7,10 +7,6 @@
 --  of patent rights can be found in the PATENTS file in the same directory.
 --
 require 'optim'
-require 'dlcomm'
-local Threads = require 'threads'
-Threads.serialization('threads.sharedserialize')
-
 
 --[[
    1. Setup SGD optimization state and learning rate schedule
@@ -73,15 +69,6 @@ local top1_epoch, loss_epoch
 
 -- 3. train - this function handles the high-level training loop,
 --            i.e. load data, train model, save model and state to disk
-
-local batchSize_l = opt.batchSize
-local epochSize_l = opt.epochSize
-local nClasses = opt.nClasses
-logger_thread = Threads(1,function() require 'cutorch' end, 
-                          function()
-        local batchSize_l = batchSize_l
-        local epochSize_l = epochSize_l
- end)
 function train()
    print('==> doing epoch on training data:')
    print("==> online epoch # " .. epoch)
@@ -120,7 +107,6 @@ function train()
 
    donkeys:synchronize()
    cutorch.synchronize()
-   logger_thread:synchronize()
 
    top1_epoch = top1_epoch * 100 / (opt.batchSize * opt.epochSize)
    loss_epoch = loss_epoch / opt.epochSize
@@ -144,7 +130,7 @@ function train()
    -- Wei 2017-07-08 dont save the model and solver state
    --saveDataParallel(paths.concat(opt.save, 'model_' .. epoch .. '.t7'), model) -- defined in util.lua
    --torch.save(paths.concat(opt.save, 'optimState_' .. epoch .. '.t7'), optimState)
-   -- Wei 2017-07-08 don't save the model and solver state
+   -- Wei 2017-07-08 dont save the model and solver state
 end -- of train()
 -------------------------------------------------------------------------------------------
 -- GPU inputs (preallocate)
@@ -155,6 +141,7 @@ local timer = torch.Timer()
 local dataTimer = torch.Timer()
 
 local parameters, gradParameters = model:getParameters()
+
 --- added on 2017-07-08
 if(opt.solver == "syncp2p") then
    dlcomm.syncp2p_init(parameters:size()[1])
@@ -168,6 +155,7 @@ if(opt.solver == "asyncp2p") then
    dlcomm.asyncp2p_init_wbuf(parameters)
 end
 --- end of added on 2017-07-08
+
 
 -- 4. trainBatch - Used by train() to train a single batch after the data is loaded.
 function trainBatch(inputsCPU, labelsCPU)
@@ -183,9 +171,7 @@ function trainBatch(inputsCPU, labelsCPU)
    local err, outputs
    feval = function(x)
       model:zeroGradParameters()
-      local outputs = model:forward(inputs)
-      logger_thread:synchronize()
-      logger_thread:addjob(function() output_l = outputs end)
+      outputs = model:forward(inputs)
       err = criterion:forward(outputs, labels)
       local gradOutputs = criterion:backward(outputs, labels)
       model:backward(inputs, gradOutputs)
@@ -218,34 +204,22 @@ function trainBatch(inputsCPU, labelsCPU)
    cutorch.synchronize()
    batchNumber = batchNumber + 1
    loss_epoch = loss_epoch + err
-   
-  local function sortLog(time_l,epoch_l,batchNumber_l,dataLoadingTime_l,err_l,lr_l)
-     local top1 = 0
-     local top1_r
-     do
-        local _,prediction_sorted = output_l:float():sort(2, true) -- descending
-        for i=1,batchSize_l do
-          inRangeLabel = ((prediction_sorted[i][1]-1) % nClasses) + 1
-          if inRangeLabel == labelsCPU[i] then
-           top1 = top1 + 1
-          end
-        end
-        top1_r = top1 * 100 / batchSize_l;
-     end
-     print(('Epoch: [%d][%d/%d]\tTime %.3f Err %.4f Top1-%%: %.2f LR %.0e DataLoadingTime %.3f'):format(
-            epoch_l, batchNumber_l, epochSize_l, time_l, err_l, top1_r, lr_l, dataLoadingTime_l))
+   -- top-1 error
+   local top1 = 0
+   do
+      local _,prediction_sorted = outputs:float():sort(2, true) -- descending
+      for i=1,opt.batchSize do
+	 if prediction_sorted[i][1] == labelsCPU[i] then
+	    top1_epoch = top1_epoch + 1;
+	    top1 = top1 + 1
+	 end
+      end
+      top1 = top1 * 100 / opt.batchSize;
+   end
+   -- Calculate top-1 error, and print information
+   print(('Epoch: [%d][%d/%d]\tTime %.3f Err %.4f Top1-%%: %.2f LR %.0e DataLoadingTime %.3f'):format(
+          epoch, batchNumber, opt.epochSize, timer:time().real, err, top1,
+          optimState.learningRate, dataLoadingTime))
 
-     return top1
-  end
-
-  local time_l = timer:time().real
-  local epoch_l = epoch
-  local batchNumber_l = batchNumber
-  local dataLoadingTime_l = dataLoadingTime;
-  local err_l = err
-  local lr_l = optimState.learningRate
-  logger_thread:addjob(function() return sortLog(time_l,epoch_l,batchNumber_l,dataLoadingTime_l,err_l,lr_l) end, 
-                       function(t) top1_epoch = top1_epoch + t end)
-   
-  dataTimer:reset()
+   dataTimer:reset()
 end

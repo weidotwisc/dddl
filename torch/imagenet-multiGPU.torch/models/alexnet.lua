@@ -1,5 +1,3 @@
-
-
 function createModel(nGPU)
    local features = nn.Concat(2)
    local fb1 = nn.Sequential() -- branch 1
@@ -24,17 +22,8 @@ function createModel(nGPU)
 
    features:add(fb1)
    features:add(fb2)
-   for indx,module in pairs(features:findModules('nn.SpatialConvolution')) do
-     module.weight:normal(0,math.sqrt(2/(module.kW*module.kH*module.nOutputPlane)))
-   end
-   
-   features:cuda()     
-   local gpu_table = torch.range(1, nGPU):totable()
-   local d = nn.DataParallelTable(1, true, false):add(features, gpu_table):threads(function() require 'cudnn'
-                                       cudnn.benchmark = 1  end)
-   d.gradInput = nil
-   features = d:cuda()
-     
+   features:cuda()
+   features = makeDataParallel(features, nGPU) -- defined in util.lua
 
    -- 1.3. Create Classifier (fully connected layers)
    local classifier = nn.Sequential()

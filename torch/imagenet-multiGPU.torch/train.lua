@@ -105,7 +105,7 @@ function train()
    local tm = torch.Timer()
    top1_epoch = 0
    loss_epoch = 0
-   for i=1,opt.epochSize
+   for i=1,opt.epochSize do
       -- queue jobs to data-workers
       donkeys:addjob(
          -- the job callback (runs in data-worker thread)
@@ -207,7 +207,6 @@ function trainBatch(inputsCPU, labelsCPU)
    optim.sgd(feval, parameters, optimState)
    -- added on 2017-07-08
     if(opt.solver == "syncp2p") then
-       -- FIXME: Xiangru: the gradient applied should have lr*3 to complement this averaging.
        dlcomm.syncp2p_push_pull_weights(parameters)
        parameters:div(3)
     elseif(opt.solver == "asyncp2p") then

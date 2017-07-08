@@ -18,16 +18,6 @@ torch.setdefaulttensortype('torch.FloatTensor')
 local opts = paths.dofile('opts.lua')
 
 opt = opts.parse(arg)
-
-nClasses = opt.nClasses
-torch.manualSeed(opt.manualSeed)
-cutorch.manualSeedAll(opt.manualSeed)
-paths.dofile('util.lua')
-paths.dofile('model.lua')
-opt.imageSize = model.imageSize or opt.imageSize
-opt.imageCrop = model.imageCrop or opt.imageCrop
-
-print(opt)
 --- dlcomm added on 2017-07-08 
 dlcomm.init_mt()
 rank = dlcomm.get_rank()
@@ -36,6 +26,18 @@ gpuID = rank%4 + 1 -- assume we always have 4 GPUs on a server
 print('GPUID ', gpuID)
 cutorch.setDevice(gpuID) 
 -- dlcomm added on 2017-07-08
+
+nClasses = opt.nClasses
+--torch.manualSeed(opt.manualSeed)
+--cutorch.manualSeedAll(opt.manualSeed)
+torch.manualSeed(rank)
+--cutorch.manualSeedAll(rank)
+paths.dofile('util.lua')
+paths.dofile('model.lua')
+opt.imageSize = model.imageSize or opt.imageSize
+opt.imageCrop = model.imageCrop or opt.imageCrop
+
+print(opt)
 
 
 

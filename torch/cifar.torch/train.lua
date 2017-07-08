@@ -180,7 +180,7 @@ function train()
 	 parameters:div(3)
       elseif(opt.solver == "allreduce") then
 	 dlcomm.allreduce(gradParameters, gradParameters:size()[1])
-	 gradParameters:div(opt.np)
+	 gradParameters:div(world_size)
       end
       -- 2017-06-24 ---
       confusion:batchAdd(outputs, targets)

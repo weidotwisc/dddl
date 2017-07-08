@@ -40,6 +40,11 @@ function M.parse(arg)
     cmd:option('-netType',     'alexnetowtbn', 'Options: alexnet | overfeat | alexnetowtbn | vgg | googlenet')
     cmd:option('-retrain',     'none', 'provide path to model to retrain with')
     cmd:option('-optimState',  'none', 'provide path to an optimState to reload from')
+    --------- dlcomm options -----
+    cmd:option('-solver',     'syncp2p', 'syncp2p|synp2padv|asynp2p|allreduce')
+    cmd:option('-test_step',     '1', 'how many steps before testing')
+    
+   
     cmd:text()
 
     local opt = cmd:parse(arg or {})

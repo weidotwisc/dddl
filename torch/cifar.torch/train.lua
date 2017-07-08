@@ -19,7 +19,7 @@ opt = lapp[[
    --backend                  (default nn)            backend
    --type                     (default cuda)          cuda/float/cl
    --np                       (default 1)             number of processes
-   --solver                   (default "syncp2p")     type of solvers syncp2p|synp2padv|asynp2p|allreduce
+   --solver                   (default "syncp2p")     type of solvers syncp2p|syncp2padv|asynp2p|allreduce
    --test_step                (default 1)             how often to test
 ]]
 

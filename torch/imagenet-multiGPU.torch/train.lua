@@ -164,6 +164,11 @@ function trainBatch(inputsCPU, labelsCPU)
    local dataLoadingTime = dataTimer:time().real
    timer:reset()
 
+   -- added on 2017-07-08
+   if(opt.solver=="syncp2padv") then
+	dlcomm.syncp2padv_push_weights(parameters)
+   end
+   -- end of added on 2017-07-08
    -- transfer over to GPU
    inputs:resize(inputsCPU:size()):copy(inputsCPU)
    labels:resize(labelsCPU:size()):copy(labelsCPU)

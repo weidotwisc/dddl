@@ -53,6 +53,8 @@ void AsyncP2PAtom::initMPIRelated() {
 void AsyncP2PAtom::initPthreadRelated() {
 
   pthread_mutex_init(&recieverAtomMtx, NULL);
+  pthread_mutex_init(&outstandingMtx, NULL);
+  pthread_cond_init(&(outstandingCV), NULL);
   pthread_mutex_init(&(senderPCMtx), NULL);
   pthread_cond_init(&(senderPCEmpty), NULL);
   pthread_cond_init(&(senderPCFill), NULL);
@@ -236,6 +238,7 @@ void AsyncP2PAtom::senderMainThdPushWeights(float *weights){
 		pthread_cond_wait(&senderPCEmpty, &senderPCMtx);
 	}
 	CudaUtils::memcpyDevice2Host(senderQueueBuf, weights, elemSz);
+	sendMsgCnt++;
 	outstanding++; // note the atomicity of outstanding w.r.t to sender thread is protected via producer-consumer
 	                        // happen-before relationship
 	pthread_cond_signal(&senderPCFill);

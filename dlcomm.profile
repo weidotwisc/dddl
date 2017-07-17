@@ -37,6 +37,15 @@ then
      export MPI_LIB_DIR=${MPI_HOME}/lib
      export CUDA_HOME=/usr/local/cuda
      export CXX=g++
+elif [ x$DLCOMM_PLATFORM == "xres92" ]
+then
+     echo "res92"
+     export MPI_HOME=/home/weiwisc/install/
+     export MPICXX=${MPI_HOME}/bin/mpicxx
+     export MPI_INCL_DIR=${MPI_HOME}/include
+     export MPI_LIB_DIR=${MPI_HOME}/lib
+     export CUDA_HOME=/usr/local/cuda
+     export CXX=g++
 else
      echo "Default"
      export MPI_HOME=/usr

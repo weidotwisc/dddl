@@ -16,7 +16,7 @@ opt = lapp[[
    --epoch_step               (default 25)          epoch step
    --model                    (default vgg_bn_drop)     model name
    --max_epoch                (default 300)           maximum number of iterations
-   --backend                  (default nn)            backend
+   --backend                  (default cudnn)            backend
    --type                     (default cuda)          cuda/float/cl
    --np                       (default 1)             number of processes
    --solver                   (default "syncp2p")     type of solvers syncp2p|syncp2padv|asynp2p|allreduce
@@ -31,7 +31,9 @@ world_size = dlcomm.get_world_size();
 gpuID = rank%4 + 1 -- assume we always have 4 GPUs on a server
 print('GPUID ', gpuID)
 cutorch.setDevice(gpuID) 
-
+torch.manualSeed(rank)
+cutorch.manualSeed(rank)
+math.randomseed(rank)
 
 do -- data augmentation module
   local BatchFlip,parent = torch.class('nn.BatchFlip', 'nn.Module')

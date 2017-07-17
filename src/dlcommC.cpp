@@ -7,6 +7,7 @@
 
 #include "dlcommC.h"
 #include "asyncp2p/AsyncP2P.h"
+#include "asyncp2patom/AsyncP2PAtom.h"
 #include "compression/CC.h"
 #include "syncp2p/SyncP2P.h"
 #include "syncp2padv/SyncP2PAdv.h"
@@ -94,11 +95,11 @@ void syncp2padv_pull_weights(float *weights) {
 //////////////////
 // ASYNC D-PSGD //
 //////////////////
-dlcomm::AsyncP2P *asyncP2P;
+dlcomm::AsyncP2PAtom *asyncP2P;
 void asyncp2p_init(int elemenNum) {
   int rank = getRank();
   int worldSize = getWorldSize();
-  asyncP2P = new dlcomm::AsyncP2P(rank, worldSize, elemenNum);
+  asyncP2P = new dlcomm::AsyncP2PAtom(rank, worldSize, elemenNum);
 }
 
 void asyncp2p_init_wbuf(float *wBufOnDevice) {

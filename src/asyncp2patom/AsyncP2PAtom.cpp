@@ -1,0 +1,279 @@
+/*
+ * AsyncP2PAtom.cpp
+ *
+ *  Created on: Jun 16, 2017
+ *      Author: weiz
+ */
+
+#include "AsyncP2PAtom.h"
+#include "cuda/CudaUtils.h"
+#include <iostream>
+#include <string.h>
+namespace dlcomm {
+
+AsyncP2PAtom::AsyncP2PAtom(int _rank, int _worldSize, int _elemNum)
+    : rank(_rank), worldSize(_worldSize), elemNum(_elemNum), outstanding(0), sendMsgCnt(0) {
+  leftRank = (_rank + _worldSize - 1) % _worldSize;
+  rightRank = (_rank + 1) % _worldSize;
+  sender = ((rank % 2 == 1) ? true : false);
+
+  // allocate memory
+  elemSz = _elemNum * sizeof(float);
+  this->sendBuf1 = new float[_elemNum];
+  this->sendBuf2 = new float[_elemNum];
+  this->recvBuf1 = new float[_elemNum];
+  this->recvBuf2 = new float[_elemNum];
+  this->wBuf = new float[_elemNum];
+  if(sender){
+	  this->senderQueueBuf = new float(_elemNum);
+  }
+  initMPIRelated();
+  initPthreadRelated();
+  startCommThd();
+}
+
+void AsyncP2PAtom::initWBuf(float *weightsOnDevice) {
+  CudaUtils::memcpyDevice2Host(wBuf, weightsOnDevice, elemSz);
+}
+
+void AsyncP2PAtom::initMPIRelated() {
+  r1Request = &array_of_requests[0];
+  r2Request = &array_of_requests[1];
+  dType = MPI_FLOAT;
+  s1Comm = MPI_COMM_WORLD;
+  s1Tag = rank;
+  s2Comm = MPI_COMM_WORLD;
+  s2Tag = rank;
+  r1Comm = MPI_COMM_WORLD;
+  r1Tag = leftRank;
+  r2Comm = MPI_COMM_WORLD;
+  r2Tag = rightRank;
+}
+
+void AsyncP2PAtom::initPthreadRelated() {
+
+  pthread_mutex_init(&recieverAtomMtx, NULL);
+  pthread_mutex_init(&(senderPCMtx), NULL);
+  pthread_cond_init(&(senderPCEmpty), NULL);
+  pthread_cond_init(&(senderPCFill), NULL);
+
+}
+
+/* recieve threads */
+struct comm_thd_args {
+  AsyncP2PAtom *instance;
+  comm_thd_args(AsyncP2PAtom *_instance) : instance(_instance) {}
+  ~comm_thd_args() {
+    // do nothing, just reclaim this struct's pointer
+  }
+};
+
+/**
+ * wBuf = (sendBuf+recvBuf)/2
+ * sender doesn't need lock protection as atomicity is protected by "outstanding" (var) happen-before relationship
+ * reciever's atomicity is protected via the caller(i.e. recieverThdBody)
+ */
+void AsyncP2PAtom::avgWeights(float *sendBuf, float *recvBuf) {
+
+#ifndef __APPLE__
+#pragma omp parallel for
+#endif
+  for (int i = 0; i < elemNum; ++i) {
+    wBuf[i] = (sendBuf[i] + recvBuf[i]) / 2;
+  }
+
+}
+
+void AsyncP2PAtom::recieverThdBody() {
+  // register two Irecvs first
+  // FIXME: Xiangru lock should protect from seeing weights to weights averaged
+  // all the time.
+  MPI_Irecv(recvBuf1, elemNum, dType, leftRank, r1Tag, r1Comm, r1Request);
+  MPI_Irecv(recvBuf2, elemNum, dType, rightRank, r2Tag, r2Comm, r2Request);
+  int idx;
+  MPI_Status status;
+  int toAckNum = 2;
+  while (true) {
+    int err = MPI_Waitany(toAckNum, array_of_requests, &idx, &status);
+    int srcRank = status.MPI_SOURCE;
+    int recvTag = status.MPI_TAG;
+    MPI_Comm recvComm = (idx == 0) ? r1Comm : r2Comm;
+    float *recvBuf = (idx == 0) ? recvBuf1 : recvBuf2;
+    float *sendBuf = (idx == 0) ? sendBuf1 : sendBuf2;
+    int sTag = (idx == 0) ? s1Tag : s2Tag;
+    MPI_Comm sComm = (idx == 0) ? s1Comm : s2Comm;
+    pthread_mutex_lock(&recieverAtomMtx);
+    memcpy(sendBuf, wBuf, elemSz);
+    MPI_Send(sendBuf, elemNum, dType, srcRank, sTag, sComm);
+    avgWeights(sendBuf, recvBuf);
+    pthread_mutex_unlock(&recieverAtomMtx);
+    MPI_Irecv(recvBuf, elemNum, dType, srcRank, recvTag, recvComm,
+                &array_of_requests[idx]);
+  }
+}
+
+void AsyncP2PAtom::_senderSend(int idx) {
+  // step 1 send to my neighbour
+  float *sBuf;
+  int dest, tag;
+  MPI_Comm comm;
+  if (idx == 0) {
+    sBuf = sendBuf1;
+    dest = leftRank;
+    tag = s1Tag;
+    comm = s1Comm;
+  } else {
+    sBuf = sendBuf2;
+    dest = rightRank;
+    tag = s2Tag;
+    comm = s2Comm;
+  }
+
+  MPI_Send(sBuf, elemNum, dType, dest, tag, comm);
+
+  // step 2 recieve from my neighbour
+  float *rBuf;
+  int source;
+  MPI_Status status;
+  if (idx == 0) {
+    rBuf = recvBuf1;
+    source = leftRank;
+    tag = r1Tag;
+    comm = r1Comm;
+  } else {
+    rBuf = recvBuf2;
+    source = rightRank;
+    tag = r2Tag;
+    comm = r2Comm;
+  }
+  MPI_Recv(rBuf, elemNum, dType, source, tag, comm, &status);
+
+  // step 3 average weights
+  avgWeights(sBuf, rBuf);
+}
+
+void AsyncP2PAtom::senderThdBody() {
+  int targetIdx = 0;
+  while (true) {
+	  // step 1, send, recieve and average
+	pthread_mutex_lock(&senderPCMtx);
+    while (sendMsgCnt == 0) {
+      pthread_cond_wait(&senderPCFill, &senderPCMtx);
+    }
+
+    float *buf = (targetIdx == 0) ? sendBuf1 : sendBuf2;
+    memcpy(buf, senderQueueBuf, elemSz);
+    sendMsgCnt--;
+    pthread_cond_signal(&senderPCEmpty);
+    pthread_mutex_unlock(&senderPCMtx);
+    _senderSend(targetIdx);
+    targetIdx = (targetIdx + 1) % 2;
+
+    // step2, notify main thread that the last round of send/recv/avg is done
+    pthread_mutex_lock(&outstandingMtx);
+    outstanding--;
+    pthread_cond_signal(&outstandingCV);
+    pthread_mutex_unlock(&outstandingMtx);
+  }
+}
+
+void AsyncP2PAtom::commThdBody() {
+  if (sender) {
+    senderThdBody();
+  } else {
+    recieverThdBody();
+  }
+}
+
+void *AsyncP2PAtom::staticCommThdHelper(void *voidArgs) {
+  comm_thd_args *pta = (comm_thd_args *)voidArgs;
+  AsyncP2PAtom *instance = pta->instance;
+  instance->commThdBody();
+  delete pta;
+  pthread_exit(NULL);
+}
+
+void AsyncP2PAtom::startCommThd() {
+  comm_thd_args *cta = new comm_thd_args(this);
+  int pcerr = pthread_create(&commTid, NULL, &(AsyncP2PAtom::staticCommThdHelper),
+                             (void *)cta);
+  if (!pcerr) {
+    // successfully create the thread
+  } else {
+    std::cerr << "failed to create push updates thd" << std::endl;
+    exit(1);
+  }
+}
+
+/*main thread*/
+
+void AsyncP2PAtom::senderMainThdPullWeights(float *weights){
+	pthread_mutex_lock(&outstandingMtx);
+	while(outstanding == 1){
+		pthread_cond_wait(&outstandingCV,&outstandingMtx);
+	}
+	pthread_mutex_unlock(&outstandingMtx);
+	 CudaUtils::memcpyHost2Device(weights, wBuf, elemSz);
+
+}
+
+void AsyncP2PAtom::recieverMainThdPullWeights(float *weights){
+	pthread_mutex_lock(&recieverAtomMtx);
+	CudaUtils::memcpyHost2Device(weights, wBuf, elemSz);
+}
+
+void AsyncP2PAtom::pullWeights(float *weights) {
+	if(sender){
+		senderMainThdPullWeights(weights);
+	}else{
+		recieverMainThdPullWeights(weights);
+	}
+}
+
+void AsyncP2PAtom::senderMainThdPushWeights(float *weights){
+	pthread_mutex_lock(&senderPCMtx);
+	while(sendMsgCnt == 1){
+		pthread_cond_wait(&senderPCEmpty, &senderPCMtx);
+	}
+	CudaUtils::memcpyDevice2Host(senderQueueBuf, weights, elemSz);
+	outstanding++; // note the atomicity of outstanding w.r.t to sender thread is protected via producer-consumer
+	                        // happen-before relationship
+	pthread_cond_signal(&senderPCFill);
+	pthread_mutex_unlock(&senderPCMtx);
+
+}
+
+void AsyncP2PAtom::recieverMainThdPushWeights(float *weights){
+	 CudaUtils::memcpyDevice2Host(wBuf, weights, elemSz);
+	 pthread_mutex_unlock(&recieverAtomMtx);
+}
+
+
+void AsyncP2PAtom::pushWeights(float *weights) {
+	if(sender){
+		senderMainThdPushWeights(weights);
+	}else{
+		recieverMainThdPushWeights(weights);
+	}
+}
+
+
+
+
+
+
+
+/* end of main thread*/
+
+AsyncP2PAtom::~AsyncP2PAtom() {
+  delete[] wBuf;
+  delete[] sendBuf1;
+  delete[] sendBuf2;
+  delete[] recvBuf1;
+  delete[] recvBuf2;
+  if(sender){
+	  delete [] senderQueueBuf;
+  }
+}
+
+} /* namespace dlcomm */

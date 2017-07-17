@@ -25,7 +25,7 @@ AsyncP2PAtom::AsyncP2PAtom(int _rank, int _worldSize, int _elemNum)
   this->recvBuf2 = new float[_elemNum];
   this->wBuf = new float[_elemNum];
   if(sender){
-	  this->senderQueueBuf = new float(_elemNum);
+	  this->senderQueueBuf = new float[_elemNum];
   }
   initMPIRelated();
   initPthreadRelated();

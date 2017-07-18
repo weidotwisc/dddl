@@ -46,6 +46,17 @@ then
      export MPI_LIB_DIR=${MPI_HOME}/lib
      export CUDA_HOME=/usr/local/cuda
      export CXX=g++
+elif [ x$DLCOMM_PLATFORM == "xccc" ]
+then
+     echo "CCC"
+     export MPI_HOME=/u/bmbelgod/openmpi-2.0.2/x86_64/
+     export MPICXX=${MPI_HOME}/bin/mpicxx
+     export MPI_INCL_DIR=${MPI_HOME}/include
+     export MPI_LIB_DIR=${MPI_HOME}/lib
+     export CUDA_HOME=/usr/local/cuda
+     export NVCC=${CUDA_HOME}/bin/nvcc
+     export CXX=g++
+     source /u/hzhang1/torch/install/bin/torch-activate
 else
      echo "Default"
      export MPI_HOME=/usr

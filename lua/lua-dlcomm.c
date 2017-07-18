@@ -206,6 +206,11 @@ static int ldlcomm_asyncp2p_pull_weights(lua_State *L)
 	return 0;
 }
 
+static int ldlcomm_asyncp2p_get_epoch(lua_State *L){
+	int res = asyncp2p_get_epoch();
+	lua_pushinteger(L, res); // push integer on the stack
+	return 1; // 1 means the number of returns is 1
+}
 
 
 static const struct luaL_Reg ldlcomm_functions[] = {
@@ -225,7 +230,7 @@ static const struct luaL_Reg ldlcomm_functions[] = {
 	{"asyncp2p_init_wbuf", ldlcomm_asyncp2p_init_wbuf},
 	{"asyncp2p_push_weights", ldlcomm_asyncp2p_push_weights},
 	{"asyncp2p_pull_weights", ldlcomm_asyncp2p_pull_weights},
-
+	{"asyncp2p_get_epoch", ldlcomm_asyncp2p_get_epoch},
 	{ NULL,            NULL                 },
 };
  

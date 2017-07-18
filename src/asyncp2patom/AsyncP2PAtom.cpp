@@ -12,10 +12,11 @@
 namespace dlcomm {
 
 AsyncP2PAtom::AsyncP2PAtom(int _rank, int _worldSize, int _elemNum)
-    : rank(_rank), worldSize(_worldSize), elemNum(_elemNum), outstanding(0), sendMsgCnt(0) {
+    : rank(_rank), worldSize(_worldSize), elemNum(_elemNum), outstanding(0),
+	  sendMsgCnt(0) , epoch(1), miniBatch(0){
   leftRank = (_rank + _worldSize - 1) % _worldSize;
   rightRank = (_rank + 1) % _worldSize;
-  sender = ((rank % 2 == 1) ? true : false);
+  sender = ((rank % 2 == 1) ? true : false); // odd  rank is sender, even rank is reciever
 
   // allocate memory
   elemSz = _elemNum * sizeof(float);
@@ -30,6 +31,9 @@ AsyncP2PAtom::AsyncP2PAtom(int _rank, int _worldSize, int _elemNum)
   initMPIRelated();
   initPthreadRelated();
   startCommThd();
+  if(rank == logisticsMasterRank){
+	  startLogisticsThd();
+  }
 }
 
 void AsyncP2PAtom::initWBuf(float *weightsOnDevice) {
@@ -37,6 +41,7 @@ void AsyncP2PAtom::initWBuf(float *weightsOnDevice) {
 }
 
 void AsyncP2PAtom::initMPIRelated() {
+	// step1 msgs between neighbors
   r1Request = &array_of_requests[0];
   r2Request = &array_of_requests[1];
   dType = MPI_FLOAT;
@@ -48,10 +53,16 @@ void AsyncP2PAtom::initMPIRelated() {
   r1Tag = leftRank;
   r2Comm = MPI_COMM_WORLD;
   r2Tag = rightRank;
+
+  // step 2 logistics
+  MPI_Comm_dup(MPI_COMM_WORLD, &logisticsComm);
+  minibatchTag = 1;
+  epochTag = 2;
+  logisticsMasterRank = 0;
 }
 
 void AsyncP2PAtom::initPthreadRelated() {
-
+	// step 1 msg sending/recieving from neighbors
   pthread_mutex_init(&recieverAtomMtx, NULL);
   pthread_mutex_init(&outstandingMtx, NULL);
   pthread_cond_init(&(outstandingCV), NULL);
@@ -202,9 +213,67 @@ void AsyncP2PAtom::startCommThd() {
   if (!pcerr) {
     // successfully create the thread
   } else {
-    std::cerr << "failed to create push updates thd" << std::endl;
+    std::cerr << "failed to create comm updates thd" << std::endl;
     exit(1);
   }
+}
+
+
+struct logistics_thd_args {
+  AsyncP2PAtom *instance;
+  logistics_thd_args(AsyncP2PAtom *_instance) : instance(_instance) {}
+  ~logistics_thd_args() {
+    // do nothing, just reclaim this struct's pointer
+  }
+};
+
+void AsyncP2PAtom::logisticsThdBody(){
+	  int totalMinibatch = 0;
+	  int miniBatchBuf = 0;
+	  MPI_Request *minibatchRequest;
+	  MPI_Irecv(&miniBatchBuf, 1, MPI_INT, MPI_ANY_SOURCE, minibatchTag, logisticsComm, minibatchRequest);
+	  MPI_Status minibatchStatus;
+
+	  while (true) {
+		int err=  MPI_Wait(minibatchRequest, &minibatchStatus);
+		int srcRank = minibatchStatus.MPI_SOURCE;
+	    totalMinibatch += miniBatchBuf;
+	    int _epoch = totalMinibatch / num
+
+	    MPI_Comm recvComm = (idx == 0) ? r1Comm : r2Comm;
+	    float *recvBuf = (idx == 0) ? recvBuf1 : recvBuf2;
+	    float *sendBuf = (idx == 0) ? sendBuf1 : sendBuf2;
+	    int sTag = (idx == 0) ? s1Tag : s2Tag;
+	    MPI_Comm sComm = (idx == 0) ? s1Comm : s2Comm;
+	    pthread_mutex_lock(&recieverAtomMtx);
+	    memcpy(sendBuf, wBuf, elemSz);
+	    MPI_Send(sendBuf, elemNum, dType, srcRank, sTag, sComm);
+	    avgWeights(sendBuf, recvBuf);
+	    pthread_mutex_unlock(&recieverAtomMtx);
+	    MPI_Irecv(recvBuf, elemNum, dType, srcRank, recvTag, recvComm,
+	                &array_of_requests[idx]);
+	  }
+
+}
+
+void *AsyncP2PAtom::staticLogisticsThdHelper(void *voidArgs){
+	logistics_thd_args *pta = (logistics_thd_args *)voidArgs;
+	  AsyncP2PAtom *instance = pta->instance;
+	  instance->logisticsThdBody()();
+	  delete pta;
+	  pthread_exit(NULL);
+}
+
+void AsyncP2PAtom::startLogisticsThd(){
+	logistics_thd_args *lta = new logistics_thd_args(this);
+	  int pcerr = pthread_create(&commTid, NULL, &(AsyncP2PAtom::staticLogisticsThdHelper),
+	                             (void *)lta);
+	  if (!pcerr) {
+	    // successfully create the thread
+	  } else {
+	    std::cerr << "failed to create logistics thd" << std::endl;
+	    exit(1);
+	  }
 }
 
 /*main thread*/
@@ -258,9 +327,24 @@ void AsyncP2PAtom::pushWeights(float *weights) {
 	}else{
 		recieverMainThdPushWeights(weights);
 	}
+	logMiniBatch(); // added on 2017-07-18
 }
 
+void AsyncP2PAtom::logMiniBatch(){
+	miniBatch++;
+	if(miniBatch%10==0){
+		int msg =10;
+		MPI_Send(&msg, 1, MPI_INT, logisticsMasterRank, minibatchTag, logisticsComm);
+		int _epoch = 0;
+		MPI_Status epochStatus;
+		MPI_Recv(&_epoch, 1, MPI_INT, logisticsMasterRank, epochTag ,logisticsComm,  &epochStatus);
+		epoch = _epoch;
+	}
+}
 
+int AsyncP2PAtom::getEpoch(){
+	return epoch;
+}
 
 
 

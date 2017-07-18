@@ -21,6 +21,11 @@ public:
 
   /*aggregate weights */
   void pullWeights(float *weights);
+
+  /* get epoch */
+  int getEpoch();
+  void setMinibatchPerEpoch();
+
   virtual ~AsyncP2PAtom();
 
 private:
@@ -54,6 +59,21 @@ private:
   MPI_Comm r2Comm;
   MPI_Request *r2Request;
   int r2Tag;
+
+  /* logistics */
+  int epoch;
+  int miniBatch;
+  void logMiniBatch();
+  MPI_Comm logisticsComm; // logisitics communicator
+  int minibatchTag; // send minibatch
+  int epochTag; //  recv epoch
+  int logisticsMasterRank; // rank of the logistics server
+  int
+  void logisticsThdBody();
+  static void *staticLogisticsThdHelper(void *voidArgs);
+  void startLogisticsThd();
+  pthread_t logisticsTid;
+  /* end of logistics */
 
   // pthread related
   void initPthreadRelated();
@@ -90,6 +110,8 @@ private:
   void recieverMainThdPullWeights(float *weights);
   void recieverMainThdPushWeights(float *weights);
   /*main thread*/
+
+
 };
 
 } /* namespace dlcomm */

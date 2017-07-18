@@ -128,6 +128,7 @@ optimState = {
 
 loss = 0
 lossQuantity=0
+
 --epoch=0
 function train()
   model:training()
@@ -146,12 +147,20 @@ function train()
   local tic = torch.tic()
   for t,v in ipairs(indices) do
      -- added on 2017-06-16
-     if(t > #indices / world_size) then
-	print("t ", t, "#indices ", #indices, " worldsize ", world_size)
-	print("\n rank",rank, " avg loss for  1 epoch = " , tostring(loss/lossQuantity) )
-        loss=0
-        lossQuantity=0
-	break
+     if(opt.solver == "asyncp2p") then
+	if(dlcomm.asyncp2p_get_epoch() ~= epoch) then
+	   print("\n rank",rank, " avg loss for  1 epoch = " , tostring(loss/lossQuantity) )
+	   loss=0
+	   lossQuantity=0
+	   break
+	end
+     else -- syncp2p
+	if(t > #indices / world_size) then
+	   print("\n rank",rank, " avg loss for  1 epoch = " , tostring(loss/lossQuantity) )
+	   loss=0
+	   lossQuantity=0
+	   break
+	end
      end
      --print("learner ", rank, " is about to process ", t, "-th batch")
      if(opt.solver=="syncp2padv") then

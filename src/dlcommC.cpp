@@ -107,7 +107,7 @@ void asyncp2p_init_wbuf(float *wBufOnDevice) {
 }
 void asyncp2p_push_weights(float *weights) { asyncP2P->pushWeights(weights); }
 void asyncp2p_pull_weights(float *weights) { asyncP2P->pullWeights(weights); }
-
+int asyncp2p_get_epoch(){return asyncP2P->getEpoch();}
 /////////////////
 // COMPRESSION //
 /////////////////

@@ -46,6 +46,7 @@ void asyncp2p_init(int elementNum);
 void asyncp2p_init_wbuf(float *wBufOnDevice);
 void asyncp2p_push_weights(float *weights);
 void asyncp2p_pull_weights(float *weights);
+int asyncp2p_get_epoch();
 
 /***************/
 /* COMPRESSION */

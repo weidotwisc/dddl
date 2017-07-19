@@ -212,6 +212,21 @@ static int ldlcomm_asyncp2p_get_epoch(lua_State *L){
 	return 1; // 1 means the number of returns is 1
 }
 
+static int ldlcomm_asyncp2p_set_minibatch_per_epoch(lua_State *L)
+{
+
+	int         mbpe;
+
+	/* Check the arguments are valid. */
+
+	mbpe =  luaL_checkint(L, 1);
+
+	asyncp2p_set_minibatch_per_epoch(mbpe);
+
+
+	return 0;
+}
+
 
 static const struct luaL_Reg ldlcomm_functions[] = {
 	{ "init",          ldlcomm_init   },
@@ -231,6 +246,7 @@ static const struct luaL_Reg ldlcomm_functions[] = {
 	{"asyncp2p_push_weights", ldlcomm_asyncp2p_push_weights},
 	{"asyncp2p_pull_weights", ldlcomm_asyncp2p_pull_weights},
 	{"asyncp2p_get_epoch", ldlcomm_asyncp2p_get_epoch},
+	{"asyncp2p_set_minibatch_per_epoch", ldlcomm_asyncp2p_set_minibatch_per_epoch},
 	{ NULL,            NULL                 },
 };
  

@@ -31,6 +31,7 @@ AsyncP2PAtom::AsyncP2PAtom(int _rank, int _worldSize, int _elemNum)
   initMPIRelated();
   initPthreadRelated();
   startCommThd();
+
   if(rank == logisticsMasterRank){
 	  startLogisticsThd();
   }
@@ -230,17 +231,17 @@ struct logistics_thd_args {
 void AsyncP2PAtom::logisticsThdBody(){
 	  int totalMinibatch = 0;
 	  int miniBatchBuf = 0;
-	  MPI_Request *minibatchRequest;
-	  MPI_Irecv(&miniBatchBuf, 1, MPI_INT, MPI_ANY_SOURCE, minibatchTag, logisticsComm, minibatchRequest);
+	  MPI_Request minibatchRequest;
+	  MPI_Irecv(&miniBatchBuf, 1, MPI_INT, MPI_ANY_SOURCE, minibatchTag, logisticsComm, &minibatchRequest);
 	  MPI_Status minibatchStatus;
 
 	  while (true) {
-		int err=  MPI_Wait(minibatchRequest, &minibatchStatus);
+		int err=  MPI_Wait(&minibatchRequest, &minibatchStatus);
 		int srcRank = minibatchStatus.MPI_SOURCE;
 	    totalMinibatch += miniBatchBuf;
 	    int _epoch = totalMinibatch / minibatchPerEpoch;
 	    MPI_Send(&_epoch, 1, MPI_INT, srcRank, epochTag, logisticsComm);
-	    MPI_Irecv(&miniBatchBuf, 1, MPI_INT, MPI_ANY_SOURCE, minibatchTag, logisticsComm, minibatchRequest);
+	    MPI_Irecv(&miniBatchBuf, 1, MPI_INT, MPI_ANY_SOURCE, minibatchTag, logisticsComm, &minibatchRequest);
 	  }
 
 }

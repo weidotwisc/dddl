@@ -8,6 +8,7 @@
 #include "dlcommC.h"
 #include "asyncp2p/AsyncP2P.h"
 #include "asyncp2patom/AsyncP2PAtom.h"
+#include "asyncp2padv/AsyncP2PAdv.h"
 #include "compression/CC.h"
 #include "syncp2p/SyncP2P.h"
 #include "syncp2padv/SyncP2PAdv.h"
@@ -109,6 +110,25 @@ void asyncp2p_push_weights(float *weights) { asyncP2P->pushWeights(weights); }
 void asyncp2p_pull_weights(float *weights) { asyncP2P->pullWeights(weights); }
 int asyncp2p_get_epoch(){return asyncP2P->getEpoch();}
 void asyncp2p_set_minibatch_per_epoch(int mbpe){asyncP2P->setMinibatchPerEpoch(mbpe);}
+
+//////////////////
+// ASYNC D-PSGD decentralized  adv//
+//////////////////
+dlcomm::AsyncP2PAdv *asyncP2PAdv;
+void asyncp2padv_init(int elemenNum) {
+  int rank = getRank();
+  int worldSize = getWorldSize();
+  asyncP2PAdv = new dlcomm::AsyncP2PAdv(rank, worldSize, elemenNum);
+}
+
+void asyncp2padv_init_wbuf(float *wBufOnDevice) {
+  asyncP2PAdv->initWBuf(wBufOnDevice);
+}
+void asyncp2padv_push_gradients(float *gradients) { asyncP2PAdv->pushGradients(gradients); }
+void asyncp2padv_pull_weights(float *weights) { asyncP2PAdv->pullWeights(weights); }
+int asyncp2padv_get_epoch(){return asyncP2PAdv->getEpoch();}
+void asyncp2padv_set_minibatch_per_epoch(int mbpe){asyncP2PAdv->setMinibatchPerEpoch(mbpe);}
+
 /////////////////
 // COMPRESSION //
 /////////////////

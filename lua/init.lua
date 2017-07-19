@@ -94,5 +94,31 @@ function dlcomm.asyncp2p_set_minibatch_per_epoch(mbpe)
    _ldlcomm.asyncp2p_set_minibatch_per_epoch(mbpe)
 end
 
+---- asyncp2padv ---
+function dlcomm.asyncp2padv_init(cnt)
+   _ldlcomm.asyncp2padv_init(cnt)
+end
+
+function dlcomm.asyncp2padv_init_wbuf(t)
+   _ldlcomm.asyncp2padv_push_weights(t:storage())
+end
+
+function dlcomm.asyncp2padv_push_gradients(t)
+   _ldlcomm.asyncp2padv_push_gradients(t:storage())
+end
+
+function dlcomm.asyncp2padv_pull_weights(t)
+   _ldlcomm.asyncp2padv_pull_weights(t:storage())
+end
+
+function dlcomm.asyncp2padv_get_epoch()
+   return _ldlcomm.asyncp2padv_get_epoch()
+end
+
+function dlcomm.asyncp2padv_set_minibatch_per_epoch(mbpe)
+   _ldlcomm.asyncp2padv_set_minibatch_per_epoch(mbpe)
+end
+---- end of asyncp2padv ---
+
 return dlcomm
 

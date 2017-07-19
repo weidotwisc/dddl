@@ -19,7 +19,7 @@ opt = lapp[[
    --backend                  (default cudnn)            backend
    --type                     (default cuda)          cuda/float/cl
    --np                       (default 1)             number of processes
-   --solver                   (default "syncp2p")     type of solvers syncp2p|syncp2padv|asynp2p|allreduce
+   --solver                   (default "syncp2p")     type of solvers syncp2p|syncp2padv|asyncp2p|asyncp2padv|sallreduce
    --test_step                (default 1)             how often to test
    --sample_num               (default 50000)         how many training samples
    --gpu_per_node             (default 4)             how many gpus on one node
@@ -110,10 +110,16 @@ elseif(opt.solver == "syncp2padv") then
 elseif(opt.solver == "asyncp2p") then
    dlcomm.asyncp2p_init(parameters:size()[1])
    dlcomm.asyncp2p_set_minibatch_per_epoch(opt.sample_num/opt.batchSize)
+elseif(opt.solver == "asyncp2padv") then
+   dlcomm.asyncp2padv_init(parameters:size()[1])
+   dlcomm.asyncp2padv_set_minibatch_per_epoch(opt.sample_num/opt.batchSize)
 end
 dlcomm.bcast(parameters, parameters:size()[1])
-if(opt.solver == "asyncp2p") then
+if(opt.solver == "asyncp2p" ) then
    dlcomm.asyncp2p_init_wbuf(parameters)
+end
+if(opt.solver == "asyncp2padv") then
+   dlcomm.asyncp2padv_init_wbuf(parameters)
 end
 --- end of added on 2017-06-16
 
@@ -151,11 +157,17 @@ function train()
   for t,v in ipairs(indices) do
      -- added on 2017-06-16
      if(opt.solver == "asyncp2p") then
-	
 	if(dlcomm.asyncp2p_get_epoch() ~= epoch) then
 	   print("\n rank",rank, " avg loss for  1 epoch = " , tostring(loss/lossQuantity) )
 	   loss=0
-	   lossQuantity=0
+	   lossQuantiaty=0
+	   break   
+	end
+     elseif(opt.solver =="asyncp2padv") then
+	if(dlcomm.asyncp2padv_get_epoch() ~= epoch) then
+	   print("\n rank",rank, " avg loss for  1 epoch = " , tostring(loss/lossQuantity) )
+	   loss=0
+	   lossQuantiaty=0
 	   break
 	end
      else -- syncp2p
@@ -200,10 +212,19 @@ function train()
       end
       -- 2017-06-24 ---
       confusion:batchAdd(outputs, targets)
-      
+      if(opt.solver == "asyncp2padv") then
+	 dlcomm.asyncp2padv_push_gradients(gradParameters) -- push gradients
+      end
       return f,gradParameters
     end
+    -- 2017-07-19 asyncp2padv pullw weihgts
+    if(opt.solver == "asyncp2padv") then
+       dlcomm.asyncp2padv_pull_weights(parameters)
+    end
+    -- end of 2017-07-19
     optim.sgd(feval, parameters, optimState)
+    
+    
     --print("finish sgd for one batch")
     -- added on 2017-06-16
     if(opt.solver == "syncp2p") then

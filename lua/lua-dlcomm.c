@@ -228,6 +228,77 @@ static int ldlcomm_asyncp2p_set_minibatch_per_epoch(lua_State *L)
 }
 
 
+static int ldlcomm_asyncp2padv_init(lua_State *L)
+{
+
+	ldlcomm_THStorage  *t;
+	const char *type;
+
+
+	int cnt =  luaL_checkint(L, 1);
+	asyncp2padv_init(cnt);
+
+	return 0;
+}
+
+static int ldlcomm_asyncp2padv_init_wbuf(lua_State *L)
+{
+
+	ldlcomm_THStorage  *t;
+	const char *type;
+
+	type = luaT_typename(L, 1);
+	t = luaT_toudata(L, 1, type);
+	asyncp2padv_init_wbuf((float*)t->data);
+	return 0;
+}
+
+
+static int ldlcomm_asyncp2padv_push_gradients(lua_State *L)
+{
+
+	ldlcomm_THStorage  *t;
+	const char *type;
+
+	type = luaT_typename(L, 1);
+	t = luaT_toudata(L, 1, type);
+	asyncp2padv_push_gradients((float*)t->data);
+	return 0;
+}
+
+static int ldlcomm_asyncp2padv_pull_weights(lua_State *L)
+{
+
+	ldlcomm_THStorage  *t;
+	const char *type;
+
+	type = luaT_typename(L, 1);
+	t = luaT_toudata(L, 1, type);
+	asyncp2padv_pull_weights((float*)t->data);
+	return 0;
+}
+
+static int ldlcomm_asyncp2padv_get_epoch(lua_State *L){
+	int res = asyncp2padv_get_epoch();
+	lua_pushinteger(L, res); // push integer on the stack
+	return 1; // 1 means the number of returns is 1
+}
+
+static int ldlcomm_asyncp2padv_set_minibatch_per_epoch(lua_State *L)
+{
+
+	int         mbpe;
+
+	/* Check the arguments are valid. */
+
+	mbpe =  luaL_checkint(L, 1);
+
+	asyncp2padv_set_minibatch_per_epoch(mbpe);
+
+
+	return 0;
+}
+
 static const struct luaL_Reg ldlcomm_functions[] = {
 	{ "init",          ldlcomm_init   },
 	{ "init_mt",          ldlcomm_init_mt   },
@@ -247,6 +318,12 @@ static const struct luaL_Reg ldlcomm_functions[] = {
 	{"asyncp2p_pull_weights", ldlcomm_asyncp2p_pull_weights},
 	{"asyncp2p_get_epoch", ldlcomm_asyncp2p_get_epoch},
 	{"asyncp2p_set_minibatch_per_epoch", ldlcomm_asyncp2p_set_minibatch_per_epoch},
+	{"asyncp2padv_init", ldlcomm_asyncp2padv_init},
+	{"asyncp2padv_init_wbuf", ldlcomm_asyncp2padv_init_wbuf},
+	{"asyncp2padv_push_gradients", ldlcomm_asyncp2padv_push_gradients},
+	{"asyncp2padv_pull_weights", ldlcomm_asyncp2padv_pull_weights},
+	{"asyncp2padv_get_epoch", ldlcomm_asyncp2padv_get_epoch},
+	{"asyncp2padv_set_minibatch_per_epoch", ldlcomm_asyncp2padv_set_minibatch_per_epoch},
 	{ NULL,            NULL                 },
 };
  

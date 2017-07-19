@@ -49,6 +49,17 @@ void asyncp2p_pull_weights(float *weights);
 int asyncp2p_get_epoch();
 void asyncp2p_set_minibatch_per_epoch(int mbpe);
 
+  /*******************/
+/* ASYNC D-PSGD ADV*/
+/****************/
+void asyncp2padv_init(int elementNum);
+void asyncp2padv_init_wbuf(float *wBufOnDevice);
+void asyncp2padv_push_gradients(float *gradients);
+void asyncp2padv_pull_weights(float *weights);
+int asyncp2padv_get_epoch();
+void asyncp2padv_set_minibatch_per_epoch(int mbpe);
+
+  
 /***************/
 /* COMPRESSION */
 /***************/

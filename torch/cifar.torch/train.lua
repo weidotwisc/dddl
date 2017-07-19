@@ -151,6 +151,7 @@ function train()
   for t,v in ipairs(indices) do
      -- added on 2017-06-16
      if(opt.solver == "asyncp2p") then
+	
 	if(dlcomm.asyncp2p_get_epoch() ~= epoch) then
 	   print("\n rank",rank, " avg loss for  1 epoch = " , tostring(loss/lossQuantity) )
 	   loss=0

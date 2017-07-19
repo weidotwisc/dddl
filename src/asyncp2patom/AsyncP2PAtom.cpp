@@ -239,7 +239,7 @@ void AsyncP2PAtom::logisticsThdBody(){
 		int err=  MPI_Wait(&minibatchRequest, &minibatchStatus);
 		int srcRank = minibatchStatus.MPI_SOURCE;
 	    totalMinibatch += miniBatchBuf;
-	    int _epoch = totalMinibatch / minibatchPerEpoch;
+	    int _epoch = totalMinibatch / minibatchPerEpoch + 1; // epoch starts from 1
 	    MPI_Send(&_epoch, 1, MPI_INT, srcRank, epochTag, logisticsComm);
 	    MPI_Irecv(&miniBatchBuf, 1, MPI_INT, MPI_ANY_SOURCE, minibatchTag, logisticsComm, &minibatchRequest);
 	  }

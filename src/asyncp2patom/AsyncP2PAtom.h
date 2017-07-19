@@ -68,7 +68,7 @@ private:
   int minibatchTag; // send minibatch
   int epochTag; //  recv epoch
   int logisticsMasterRank; // rank of the logistics server
-  int
+  //int
   void logisticsThdBody();
   static void *staticLogisticsThdHelper(void *voidArgs);
   void startLogisticsThd();

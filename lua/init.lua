@@ -86,6 +86,13 @@ function dlcomm.asyncp2p_pull_weights(t)
    _ldlcomm.asyncp2p_pull_weights(t:storage())
 end
 
+function dlcomm.asyncp2p_get_epoch()
+   return _ldlcomm.asyncp2p_get_epoch()
+end
+
+function dlcomm.asyncp2p_set_minibatch_per_epoch(mbpe)
+   _ldlcomm.asyncp2p_set_minibatch_per_epoch(mbpe)
+end
 
 return dlcomm
 

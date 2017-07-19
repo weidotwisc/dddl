@@ -238,29 +238,18 @@ void AsyncP2PAtom::logisticsThdBody(){
 		int err=  MPI_Wait(minibatchRequest, &minibatchStatus);
 		int srcRank = minibatchStatus.MPI_SOURCE;
 	    totalMinibatch += miniBatchBuf;
-	    int _epoch = totalMinibatch / num
-
-	    MPI_Comm recvComm = (idx == 0) ? r1Comm : r2Comm;
-	    float *recvBuf = (idx == 0) ? recvBuf1 : recvBuf2;
-	    float *sendBuf = (idx == 0) ? sendBuf1 : sendBuf2;
-	    int sTag = (idx == 0) ? s1Tag : s2Tag;
-	    MPI_Comm sComm = (idx == 0) ? s1Comm : s2Comm;
-	    pthread_mutex_lock(&recieverAtomMtx);
-	    memcpy(sendBuf, wBuf, elemSz);
-	    MPI_Send(sendBuf, elemNum, dType, srcRank, sTag, sComm);
-	    avgWeights(sendBuf, recvBuf);
-	    pthread_mutex_unlock(&recieverAtomMtx);
-	    MPI_Irecv(recvBuf, elemNum, dType, srcRank, recvTag, recvComm,
-	                &array_of_requests[idx]);
+	    int _epoch = totalMinibatch / minibatchPerEpoch;
+	    MPI_Send(&_epoch, 1, MPI_INT, srcRank, epochTag, logisticsComm);
+	    MPI_Irecv(&miniBatchBuf, 1, MPI_INT, MPI_ANY_SOURCE, minibatchTag, logisticsComm, minibatchRequest);
 	  }
 
 }
 
 void *AsyncP2PAtom::staticLogisticsThdHelper(void *voidArgs){
-	logistics_thd_args *pta = (logistics_thd_args *)voidArgs;
-	  AsyncP2PAtom *instance = pta->instance;
-	  instance->logisticsThdBody()();
-	  delete pta;
+	logistics_thd_args *lta = (logistics_thd_args *)voidArgs;
+	  AsyncP2PAtom *instance = lta->instance;
+	  instance->logisticsThdBody();
+	  delete lta;
 	  pthread_exit(NULL);
 }
 
@@ -344,6 +333,10 @@ void AsyncP2PAtom::logMiniBatch(){
 
 int AsyncP2PAtom::getEpoch(){
 	return epoch;
+}
+
+void AsyncP2PAtom::setMinibatchPerEpoch(int mbpe){
+	minibatchPerEpoch = mbpe;
 }
 
 

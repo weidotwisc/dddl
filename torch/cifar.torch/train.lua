@@ -21,6 +21,8 @@ opt = lapp[[
    --np                       (default 1)             number of processes
    --solver                   (default "syncp2p")     type of solvers syncp2p|syncp2padv|asynp2p|allreduce
    --test_step                (default 1)             how often to test
+   --sample_num               (default 50000)         how many training samples
+   --gpu_per_node             (default 4)             how many gpus on one node
 ]]
 
 print(opt)
@@ -28,7 +30,7 @@ print(opt)
 dlcomm.init_mt()
 rank = dlcomm.get_rank()
 world_size = dlcomm.get_world_size();
-gpuID = rank%4 + 1 -- assume we always have 4 GPUs on a server
+gpuID = rank%(opt.gpu_per_node) + 1 
 print('GPUID ', gpuID)
 cutorch.setDevice(gpuID) 
 torch.manualSeed(rank)
@@ -107,6 +109,7 @@ elseif(opt.solver == "syncp2padv") then
    dlcomm.syncp2padv_init(parameters:size()[1])
 elseif(opt.solver == "asyncp2p") then
    dlcomm.asyncp2p_init(parameters:size()[1])
+   dlcomm.asyncp2p_set_minibatch_per_epoch(opt.sample_num/opt.batchSize)
 end
 dlcomm.bcast(parameters, parameters:size()[1])
 if(opt.solver == "asyncp2p") then

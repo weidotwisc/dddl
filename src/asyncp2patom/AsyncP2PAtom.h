@@ -24,8 +24,7 @@ public:
 
   /* get epoch */
   int getEpoch();
-  void setMinibatchPerEpoch();
-
+  void setMinibatchPerEpoch(int mbpe);
   virtual ~AsyncP2PAtom();
 
 private:
@@ -68,7 +67,8 @@ private:
   int minibatchTag; // send minibatch
   int epochTag; //  recv epoch
   int logisticsMasterRank; // rank of the logistics server
-  //int
+  int minibatchPerEpoch;
+
   void logisticsThdBody();
   static void *staticLogisticsThdHelper(void *voidArgs);
   void startLogisticsThd();

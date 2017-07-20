@@ -1,35 +1,112 @@
 /*
  * AsyncP2PAdv.h
  *
- *  Created on: Jul 19, 2017
+ *  Created on: Jun 16, 2017
  *      Author: weiz
  */
 
-#ifndef SRC_ASYNCP2PADV_ASYNCP2PADV_H_
-#define SRC_ASYNCP2PADV_ASYNCP2PADV_H_
-
+#ifndef SRC_ASYNCP2P_ASYNCP2PADV_H_
+#define SRC_ASYNCP2P_ASYNCP2PADV_H_
+#include <mpi.h>
+#include <pthread.h>
 namespace dlcomm {
 
-/*
- *
- */
 class AsyncP2PAdv {
 public:
-	AsyncP2PAdv(int rank, int worldSize, int elemNum);
-	  	 // at the very beginning, copy the weights from device to wBuf on host
-	  void initWBuf(float *weightsOnDevice);
-	  /* push gradients to the comm thd to apply update */
-	  void pushGradients(float *gradients);
+  AsyncP2PAdv(int rank, int worldSize, int elemNum);
+  // at the very beginning, copy the weights from device to wBuf on host
+  void initWBuf(float *weightsOnDevice);
 
-	  /*aggregate weights */
-	  void pullWeights(float *weights);
+  void pushGradients(float *gradients);
 
-	  /* get epoch */
-	  int getEpoch();
-	void setMinibatchPerEpoch(int mbpe);
-	virtual ~AsyncP2PAdv();
+  /*aggregate weights */
+  void pullWeights(float *weights);
+
+  /* get epoch */
+  int getEpoch();
+  void setMinibatchPerEpoch(int mbpe);
+  virtual ~AsyncP2PAdv();
+
+private:
+  int rank;
+  int leftRank;
+  int rightRank;
+  bool sender;
+
+  int worldSize;
+  int elemNum;
+  int elemSz;
+  void initMPIRelated();
+  float *sendBuf1; // on CPU
+  float *sendBuf2; // on CPU
+  float *recvBuf1; // on CPU
+  float *recvBuf2; // on CPU
+  float *wBuf;     // on CPU hold my current weights
+  float *g; // on CPU hold accumulated gradients, which would be applied later
+  bool newGradFlag; // mark has a new gradient been calculated
+  float *gPrime; // on CPU, the gradients used to call applyGrad in optim.sgd
+
+  // mpi related
+  MPI_Request array_of_requests[2]; // only useful for the two IRecvs
+  MPI_Datatype dType;
+  MPI_Comm s1Comm;
+  int s1Tag;
+  // MPI_Request *s1Request; // in asyncp2p we dont do isend
+  MPI_Comm s2Comm;
+  int s2Tag;
+  // MPI_Request *s2Request; // in asyncp2p we dont do Isend
+  MPI_Comm r1Comm;
+  MPI_Request *r1Request;
+  int r1Tag;
+  MPI_Comm r2Comm;
+  MPI_Request *r2Request;
+  int r2Tag;
+
+  /* logistics */
+  int epoch;
+  int miniBatch;
+  void logMiniBatch();
+  MPI_Comm logisticsComm; // logisitics communicator
+  int minibatchTag; // send minibatch
+  int epochTag; //  recv epoch
+  int logisticsMasterRank; // rank of the logistics server
+  int minibatchPerEpoch;
+
+  void logisticsThdBody();
+  static void *staticLogisticsThdHelper(void *voidArgs);
+  void startLogisticsThd();
+  pthread_t logisticsTid;
+  /* end of logistics */
+
+  // pthread related
+  void initPthreadRelated();
+  pthread_t commTid;
+
+  void avgWeights(float *senfBuf, float *recvBuf);
+  /// reciever learner
+  void recieverThdBody();
+  // sender learner
+  void _senderSend(int idx);
+  void senderThdBody();
+
+  void commThdBody();
+
+  static void *staticCommThdHelper(void *voidArgs);
+  void startCommThd();
+
+  /*main thread*/
+
+  pthread_mutex_t pullWeightsMtx;
+  pthread_mutex_t pushGradientsMtx;
+  void senderMainThdPullWeights(float *weights);
+  void senderMainThdPushGradients(float *gradients);
+  void recieverMainThdPullWeights(float *weights);
+  void recieverMainThdPushGradients(float *gradients);
+  /*main thread*/
+
+
 };
 
 } /* namespace dlcomm */
 
-#endif /* SRC_ASYNCP2PADV_ASYNCP2PADV_H_ */
+#endif /* SRC_ASYNCP2P_ASYNCP2PADV_H_ */

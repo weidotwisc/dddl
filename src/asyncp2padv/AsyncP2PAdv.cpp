@@ -9,6 +9,7 @@
 #include "utils/OPTIM.h"
 #include "utils/MathUtils.h"
 #include <iostream>
+#include <unistd.h>
 #include <string.h>
 
 #include "../cuda/CudaUtils.h"
@@ -26,11 +27,11 @@ AsyncP2PAdv::AsyncP2PAdv(int _rank, int _worldSize, int _elemNum)
   this->sendBuf2 = new float[_elemNum];
   this->recvBuf1 = new float[_elemNum];
   this->recvBuf2 = new float[_elemNum];
-  this->w = new float[_elemNum];
-  this->g = new float[_elemNum];
-  this->gBuf = new float[_elemNum];
-  this->gPrime = new float[_elemNum];
-  this->wPrime = new float[_elemNum];
+  this->w = new float[_elemNum]; // the weights copy main thd
+  this->g = new float[_elemNum]; // the accumulated gradients, need be reset as 0
+  this->gBuf = new float[_elemNum]; // host buffer to copy g from gpu
+  this->gPrime = new float[_elemNum]; // a copy of gradients to call optim.sgd
+  this->wPrime = new float[_elemNum]; // a copy of weights to call optim.sgd
 
   initMPIRelated();
   initPthreadRelated();
@@ -45,6 +46,7 @@ AsyncP2PAdv::AsyncP2PAdv(int _rank, int _worldSize, int _elemNum)
 
 void AsyncP2PAdv::initWBuf(float *weightsOnDevice) {
   CudaUtils::memcpyDevice2Host(w, weightsOnDevice, elemSz);
+  CudaUtils::memcpyDevice2Host(wPrime, weightsOnDevice, elemSz); // at beginning, w'=w
 }
 
 void AsyncP2PAdv::initMPIRelated() {
@@ -69,6 +71,7 @@ void AsyncP2PAdv::initMPIRelated() {
 }
 
 void AsyncP2PAdv::initPthreadRelated() {
+	// in this protocol, we only need to protect atomitity w/o using conditional variables
 	pthread_mutex_init(&pullWeightsMtx, NULL);
 	pthread_mutex_init(&pushGradientsMtx, NULL);
 
@@ -84,9 +87,7 @@ struct comm_thd_args {
 };
 
 /**
- * wBuf = (sendBuf+recvBuf)/2
- * sender doesn't need lock protection as atomicity is protected by "outstanding" (var) happen-before relationship
- * reciever's atomicity is protected via the caller(i.e. recieverThdBody)
+ * w = (sendBuf+recvBuf)/2
  */
 void AsyncP2PAdv::avgWeights(float *sendBuf, float *recvBuf) {
 
@@ -101,8 +102,6 @@ void AsyncP2PAdv::avgWeights(float *sendBuf, float *recvBuf) {
 
 void AsyncP2PAdv::recieverThdBody() {
   // register two Irecvs first
-  // FIXME: Xiangru lock should protect from seeing weights to weights averaged
-  // all the time.
   MPI_Irecv(recvBuf1, elemNum, dType, leftRank, r1Tag, r1Comm, r1Request);
   MPI_Irecv(recvBuf2, elemNum, dType, rightRank, r2Tag, r2Comm, r2Request);
   int idx;
@@ -112,6 +111,7 @@ void AsyncP2PAdv::recieverThdBody() {
   while (true) {
 	int err=  MPI_Testany(toAckNum, array_of_requests, &idx, &flag, &status);
     if(flag){ // recieved something, avg weights
+    	    // prepare mpi metadata
     		int srcRank = status.MPI_SOURCE;
     		int recvTag = status.MPI_TAG;
     		MPI_Comm recvComm = (idx == 0) ? r1Comm : r2Comm;
@@ -119,6 +119,7 @@ void AsyncP2PAdv::recieverThdBody() {
     		float *sendBuf = (idx == 0) ? sendBuf1 : sendBuf2;
     		int sTag = (idx == 0) ? s1Tag : s2Tag;
     		MPI_Comm sComm = (idx == 0) ? s1Comm : s2Comm;
+
     		pthread_mutex_lock(&pullWeightsMtx);
     		memcpy(sendBuf, w, elemSz);
     		MPI_Send(sendBuf, elemNum, dType, srcRank, sTag, sComm);
@@ -126,24 +127,28 @@ void AsyncP2PAdv::recieverThdBody() {
     		pthread_mutex_unlock(&pullWeightsMtx);
     		MPI_Irecv(recvBuf, elemNum, dType, srcRank, recvTag, recvComm,
     				&array_of_requests[idx]);
-    }else{ // havent recieved any weights
-    		bool toCallApplyUpdateFlag = false;
-    		pthread_mutex_lock(&pushGradientsMtx);
-    		if(newGradFlag){
-    			memcpy(gPrime, g, elemSz);
-    			toCallApplyUpdateFlag = true;
-    			newGradFlag = false;
-    		}
-    		pthread_mutex_unlock(&pushGradientsMtx);
-    		if(toCallApplyUpdateFlag){
-    			OPTIM::sgd(wPrime, w, gPrime);
-    			pthread_mutex_lock(&pullWeightsMtx);
-    		    	memcpy(w, wPrime, elemSz);
-    		    	pthread_mutex_unlock(&pullWeightsMtx);
-    		}
-
-
     }
+     // check if there is any update
+    	bool toCallApplyUpdateFlag = false;
+
+    	// try updates, breaks into two atomic regions: region1 get gradients if any; region 2 apply weight updats
+    	pthread_mutex_lock(&pushGradientsMtx);
+    	if(newGradFlag){
+    		memcpy(gPrime, g, elemSz);
+    		memset(g, 0, elemSz); // don't forget to reset g as 0
+    		toCallApplyUpdateFlag = true;
+    		newGradFlag = false;
+    	}
+    	pthread_mutex_unlock(&pushGradientsMtx);
+    	if(toCallApplyUpdateFlag){
+    		OPTIM::sgd(wPrime, w, gPrime); // we assume that sgd takes much longer than just memcpy,
+    		pthread_mutex_lock(&pullWeightsMtx);
+    		memcpy(w, wPrime, elemSz);
+    		pthread_mutex_unlock(&pullWeightsMtx);
+    	}
+    	usleep(1); // sleep 1 microsecond
+
+
   }
 }
 
@@ -198,6 +203,7 @@ void AsyncP2PAdv::senderThdBody() {
 		pthread_mutex_lock(&pushGradientsMtx); // note: TODO, i actually need a fence here for double locking
 		if(newGradFlag){
 			memcpy(gPrime,g, elemSz);
+			memset(g,0, elemSz);
 			newGradFlag = false;
 			toCallApplyUpdateFlag = true;
 		}
@@ -208,10 +214,15 @@ void AsyncP2PAdv::senderThdBody() {
 	}
 	if(gossipy || toCallApplyUpdateFlag){ // send weights
 		float *buf = (targetIdx == 0) ? sendBuf1 : sendBuf2;
-		memcpy(buf, wPrime, elemSz);
+		if(toCallApplyUpdateFlag){ // use updated weights
+			memcpy(buf, wPrime, elemSz);
+		}else{
+			memcpy(buf, w, elemSz); // use averaged weights
+		}
 		_senderSend(targetIdx);
 		targetIdx = (targetIdx + 1) % 2;
 	}
+	usleep(1); // sleep for 1 microsecond
 
   }
 }
@@ -316,12 +327,18 @@ void AsyncP2PAdv::senderMainThdPushGradients(float *grad){
 
 }
 
+/**
+ * atomically copy weights from gpu to cpu
+ */
 void AsyncP2PAdv::recieverMainThdPullWeights(float *weights){
 	pthread_mutex_lock(&pullWeightsMtx);
 	CudaUtils::memcpyHost2Device(weights, w, elemSz);
 	pthread_mutex_unlock(&pullWeightsMtx);
 }
 
+/**
+ * accmulate gradients
+ */
 void AsyncP2PAdv::recieverMainThdPushGradients(float *grad){
 	pthread_mutex_lock(&pushGradientsMtx);
 	if(!newGradFlag){

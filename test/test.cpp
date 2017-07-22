@@ -5,11 +5,12 @@
  *      Author: weiz
  */
 #include "dlcommC.h"
-#include "cuda/CudaUtils.h"
 #include <assert.h>
 #include <iostream>
 #include <string.h>
 #include <stdlib.h>
+
+#include "../src/cuda/CudaUtils.h"
 using namespace std;
 
 void test101(){

@@ -19,7 +19,10 @@ DLCOMM_ASYNCP2PADV_OBJS := $(DLCOMM_ASYNCP2PADV_SRC:%.cpp=%.o)
 DLCOMM_COMPRESSION_SRC := ./src/compression/CC.cpp
 DLCOMM_COMPRESSION_OBJS := $(DLCOMM_COMPRESSION_SRC:%.cpp=%.o)
 
-CUDA_SRC := ./cuda/CudaUtils.cu
+UTILS_SRC :=  ./src/utils/MathUtils.cpp ./src/utils/OPTIM.cpp
+UTILS_OBJS := $(UTILS_SRC:%.cpp=%.o)
+
+CUDA_SRC := ./src/cuda/CudaUtils.cu
 CUDA_OBJS := $(CUDA_SRC:%.cu=%.o)
 
 TEST_SRC := ./test/test.cpp
@@ -27,7 +30,7 @@ TEST_OBJS := $(TEST_SRC:%.cpp=%.o)
 
 NVCC ?= nvcc
 
-DLCOMM_CXXFLAGS := $(CXXFLAGS) -std=c++11 -O3 -I$(CUDA_HOME)/include/ -I$(DLCOMM_HOME)   -fpic -shared 
+DLCOMM_CXXFLAGS := $(CXXFLAGS) -std=c++11 -O3 -I$(CUDA_HOME)/include/ -I$(DLCOMM_HOME)/src   -fpic -shared 
 DLCOMM_LDFLAGS := $(LDFLAGS) -L$(CUDA_HOME)/lib64 -L$(CUDA_HOME)/lib -lpthread -lcudart -lcublas
 
 ifeq ($(DLCOMM_PLATFORM), MAC)
@@ -69,16 +72,18 @@ DLCOMMLIB := $(LIBDIR)/libdlcomm.so
 	echo $(DLCOMM_CXXFLAGS)
 	$(MPICXX)  -fpic -shared -c $(DLCOMM_CXXFLAGS) $< -o $@
 
-
-./cuda/%.o:	./cuda/%.cu
+./src/utils/%.o: ./src/utils/%.cpp
+	$(MPICXX) -fpic -shared $(DLCOMM_CXXFLAGS) -c $< -o $@
+	
+./src/cuda/%.o:	./src/cuda/%.cu
 	$(NVCC) -m64 -c -Xcompiler -fPIC $(NVCCFLAGS)   $< -o $@
 
 ./test/%.o: ./test/%.cpp	
 	$(CXX) -O3 -c -I$(CUDA_HOME)/include/ -I${DLCOMM_HOME} -I${DLCOMM_HOME}/include $< -o $@
 all:libdlcomm
 
-$(DLCOMMLIB):	$(DLCOMM_OBJS)  $(DLCOMM_SYNCP2P_OBJS) $(DLCOMM_SYNCP2PADV_OBJS) $(DLCOMM_ASYNCP2P_OBJS) $(DLCOMM_ASYNCP2PADV_OBJS)  $(DLCOMM_ASYNCP2PATOM_OBJS) $(DLCOMM_COMPRESSION_OBJS) $(CUDA_OBJS)	$(LIBDIR) 
-	$(MPICXX) -fpic -shared $(DLCOMM_OBJS) $(DLCOMM_SYNCP2P_OBJS) $(DLCOMM_SYNCP2PADV_OBJS) $(DLCOMM_ASYNCP2P_OBJS)  $(DLCOMM_ASYNCP2PADV_OBJS) $(DLCOMM_ASYNCP2PATOM_OBJS) $(DLCOMM_COMPRESSION_OBJS) $(CUDA_OBJS)	 -L${MPI_HOME}/lib -L${MPI_HOME}/lib64 -o $@ $(DLCOMM_LDFLAGS) 
+$(DLCOMMLIB):	$(DLCOMM_OBJS)  $(DLCOMM_SYNCP2P_OBJS) $(DLCOMM_SYNCP2PADV_OBJS) $(DLCOMM_ASYNCP2P_OBJS) $(DLCOMM_ASYNCP2PADV_OBJS)  $(DLCOMM_ASYNCP2PATOM_OBJS) $(DLCOMM_COMPRESSION_OBJS) $(CUDA_OBJS) $(UTILS_OBJS)	$(LIBDIR) 
+	$(MPICXX) -fpic -shared $(DLCOMM_OBJS) $(DLCOMM_SYNCP2P_OBJS) $(DLCOMM_SYNCP2PADV_OBJS) $(DLCOMM_ASYNCP2P_OBJS)  $(DLCOMM_ASYNCP2PADV_OBJS) $(DLCOMM_ASYNCP2PATOM_OBJS) $(DLCOMM_COMPRESSION_OBJS) $(CUDA_OBJS) $(UTILS_OBJS)	 -L${MPI_HOME}/lib -L${MPI_HOME}/lib64 -o $@ $(DLCOMM_LDFLAGS) 
 
 
 $(LIBDIR): $(DLCOMM_OBJS) 
@@ -94,4 +99,4 @@ dlcommtest: $(DLCOMMLIB) $(TEST_OBJS)
 	$(CXX)  $(TEST_OBJS) -o "$@" -L${DLCOMM_HOME}/lib -ldlcomm
 
 clean:
-	$(RM) -fr dlcommtest ./lib ./include *.o ./src/*.o ./src/syncp2p/*.o ./src/syncp2padv/*.o ./src/asyncp2p/*.o ./src/asyncp2padv/*.o ./src/asyncp2patom/*.o  ./src/compression/*.o ./test/*.o
+	$(RM) -fr dlcommtest ./lib ./include *.o ./src/*.o ./src/syncp2p/*.o ./src/syncp2padv/*.o ./src/asyncp2p/*.o ./src/asyncp2padv/*.o ./src/asyncp2patom/*.o  ./src/compression/*.o ./test/*.o ./cuda/*.o ./utils/*.o

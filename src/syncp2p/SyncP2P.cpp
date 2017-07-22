@@ -6,9 +6,10 @@
  */
 
 #include "SyncP2P.h"
-#include "cuda/CudaUtils.h"
 #include <iostream>
 #include <mpi.h>
+
+#include "../cuda/CudaUtils.h"
 namespace dlcomm {
 
 SyncP2P::SyncP2P(int _rank, int _worldSize, int _elemNum)

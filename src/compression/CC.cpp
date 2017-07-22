@@ -8,8 +8,9 @@
 #include "CC.h"
 #include <mpi.h>
 #include <string.h>
-#include "cuda/CudaUtils.h"
 #include <iostream>
+
+#include "../cuda/CudaUtils.h"
 namespace dlcomm {
 
 CC::CC() {

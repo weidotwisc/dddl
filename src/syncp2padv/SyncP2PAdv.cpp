@@ -6,9 +6,10 @@
  */
 
 #include "SyncP2PAdv.h"
-#include "cuda/CudaUtils.h"
 #include <iostream>
 #include <string.h>
+
+#include "../cuda/CudaUtils.h"
 namespace dlcomm {
 
 SyncP2PAdv::SyncP2PAdv(int _rank, int _worldSize, int _elemNum)

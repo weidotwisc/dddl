@@ -6,9 +6,12 @@
  */
 
 #include "AsyncP2PAdv.h"
-#include "cuda/CudaUtils.h"
+#include "utils/OPTIM.h"
+#include "utils/MathUtils.h"
 #include <iostream>
 #include <string.h>
+
+#include "../cuda/CudaUtils.h"
 namespace dlcomm {
 
 AsyncP2PAdv::AsyncP2PAdv(int _rank, int _worldSize, int _elemNum)
@@ -23,9 +26,11 @@ AsyncP2PAdv::AsyncP2PAdv(int _rank, int _worldSize, int _elemNum)
   this->sendBuf2 = new float[_elemNum];
   this->recvBuf1 = new float[_elemNum];
   this->recvBuf2 = new float[_elemNum];
-  this->wBuf = new float[_elemNum];
+  this->w = new float[_elemNum];
   this->g = new float[_elemNum];
+  this->gBuf = new float[_elemNum];
   this->gPrime = new float[_elemNum];
+  this->wPrime = new float[_elemNum];
 
   initMPIRelated();
   initPthreadRelated();
@@ -34,10 +39,12 @@ AsyncP2PAdv::AsyncP2PAdv(int _rank, int _worldSize, int _elemNum)
   if(rank == logisticsMasterRank){
 	  startLogisticsThd();
   }
+
+  gossipy = false;
 }
 
 void AsyncP2PAdv::initWBuf(float *weightsOnDevice) {
-  CudaUtils::memcpyDevice2Host(wBuf, weightsOnDevice, elemSz);
+  CudaUtils::memcpyDevice2Host(w, weightsOnDevice, elemSz);
 }
 
 void AsyncP2PAdv::initMPIRelated() {
@@ -87,7 +94,7 @@ void AsyncP2PAdv::avgWeights(float *sendBuf, float *recvBuf) {
 #pragma omp parallel for
 #endif
   for (int i = 0; i < elemNum; ++i) {
-    wBuf[i] = (sendBuf[i] + recvBuf[i]) / 2;
+    w[i] = (sendBuf[i] + recvBuf[i]) / 2;
   }
 
 }
@@ -101,22 +108,42 @@ void AsyncP2PAdv::recieverThdBody() {
   int idx;
   MPI_Status status;
   int toAckNum = 2;
+  int flag=0;
   while (true) {
-    int err = MPI_Waitany(toAckNum, array_of_requests, &idx, &status);
-    int srcRank = status.MPI_SOURCE;
-    int recvTag = status.MPI_TAG;
-    MPI_Comm recvComm = (idx == 0) ? r1Comm : r2Comm;
-    float *recvBuf = (idx == 0) ? recvBuf1 : recvBuf2;
-    float *sendBuf = (idx == 0) ? sendBuf1 : sendBuf2;
-    int sTag = (idx == 0) ? s1Tag : s2Tag;
-    MPI_Comm sComm = (idx == 0) ? s1Comm : s2Comm;
-    pthread_mutex_lock(&recieverAtomMtx);
-    memcpy(sendBuf, wBuf, elemSz);
-    MPI_Send(sendBuf, elemNum, dType, srcRank, sTag, sComm);
-    avgWeights(sendBuf, recvBuf);
-    pthread_mutex_unlock(&recieverAtomMtx);
-    MPI_Irecv(recvBuf, elemNum, dType, srcRank, recvTag, recvComm,
-                &array_of_requests[idx]);
+	int err=  MPI_Testany(toAckNum, array_of_requests, &idx, &flag, &status);
+    if(flag){ // recieved something, avg weights
+    		int srcRank = status.MPI_SOURCE;
+    		int recvTag = status.MPI_TAG;
+    		MPI_Comm recvComm = (idx == 0) ? r1Comm : r2Comm;
+    		float *recvBuf = (idx == 0) ? recvBuf1 : recvBuf2;
+    		float *sendBuf = (idx == 0) ? sendBuf1 : sendBuf2;
+    		int sTag = (idx == 0) ? s1Tag : s2Tag;
+    		MPI_Comm sComm = (idx == 0) ? s1Comm : s2Comm;
+    		pthread_mutex_lock(&pullWeightsMtx);
+    		memcpy(sendBuf, w, elemSz);
+    		MPI_Send(sendBuf, elemNum, dType, srcRank, sTag, sComm);
+    		avgWeights(sendBuf, recvBuf);
+    		pthread_mutex_unlock(&pullWeightsMtx);
+    		MPI_Irecv(recvBuf, elemNum, dType, srcRank, recvTag, recvComm,
+    				&array_of_requests[idx]);
+    }else{ // havent recieved any weights
+    		bool toCallApplyUpdateFlag = false;
+    		pthread_mutex_lock(&pushGradientsMtx);
+    		if(newGradFlag){
+    			memcpy(gPrime, g, elemSz);
+    			toCallApplyUpdateFlag = true;
+    			newGradFlag = false;
+    		}
+    		pthread_mutex_unlock(&pushGradientsMtx);
+    		if(toCallApplyUpdateFlag){
+    			OPTIM::sgd(wPrime, w, gPrime);
+    			pthread_mutex_lock(&pullWeightsMtx);
+    		    	memcpy(w, wPrime, elemSz);
+    		    	pthread_mutex_unlock(&pullWeightsMtx);
+    		}
+
+
+    }
   }
 }
 
@@ -157,31 +184,35 @@ void AsyncP2PAdv::_senderSend(int idx) {
   MPI_Recv(rBuf, elemNum, dType, source, tag, comm, &status);
 
   // step 3 average weights
+  pthread_mutex_lock(&pullWeightsMtx);
   avgWeights(sBuf, rBuf);
+  pthread_mutex_unlock(&pullWeightsMtx);
 }
 
 void AsyncP2PAdv::senderThdBody() {
   int targetIdx = 0;
   while (true) {
 	  // step 1, send, recieve and average
-	pthread_mutex_lock(&senderPCMtx);
-    while (sendMsgCnt == 0) {
-      pthread_cond_wait(&senderPCFill, &senderPCMtx);
-    }
+	bool toCallApplyUpdateFlag = false;
+	if(newGradFlag){
+		pthread_mutex_lock(&pushGradientsMtx); // note: TODO, i actually need a fence here for double locking
+		if(newGradFlag){
+			memcpy(gPrime,g, elemSz);
+			newGradFlag = false;
+			toCallApplyUpdateFlag = true;
+		}
+		pthread_mutex_unlock(&pushGradientsMtx);
+	}
+	if(toCallApplyUpdateFlag){
+		OPTIM::sgd(wPrime, w, gPrime);
+	}
+	if(gossipy || toCallApplyUpdateFlag){ // send weights
+		float *buf = (targetIdx == 0) ? sendBuf1 : sendBuf2;
+		memcpy(buf, wPrime, elemSz);
+		_senderSend(targetIdx);
+		targetIdx = (targetIdx + 1) % 2;
+	}
 
-    float *buf = (targetIdx == 0) ? sendBuf1 : sendBuf2;
-    memcpy(buf, senderQueueBuf, elemSz);
-    sendMsgCnt--;
-    pthread_cond_signal(&senderPCEmpty);
-    pthread_mutex_unlock(&senderPCMtx);
-    _senderSend(targetIdx);
-    targetIdx = (targetIdx + 1) % 2;
-
-    // step2, notify main thread that the last round of send/recv/avg is done
-    pthread_mutex_lock(&outstandingMtx);
-    outstanding--;
-    pthread_cond_signal(&outstandingCV);
-    pthread_mutex_unlock(&outstandingMtx);
   }
 }
 
@@ -263,19 +294,48 @@ void AsyncP2PAdv::startLogisticsThd(){
 /*main thread*/
 
 void AsyncP2PAdv::senderMainThdPullWeights(float *weights){
-	pthread_mutex_lock(&outstandingMtx);
-	while(outstanding == 1){
-		pthread_cond_wait(&outstandingCV,&outstandingMtx);
+	pthread_mutex_lock(&pullWeightsMtx);
+	CudaUtils::memcpyHost2Device(weights, w, elemSz);
+	pthread_mutex_unlock(&pullWeightsMtx);
+}
+
+
+
+
+
+void AsyncP2PAdv::senderMainThdPushGradients(float *grad){
+	pthread_mutex_lock(&pushGradientsMtx);
+	if(!newGradFlag){
+		CudaUtils::memcpyDevice2Host(g, grad, elemSz);
+		newGradFlag = true; // generate a new grad flag
+	}else{
+		CudaUtils::memcpyDevice2Host(gBuf, grad, elemSz);
+		MathUtils::s_vec_add(g, gBuf, elemNum);
 	}
-	pthread_mutex_unlock(&outstandingMtx);
-	 CudaUtils::memcpyHost2Device(weights, wBuf, elemSz);
+	pthread_mutex_unlock(&pushGradientsMtx);
 
 }
 
 void AsyncP2PAdv::recieverMainThdPullWeights(float *weights){
-	pthread_mutex_lock(&recieverAtomMtx);
-	CudaUtils::memcpyHost2Device(weights, wBuf, elemSz);
+	pthread_mutex_lock(&pullWeightsMtx);
+	CudaUtils::memcpyHost2Device(weights, w, elemSz);
+	pthread_mutex_unlock(&pullWeightsMtx);
 }
+
+void AsyncP2PAdv::recieverMainThdPushGradients(float *grad){
+	pthread_mutex_lock(&pushGradientsMtx);
+	if(!newGradFlag){
+		CudaUtils::memcpyDevice2Host(g, grad, elemSz);
+		newGradFlag = true;
+	}else{
+		CudaUtils::memcpyDevice2Host(gBuf, grad, elemSz);
+		MathUtils::s_vec_add(g, gBuf, elemNum);
+	}
+	pthread_mutex_unlock(&pushGradientsMtx);
+
+
+}
+
 
 void AsyncP2PAdv::pullWeights(float *weights) {
 	if(sender){
@@ -285,35 +345,16 @@ void AsyncP2PAdv::pullWeights(float *weights) {
 	}
 }
 
-void AsyncP2PAdv::senderMainThdPushWeights(float *weights){
-	pthread_mutex_lock(&senderPCMtx);
-	while(sendMsgCnt == 1){
-		pthread_cond_wait(&senderPCEmpty, &senderPCMtx);
-	}
-	CudaUtils::memcpyDevice2Host(senderQueueBuf, weights, elemSz);
-	sendMsgCnt++;
-	outstanding++; // note the atomicity of outstanding w.r.t to sender thread is protected via producer-consumer
-	                        // happen-before relationship
-	pthread_cond_signal(&senderPCFill);
-	pthread_mutex_unlock(&senderPCMtx);
-
-}
-
-void AsyncP2PAdv::recieverMainThdPushWeights(float *weights){
-	 CudaUtils::memcpyDevice2Host(wBuf, weights, elemSz);
-	 pthread_mutex_unlock(&recieverAtomMtx);
-}
-
-
-void AsyncP2PAdv::pushWeights(float *weights) {
+void AsyncP2PAdv::pushGradients(float *gradients) {
 	if(sender){
-		senderMainThdPushWeights(weights);
+		senderMainThdPushGradients(gradients);
 	}else{
-		recieverMainThdPushWeights(weights);
+		recieverMainThdPushGradients(gradients);
 	}
 	logMiniBatch(); // added on 2017-07-18
 }
 
+/* logistics logic*/
 void AsyncP2PAdv::logMiniBatch(){
 	miniBatch++;
 	if(miniBatch%10==0){
@@ -334,6 +375,7 @@ void AsyncP2PAdv::setMinibatchPerEpoch(int mbpe){
 	minibatchPerEpoch = mbpe;
 }
 
+/*end of logistics logic*/
 
 
 
@@ -341,14 +383,16 @@ void AsyncP2PAdv::setMinibatchPerEpoch(int mbpe){
 /* end of main thread*/
 
 AsyncP2PAdv::~AsyncP2PAdv() {
-  delete[] wBuf;
+  delete[] w;
+  delete[] wPrime;
+  delete[] g;
+  delete[] gBuf;
+  delete[] gPrime;
   delete[] sendBuf1;
   delete[] sendBuf2;
   delete[] recvBuf1;
   delete[] recvBuf2;
-  if(sender){
-	  delete [] senderQueueBuf;
-  }
+
 }
 
 } /* namespace dlcomm */

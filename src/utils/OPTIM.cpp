@@ -1,0 +1,16 @@
+/*
+ * OPTIMSGD.cpp
+ *
+ *  Created on: Jul 21, 2017
+ *      Author: weiz
+ */
+
+#include "OPTIM.h"
+
+namespace dlcomm {
+
+void OPTIM::sgd(float *wPrime, float *w, float *g){
+
+}
+
+} /* namespace dlcomm */

@@ -6,9 +6,10 @@
  */
 
 #include "AsyncP2PAtom.h"
-#include "cuda/CudaUtils.h"
 #include <iostream>
 #include <string.h>
+
+#include "../cuda/CudaUtils.h"
 namespace dlcomm {
 
 AsyncP2PAtom::AsyncP2PAtom(int _rank, int _worldSize, int _elemNum)

@@ -41,10 +41,12 @@ private:
   float *sendBuf2; // on CPU
   float *recvBuf1; // on CPU
   float *recvBuf2; // on CPU
-  float *wBuf;     // on CPU hold my current weights
+  float *w;     // on CPU hold my current weights
+  float *gBuf; // on CPU hold the copy from calcGrad results
   float *g; // on CPU hold accumulated gradients, which would be applied later
   bool newGradFlag; // mark has a new gradient been calculated
   float *gPrime; // on CPU, the gradients used to call applyGrad in optim.sgd
+  float *wPrime; // on CPU, the
 
   // mpi related
   MPI_Request array_of_requests[2]; // only useful for the two IRecvs
@@ -104,6 +106,7 @@ private:
   void recieverMainThdPushGradients(float *gradients);
   /*main thread*/
 
+  bool gossipy;
 
 };
 

@@ -15,6 +15,14 @@ namespace dlcomm {
  */
 class OPTIM{
 public:
+	static float lr;
+	static float lrd;
+	static float wd;
+	static float mom;
+	static float damp;
+	static bool nesterov;
+
+	static void init(float _lr, float _lrd, float _wd, float _mom, float _damp, bool _nesterov);
 
 	static void sgd(float *wPrime, float *w, float *g);
 

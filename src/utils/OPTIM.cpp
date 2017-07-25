@@ -18,13 +18,8 @@ size_t OPTIM::nElm = 0; // number of elements
 int OPTIM::nEvals = 0; // number of updates so far
 float *OPTIM::stateDfdx = 0;
 
-void OPTIM::init(float _lr, float _lrd, float _wd, float _mom, float _damp, bool _nesterov){
-	lr = _lr;
-	lrd = _lrd;
-	wd = _wd;
-	mom = _mom;
-	damp = _damp;
-	nesterov = _nesterov;
+void OPTIM::init(size_t _nElm){
+	 nElm = _nElm;
 	stateDfdx = NULL;
 	nEvals = 0;
 }

@@ -9,7 +9,7 @@
 #define SRC_DLCOMMC_H_
 
 #include <stdbool.h>
-
+#include <stdlib.h>
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -70,6 +70,17 @@ void cc_assignCompression(float *compression);
 float **cc_bcastCompression();
 void cc_releaseMem();
 void cc_finalize();
+
+/************/
+/*optim.sgd*/
+/************/
+void optim_sgd_set_lr(float lr);
+void optim_sgd_set_lrd(float lrd);
+void optim_sgd_set_wd(float wd);
+void optim_sgd_set_mom(float mom);
+void optim_sgd_set_damp(float damp);
+void optim_sgd_set_nesterov(bool nesterov);
+void optim_sgd_init(size_t elem);
 
 #ifdef __cplusplus
 }

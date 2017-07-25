@@ -12,6 +12,7 @@
 #include "compression/CC.h"
 #include "syncp2p/SyncP2P.h"
 #include "syncp2padv/SyncP2PAdv.h"
+#include "utils/OPTIM.h"
 #include <iostream>
 #include <mpi.h>
 #include <stdlib.h>
@@ -145,6 +146,32 @@ void cc_assignCompression(float *compression) {
 float **cc_bcastCompression() { return cc->bcastCompression(); }
 void cc_releaseMem() { cc->releaseMem(); }
 void cc_finalize() { cc->finalize(); }
+
+/************/
+/*optim.sgd*/
+/************/
+void optim_sgd_set_lr(float lr){
+	dlcomm::OPTIM::lr = lr;
+}
+void optim_sgd_set_lrd(float lrd){
+	dlcomm::OPTIM::lrd = lrd;
+}
+void optim_sgd_set_wd(float wd){
+	dlcomm::OPTIM::wd = wd;
+}
+void optim_sgd_set_mom(float mom){
+	dlcomm::OPTIM::mom = mom;
+}
+void optim_sgd_set_damp(float damp){
+	dlcomm::OPTIM::damp = damp;
+}
+void optim_sgd_set_nesterov(bool nesterov){
+	dlcomm::OPTIM::nesterov = nesterov;
+}
+void optim_sgd_init(size_t elem){
+	dlcomm::OPTIM::init(elem);
+}
+
 
 #ifdef __cplusplus
 }

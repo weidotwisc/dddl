@@ -120,5 +120,33 @@ function dlcomm.asyncp2padv_set_minibatch_per_epoch(mbpe)
 end
 ---- end of asyncp2padv ---
 
+function dlcomm.optim_sgd_set_lr(lr)
+   _ldlcomm.optim_sgd_set_lr(lr)
+end
+
+function dlcomm.optim_sgd_set_lrd(lrd)
+   _ldlcomm.optim_sgd_set_lrd(lrd)
+end
+
+function dlcomm.optim_sgd_set_wd(wd)
+   _ldlcomm.optim_sgd_set_wd(wd)
+end
+
+function dlcomm.optim_sgd_set_mom(mom)
+   _ldlcomm.optim_sgd_set_mom(mom)
+end
+
+function dlcomm.optim_sgd_set_damp(damp)
+   _ldlcomm.optim_sgd_set_damp(damp)
+end
+
+function dlcomm.optim_sgd_set_nesterov(nesterov)
+   _ldlcomm.optim_sgd_set_nesterov(nesterov)
+end
+
+function dlcomm.optim_sgd_init(elemCnt)
+   _ldlcomm.optim_sgd_init(elemCnt)
+end
+
 return dlcomm
 

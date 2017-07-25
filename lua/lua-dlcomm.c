@@ -299,6 +299,111 @@ static int ldlcomm_asyncp2padv_set_minibatch_per_epoch(lua_State *L)
 	return 0;
 }
 
+static int ldlcomm_optim_sgd_set_lr(lua_State *L)
+{
+
+	float         lr;
+
+	/* Check the arguments are valid. */
+
+	lr =  luaL_checkfloat(L, 1);
+
+	optim_sgd_set_lr(lr);
+
+
+	return 0;
+}
+
+static int ldlcomm_optim_sgd_set_lrd(lua_State *L)
+{
+
+	float         lrd;
+
+	/* Check the arguments are valid. */
+
+	lrd =  luaL_checkfloat(L, 1);
+
+	optim_sgd_set_lrd(lrd);
+
+
+	return 0;
+}
+
+static int ldlcomm_optim_sgd_set_wd(lua_State *L)
+{
+
+	float         wd;
+
+	/* Check the arguments are valid. */
+
+	wd =  luaL_checkfloat(L, 1);
+
+	optim_sgd_set_wd(wd);
+
+
+	return 0;
+}
+
+static int ldlcomm_optim_sgd_set_mom(lua_State *L)
+{
+
+	float         mom;
+
+	/* Check the arguments are valid. */
+
+	mom =  luaL_checkfloat(L, 1);
+
+	optim_sgd_set_mom(mom);
+
+
+	return 0;
+}
+
+static int ldlcomm_optim_sgd_set_damp(lua_State *L)
+{
+
+	float         damp;
+
+	/* Check the arguments are valid. */
+
+	damp =  luaL_checkfloat(L, 1);
+
+	optim_sgd_set_damp(damp);
+
+	return 0;
+}
+
+static int ldlcomm_optim_sgd_set_nesterov(lua_State *L)
+{
+
+
+
+	/* Check the arguments are valid. */
+
+	int _nesterovInt =  luaL_checkint(L, 1);
+
+	optim_sgd_set_nesterov(_nesterovInt);
+
+	return 0;
+}
+
+static int ldlcomm_optim_sgd_init(lua_State *L)
+{
+
+
+
+	/* Check the arguments are valid. */
+
+	int elemCnt =  luaL_checkint(L, 1);
+
+	optim_sgd_init(elemCnt);
+
+	return 0;
+}
+
+
+
+
 static const struct luaL_Reg ldlcomm_functions[] = {
 	{ "init",          ldlcomm_init   },
 	{ "init_mt",          ldlcomm_init_mt   },
@@ -324,6 +429,13 @@ static const struct luaL_Reg ldlcomm_functions[] = {
 	{"asyncp2padv_pull_weights", ldlcomm_asyncp2padv_pull_weights},
 	{"asyncp2padv_get_epoch", ldlcomm_asyncp2padv_get_epoch},
 	{"asyncp2padv_set_minibatch_per_epoch", ldlcomm_asyncp2padv_set_minibatch_per_epoch},
+	{"optim_sgd_set_lr", ldlcomm_optim_sgd_set_lr},
+	{"optim_sgd_set_lrd", ldlcomm_optim_sgd_set_lrd},
+	{"optim_sgd_set_wd", ldlcomm_optim_sgd_set_wd},
+	{"optim_sgd_set_mom", ldlcomm_optim_sgd_set_mom},
+	{"optim_sgd_set_damp", ldlcomm_optim_sgd_set_damp},
+	{"optim_sgd_set_nesterov", ldlcomm_optim_sgd_set_nesterov},
+	{"optim_sgd_init", ldlcomm_optim_sgd_init},
 	{ NULL,            NULL                 },
 };
  

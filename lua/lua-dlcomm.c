@@ -299,6 +299,11 @@ static int ldlcomm_asyncp2padv_set_minibatch_per_epoch(lua_State *L)
 	return 0;
 }
 
+static float luaL_checkfloat(lua_State *L, int args){
+	float res = lua_tonumber(L, -1);
+	return res;
+}
+
 static int ldlcomm_optim_sgd_set_lr(lua_State *L)
 {
 

@@ -81,6 +81,7 @@ void optim_sgd_set_mom(float mom);
 void optim_sgd_set_damp(float damp);
 void optim_sgd_set_nesterov(bool nesterov);
 void optim_sgd_init(size_t elem);
+void optim_sgd_print();
 
 #ifdef __cplusplus
 }

@@ -148,5 +148,10 @@ function dlcomm.optim_sgd_init(elemCnt)
    _ldlcomm.optim_sgd_init(elemCnt)
 end
 
+function dlcomm.optim_sgd_print()
+   _ldlcomm.optim_sgd_print()
+end
+
+
 return dlcomm
 

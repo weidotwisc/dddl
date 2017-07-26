@@ -172,6 +172,16 @@ void optim_sgd_init(size_t elem){
 	dlcomm::OPTIM::init(elem);
 }
 
+void optim_sgd_print(){
+	printf("lr:%f, lrd:%f, wd:%f, mom:%f, damp:%f, nesterov:%d\n",
+			dlcomm::OPTIM::lr,
+			dlcomm::OPTIM::lrd,
+			dlcomm::OPTIM::wd,
+			dlcomm::OPTIM::mom,
+			dlcomm::OPTIM::damp,
+			dlcomm::OPTIM::nesterov);
+}
+
 
 #ifdef __cplusplus
 }

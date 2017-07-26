@@ -406,6 +406,11 @@ static int ldlcomm_optim_sgd_init(lua_State *L)
 	return 0;
 }
 
+static int ldlcomm_optim_sgd_print(lua_State *L)
+{
+	optim_sgd_print();
+	return 0;
+}
 
 
 
@@ -441,6 +446,7 @@ static const struct luaL_Reg ldlcomm_functions[] = {
 	{"optim_sgd_set_damp", ldlcomm_optim_sgd_set_damp},
 	{"optim_sgd_set_nesterov", ldlcomm_optim_sgd_set_nesterov},
 	{"optim_sgd_init", ldlcomm_optim_sgd_init},
+	{"optim_sgd_print", ldlcomm_optim_sgd_print},
 	{ NULL,            NULL                 },
 };
  

@@ -1,9 +1,59 @@
-require 'dlcomm'
-require 'cutorch'
-torch.setdefaulttensortype('torch.FloatTensor')
-x=torch.ones(1,5):cuda()
-dlcomm.init()
-dlcomm.allreduce(x,5)
-print(x)
-dlcomm.finalize()
+--require 'dlcomm'
+--require 'cutorch'
+require 'optim'
+require 'paths'
+--require 'mysgd'
+function testAllReduce()
+   print("test allreduce")
+--torch.setdefaulttensortype('torch.FloatTensor')
+--x=torch.ones(1,5):cuda()
+--dlcomm.init()
+--dlcomm.allreduce(x,5)
+--print(x)
+--dlcomm.finalize()
+end
 
+function testSGD()
+-- cifar.vgg hyper parameters
+   lr=1
+   lrd=1e-7
+   mom=0.9
+   wd=0.0005
+optimState = {
+   learningRate = lr,
+   weightDecay = wd,
+   momentum = mom,
+   learningRateDecay = lrd,
+}
+local parameters
+local gradParam
+local feval = function(x)
+   if not gradParam then
+      gradParam = torch.ones(x:size())/1000
+   end
+   return 0,gradParam
+end
+
+-- step1 get optim.sgd result
+parameters=torch.rand(opt.testParamElmCnt)
+dlcommParameters=parameters:clone()
+for i=1,opt.testIter do
+   optim.sgd(feval, parameters, optimState)
+end
+print(parameters)
+
+
+-- step2 get dlcomm result
+end -- end of testSGD()
+
+local opts = paths.dofile('opts.lua')
+
+opt = opts.parse(arg)
+
+if(opt.testType=="allreduce") then
+   testAllReduce()
+elseif(opt.testType=="sgd") then
+   testSGD()
+else 
+   print("unknown testType ", opts.testType) 
+end

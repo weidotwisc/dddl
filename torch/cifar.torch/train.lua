@@ -18,7 +18,6 @@ opt = lapp[[
    --max_epoch                (default 300)           maximum number of iterations
    --backend                  (default cudnn)            backend
    --type                     (default cuda)          cuda/float/cl
-   --np                       (default 1)             number of processes
    --solver                   (default "syncp2p")     type of solvers syncp2p|syncp2padv|asyncp2p|asyncp2padv|sallreduce
    --test_step                (default 1)             how often to test
    --sample_num               (default 50000)         how many training samples
@@ -135,6 +134,15 @@ optimState = {
   learningRateDecay = opt.learningRateDecay,
 }
 
+if(opt.solver == "asyncp2padv") then
+   dlcomm.optim_sgd_set_lr(opt.learningRate)
+   dlcomm.optim_sgd_set_wd(opt.weightDecay)
+   dlcomm.optim_sgd_set_mom(opt.momentum)
+   dlcomm.optim_sgd_set_lrd(opt.learningRateDecay)
+   dlcomm.optim_sgd_set_damp(opt.momentum) -- hack, 2017-08-01 set damp as mom
+   dlcomm.optim_sgd_init(parameters:size()[1])
+end
+
 loss = 0
 lossQuantity=0
 
@@ -144,7 +152,12 @@ function train()
   epoch = epoch or 1
 
   -- drop learning rate every "epoch_step" epochs
-  if epoch % opt.epoch_step == 0 then optimState.learningRate = optimState.learningRate/2 end
+  if epoch % opt.epoch_step == 0 then 
+     optimState.learningRate = optimState.learningRate/2 
+     if(opt.solver == "asyncp2padv") then
+	dlcomm.optim_sgd_set_lr(optimState.learningRate)
+     end
+  end
   
   print(c.blue '==>'.." online epoch # " .. epoch .. ' [batchSize = ' .. opt.batchSize .. ']')
 
@@ -213,6 +226,7 @@ function train()
       -- 2017-06-24 ---
       confusion:batchAdd(outputs, targets)
       if(opt.solver == "asyncp2padv") then
+	 cutorch.synchronize()
 	 dlcomm.asyncp2padv_push_gradients(gradParameters) -- push gradients
       end
       return f,gradParameters

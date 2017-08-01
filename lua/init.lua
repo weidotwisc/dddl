@@ -100,7 +100,7 @@ function dlcomm.asyncp2padv_init(cnt)
 end
 
 function dlcomm.asyncp2padv_init_wbuf(t)
-   _ldlcomm.asyncp2padv_push_weights(t:storage())
+   _ldlcomm.asyncp2padv_init_wbuf(t:storage())
 end
 
 function dlcomm.asyncp2padv_push_gradients(t)

@@ -171,23 +171,16 @@ function train()
      -- added on 2017-06-16
      if(opt.solver == "asyncp2p") then
 	if(dlcomm.asyncp2p_get_epoch() ~= epoch) then
-	   print("\n rank",rank, " avg loss for  1 epoch = " , tostring(loss/lossQuantity) )
-	   loss=0
-	   lossQuantiaty=0
 	   break   
 	end
      elseif(opt.solver =="asyncp2padv") then
 	if(dlcomm.asyncp2padv_get_epoch() ~= epoch) then
-	   print("\n rank",rank, " avg loss for  1 epoch = " , tostring(loss/lossQuantity) )
-	   loss=0
-	   lossQuantiaty=0
+	   
 	   break
 	end
      else -- syncp2p
 	if(t > #indices / world_size) then
-	   print("\n rank",rank, " avg loss for  1 epoch = " , tostring(loss/lossQuantity) )
-	   loss=0
-	   lossQuantity=0
+	   
 	   break
 	end
      end
@@ -236,7 +229,12 @@ function train()
        dlcomm.asyncp2padv_pull_weights(parameters)
     end
     -- end of 2017-07-19
-    optim.sgd(feval, parameters, optimState)
+    if(opt.solver == "asyncp2padv") then
+       feval(parameters)
+    else
+       optim.sgd(feval, parameters, optimState)
+    end
+    
     
     
     --print("finish sgd for one batch")
@@ -254,11 +252,15 @@ function train()
   end
 
   confusion:updateValids()
-  print(('Train accuracy: '..c.cyan'%.2f'..' %%\t time: %.2f s'):format(
+  --print(('Train accuracy: '..c.cyan'%.2f'..' %%\t time: %.2f s'):format(
+--        confusion.totalValid * 100, torch.toc(tic)))
+  print(('Train accuracy: %.2f.. %%\t time: %.2f s'):format(
         confusion.totalValid * 100, torch.toc(tic)))
 
   train_acc = confusion.totalValid * 100
-
+  print("\n rank",rank, " avg loss for  1 epoch = " , tostring(loss/lossQuantity) )
+  loss=0
+  lossQuantity=0
   confusion:zero()
   epoch = epoch + 1
 end

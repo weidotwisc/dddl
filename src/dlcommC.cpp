@@ -173,7 +173,8 @@ void optim_sgd_init(size_t elem){
 }
 
 void optim_sgd_print(){
-	printf("lr:%f, lrd:%f, wd:%f, mom:%f, damp:%f, nesterov:%d\n",
+	printf("elem:%d, lr:%f, lrd:%f, wd:%f, mom:%f, damp:%f, nesterov:%d\n",
+	       dlcomm::OPTIM::nElm,
 			dlcomm::OPTIM::lr,
 			dlcomm::OPTIM::lrd,
 			dlcomm::OPTIM::wd,
@@ -181,6 +182,10 @@ void optim_sgd_print(){
 			dlcomm::OPTIM::damp,
 			dlcomm::OPTIM::nesterov);
 }
+
+  void optim_sgd(float *w, float *dfdx){
+    dlcomm::OPTIM::sgd(w, w, dfdx);
+  }
 
 
 #ifdef __cplusplus

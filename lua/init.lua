@@ -120,6 +120,10 @@ function dlcomm.asyncp2padv_set_minibatch_per_epoch(mbpe)
 end
 ---- end of asyncp2padv ---
 
+--- beginning of optim_sgd
+
+
+
 function dlcomm.optim_sgd_set_lr(lr)
    _ldlcomm.optim_sgd_set_lr(lr)
 end
@@ -148,10 +152,16 @@ function dlcomm.optim_sgd_init(elemCnt)
    _ldlcomm.optim_sgd_init(elemCnt)
 end
 
+
 function dlcomm.optim_sgd_print()
    _ldlcomm.optim_sgd_print()
 end
 
+function dlcomm.optim_sgd(w, dfdx)
+   _ldlcomm.optim_sgd(w:storage(), dfdx:storage())   
+end
 
+
+--- end of optim_sgd
 return dlcomm
 

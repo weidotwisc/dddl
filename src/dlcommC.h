@@ -82,7 +82,7 @@ void optim_sgd_set_damp(float damp);
 void optim_sgd_set_nesterov(bool nesterov);
 void optim_sgd_init(size_t elem);
 void optim_sgd_print();
-
+void optim_sgd(float *w, float *dfdx);
 #ifdef __cplusplus
 }
 #endif

@@ -413,6 +413,24 @@ static int ldlcomm_optim_sgd_print(lua_State *L)
 }
 
 
+static int ldlcomm_optim_sgd(lua_State *L)
+{
+  ldlcomm_THStorage  *w;
+  ldlcomm_THStorage  *dfdx;
+  const char *type;
+
+	type = luaT_typename(L, 1);
+	w = luaT_toudata(L, 1, type);
+	type = luaT_typename(L, 2);
+	dfdx = luaT_toudata(L, 2, type);
+	optim_sgd((float*)w->data, (float*)dfdx->data);
+	return 0;
+
+
+
+}
+
+
 
 static const struct luaL_Reg ldlcomm_functions[] = {
 	{ "init",          ldlcomm_init   },
@@ -447,6 +465,7 @@ static const struct luaL_Reg ldlcomm_functions[] = {
 	{"optim_sgd_set_nesterov", ldlcomm_optim_sgd_set_nesterov},
 	{"optim_sgd_init", ldlcomm_optim_sgd_init},
 	{"optim_sgd_print", ldlcomm_optim_sgd_print},
+	{"optim_sgd", ldlcomm_optim_sgd},
 	{ NULL,            NULL                 },
 };
  

@@ -3,6 +3,7 @@ require 'dlcomm'
 require 'optim'
 require 'paths'
 --require 'mysgd'
+torch.setdefaulttensortype('torch.FloatTensor')
 function testAllReduce()
    print("test allreduce")
 --torch.setdefaulttensortype('torch.FloatTensor')
@@ -20,6 +21,10 @@ function testSGD()
    mom=0.9
    damp=0.9
    wd=0.0005
+   --lrd=0
+   --mom=0.9
+   --damp=0.9
+   --wd=0.0005
 optimState = {
    learningRate = lr,
    weightDecay = wd,
@@ -31,6 +36,8 @@ local gradParam
 local feval = function(x)
    if not gradParam then
       gradParam = torch.ones(x:size())/1000
+   else
+      gradParam:copy(x/1000)
    end
    return 0,gradParam
 end
@@ -68,13 +75,14 @@ dlcomm.optim_sgd_set_mom(mom)
 dlcomm.optim_sgd_set_lrd(lrd)
 dlcomm.optim_sgd_set_damp(damp)
 dlcomm.optim_sgd_print()
-print("optimState.evalCounter ", optimState.evalCounter)
+--print("optimState.evalCounter ", optimState.evalCounter)
 for i=1,opt.testIter do
    feval(dlcommParameters)
    dlcomm.optim_sgd(dlcommParameters, gradParam)
 end
 
 print(dlcommParameters)
+print(parameters-dlcommParameters)
 print("optim.sgd and dlcomm.sgd equal? ", torch.all(torch.eq(parameters, dlcommParameters)))
 
 end -- end of testSGD()

@@ -7,6 +7,7 @@
 
 #include "OPTIM.h"
 #include <string.h>
+#include <iostream>
 namespace dlcomm {
 float OPTIM::lr = 0;
 float OPTIM::lrd = 0;
@@ -60,8 +61,9 @@ void OPTIM::sgd(float *wPrime, float *w, float *dfdx){
 	nEvals++;
 
 	// step4 apply update
-#pragma omp parallel for
+	#pragma omp parallel for
 	for(int i =0; i < nElm; ++i){
+	  //std::cout<<"w'"<<wPrime[i]<<", w"<<w[i]<<",clr"<<clr<<",dfdx"<<dfdx[i]<<std::endl;
 		wPrime[i] = w[i] - clr*dfdx[i];
 	}
 }

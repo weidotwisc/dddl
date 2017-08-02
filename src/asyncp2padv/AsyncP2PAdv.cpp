@@ -130,6 +130,7 @@ void AsyncP2PAdv::recieverThdBody() {
     		pthread_mutex_unlock(&pullWeightsMtx);
     		MPI_Irecv(recvBuf, elemNum, dType, srcRank, recvTag, recvComm,
     				&array_of_requests[idx]);
+		flag = 0; // i dont think we really need this, but lets try
     }
      // check if there is any update
     	bool toCallApplyUpdateFlag = false;
@@ -138,7 +139,7 @@ void AsyncP2PAdv::recieverThdBody() {
     	pthread_mutex_lock(&pushGradientsMtx);
     	if(newGradFlag){
     		memcpy(gPrime, g, elemSz);
-    		memset(g, 0, elemSz); // don't forget to reset g as 0
+    		//memset(g, 0, elemSz); // 2017-08-02 suggested by Xiangru, no need to set 0 as newGradFlag==false indicates we can overwrite it
     		toCallApplyUpdateFlag = true;
     		newGradFlag = false;
     	}
@@ -206,7 +207,7 @@ void AsyncP2PAdv::senderThdBody() {
 		pthread_mutex_lock(&pushGradientsMtx); // note: TODO, i actually need a fence here for double locking
 		if(newGradFlag){
 			memcpy(gPrime,g, elemSz);
-			memset(g,0, elemSz);
+			//memset(g,0, elemSz); // 2017-08-01 suggested by Xiangru, dont need to set 0 here, b/c newGradFlag is false shortly
 			newGradFlag = false;
 			toCallApplyUpdateFlag = true;
 		}
@@ -216,6 +217,7 @@ void AsyncP2PAdv::senderThdBody() {
 		OPTIM::sgd(wPrime, w, gPrime);
 	}
 	if(gossipy || toCallApplyUpdateFlag){ // send weights
+	  std::cout<<"toCAllApplyUpdateFlag"<<toCallApplyUpdateFlag<<std::endl;
 		float *buf = (targetIdx == 0) ? sendBuf1 : sendBuf2;
 		if(toCallApplyUpdateFlag){ // use updated weights
 			memcpy(buf, wPrime, elemSz);

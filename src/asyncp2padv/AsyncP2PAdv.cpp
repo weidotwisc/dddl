@@ -19,7 +19,10 @@ AsyncP2PAdv::AsyncP2PAdv(int _rank, int _worldSize, int _elemNum)
     : rank(_rank), worldSize(_worldSize), elemNum(_elemNum) , epoch(1), miniBatch(0){
   leftRank = (_rank + _worldSize - 1) % _worldSize;
   rightRank = (_rank + 1) % _worldSize;
-  sender = ((rank % 2 == 1) ? true : false); // odd  rank is sender, even rank is reciever
+  sender = ((rank % 2 == 1) ? true : false); // odd
+  //rank is sender, even rank is reciever
+  // nice property single learner also works! because it is a reciever and dont
+  // have to send any weights out
 
   // allocate memory
   elemSz = _elemNum * sizeof(float);
@@ -41,7 +44,7 @@ AsyncP2PAdv::AsyncP2PAdv(int _rank, int _worldSize, int _elemNum)
 	  startLogisticsThd();
   }
 
-  gossipy = false;
+  gossipy = true;
 }
 
 void AsyncP2PAdv::initWBuf(float *weightsOnDevice) {

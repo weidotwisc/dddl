@@ -18,7 +18,7 @@ opt = lapp[[
    --max_epoch                (default 300)           maximum number of iterations
    --backend                  (default cudnn)            backend
    --type                     (default cuda)          cuda/float/cl
-   --solver                   (default "syncp2p")     type of solvers syncp2p|syncp2padv|asyncp2p|asyncp2padv|sallreduce
+   --solver                   (default "syncp2p")     type of solvers syncp2p|syncp2padv|asyncp2p|asyncp2padv|allreduce
    --test_step                (default 1)             how often to test
    --sample_num               (default 50000)         how many training samples
    --gpu_per_node             (default 4)             how many gpus on one node

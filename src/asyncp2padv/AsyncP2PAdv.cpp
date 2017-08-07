@@ -77,6 +77,8 @@ void AsyncP2PAdv::initPthreadRelated() {
 	// in this protocol, we only need to protect atomitity w/o using conditional variables
 	pthread_mutex_init(&pullWeightsMtx, NULL);
 	pthread_mutex_init(&pushGradientsMtx, NULL);
+	pthread_cond_init(&pushGradientsEmptyCV, NULL);
+	pushGradientsCnt = 0;
 
 }
 
@@ -133,24 +135,26 @@ void AsyncP2PAdv::recieverThdBody() {
 		flag = 0; // i dont think we really need this, but lets try
     }
      // check if there is any update
-    	bool toCallApplyUpdateFlag = false;
+    	bool updated = false;
 
     	// try updates, breaks into two atomic regions: region1 get gradients if any; region 2 apply weight updats
     	pthread_mutex_lock(&pushGradientsMtx);
-    	if(newGradFlag){
-    		memcpy(gPrime, g, elemSz);
-    		//memset(g, 0, elemSz); // 2017-08-02 suggested by Xiangru, no need to set 0 as newGradFlag==false indicates we can overwrite it
-    		toCallApplyUpdateFlag = true;
-    		newGradFlag = false;
+    	if(pushGradientsCnt == 0){ // no incoming gradients
+    		pthread_mutex_unlock(&pushGradientsMtx);
+    	}else{
+    		OPTIM::sgd(wPrime, w, g); // we assume that sgd takes much longer than just memcpy,
+    		pushGradientsCnt--;
+    		updated = true;
+    		pthread_cond_signal(&pushGradientsEmptyCV);
+    	 	pthread_mutex_unlock(&pushGradientsMtx);
     	}
-    	pthread_mutex_unlock(&pushGradientsMtx);
-    	if(toCallApplyUpdateFlag){
-    		OPTIM::sgd(wPrime, w, gPrime); // we assume that sgd takes much longer than just memcpy,
+
+    	if(updated){
     		pthread_mutex_lock(&pullWeightsMtx);
     		memcpy(w, wPrime, elemSz);
     		pthread_mutex_unlock(&pullWeightsMtx);
     	}
-    	usleep(1); // sleep 1 microsecond
+    	//usleep(1); // sleep 1 microsecond
 
 
   }
@@ -202,24 +206,22 @@ void AsyncP2PAdv::senderThdBody() {
   int targetIdx = 0;
   while (true) {
 	  // step 1, send, recieve and average
-	bool toCallApplyUpdateFlag = false;
-	if(newGradFlag){
-		pthread_mutex_lock(&pushGradientsMtx); // note: TODO, i actually need a fence here for double locking
-		if(newGradFlag){
-			memcpy(gPrime,g, elemSz);
-			//memset(g,0, elemSz); // 2017-08-01 suggested by Xiangru, dont need to set 0 here, b/c newGradFlag is false shortly
-			newGradFlag = false;
-			toCallApplyUpdateFlag = true;
-		}
+	bool updated = false;
+	pthread_mutex_lock(&pushGradientsMtx);
+	if(pushGradientsCnt == 0){
+		pthread_mutex_unlock(&pushGradientsMtx);
+	}else{
+		OPTIM::sgd(wPrime, w, g);
+		updated = true;
+		pushGradientsCnt--;
+		pthread_cond_signal(&pushGradientsEmptyCV);
 		pthread_mutex_unlock(&pushGradientsMtx);
 	}
-	if(toCallApplyUpdateFlag){
-		OPTIM::sgd(wPrime, w, gPrime);
-	}
-	if(gossipy || toCallApplyUpdateFlag){ // send weights
-	  std::cout<<"toCAllApplyUpdateFlag"<<toCallApplyUpdateFlag<<std::endl;
+
+	if(gossipy || updated){ // send weights
+	    std::cout<<"updated"<<updated<<std::endl;
 		float *buf = (targetIdx == 0) ? sendBuf1 : sendBuf2;
-		if(toCallApplyUpdateFlag){ // use updated weights
+		if(updated){ // use updated weights
 			memcpy(buf, wPrime, elemSz);
 		}else{
 			memcpy(buf, w, elemSz); // use averaged weights
@@ -227,7 +229,7 @@ void AsyncP2PAdv::senderThdBody() {
 		_senderSend(targetIdx);
 		targetIdx = (targetIdx + 1) % 2;
 	}
-	usleep(1); // sleep for 1 microsecond
+	//usleep(1); // sleep for 1 microsecond
 
   }
 }
@@ -321,15 +323,12 @@ void AsyncP2PAdv::senderMainThdPullWeights(float *weights){
 
 void AsyncP2PAdv::senderMainThdPushGradients(float *grad){
 	pthread_mutex_lock(&pushGradientsMtx);
-	if(!newGradFlag){
-		CudaUtils::memcpyDevice2Host(g, grad, elemSz);
-		newGradFlag = true; // generate a new grad flag
-	}else{
-		CudaUtils::memcpyDevice2Host(gBuf, grad, elemSz);
-		MathUtils::s_vec_add(g, gBuf, elemNum);
+	while(pushGradientsCnt == 1){
+		pthread_cond_wait(&pushGradientsEmptyCV,&pushGradientsMtx	);
 	}
+	CudaUtils::memcpyDevice2Host(g, grad, elemSz);
+	pushGradientsCnt++;
 	pthread_mutex_unlock(&pushGradientsMtx);
-
 }
 
 /**
@@ -346,13 +345,11 @@ void AsyncP2PAdv::recieverMainThdPullWeights(float *weights){
  */
 void AsyncP2PAdv::recieverMainThdPushGradients(float *grad){
 	pthread_mutex_lock(&pushGradientsMtx);
-	if(!newGradFlag){
-		CudaUtils::memcpyDevice2Host(g, grad, elemSz);
-		newGradFlag = true;
-	}else{
-		CudaUtils::memcpyDevice2Host(gBuf, grad, elemSz);
-		MathUtils::s_vec_add(g, gBuf, elemNum);
+	while(pushGradientsCnt == 1){
+		pthread_cond_wait(&pushGradientsEmptyCV,&pushGradientsMtx	);
 	}
+	CudaUtils::memcpyDevice2Host(g, grad, elemSz);
+	pushGradientsCnt++;
 	pthread_mutex_unlock(&pushGradientsMtx);
 
 

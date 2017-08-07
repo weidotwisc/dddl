@@ -100,6 +100,9 @@ private:
 
   pthread_mutex_t pullWeightsMtx;
   pthread_mutex_t pushGradientsMtx;
+  pthread_cond_t pushGradientsFillCV;
+  pthread_cond_t pushGradientsEmptyCV;
+  int pushGradientsCnt;
   void senderMainThdPullWeights(float *weights);
   void senderMainThdPushGradients(float *gradients);
   void recieverMainThdPullWeights(float *weights);

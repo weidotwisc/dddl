@@ -254,11 +254,14 @@ function train()
   confusion:updateValids()
   --print(('Train accuracy: '..c.cyan'%.2f'..' %%\t time: %.2f s'):format(
 --        confusion.totalValid * 100, torch.toc(tic)))
+  if(rank == 0) then
   print(('Train accuracy: %.2f.. %%\t time: %.2f s'):format(
         confusion.totalValid * 100, torch.toc(tic)))
-
+  end
   train_acc = confusion.totalValid * 100
-  print("\n rank",rank, " avg loss for  1 epoch = " , tostring(loss/lossQuantity) )
+  if(rank == 0) then
+     print("\n rank",rank, " avg loss for  1 epoch = " , tostring(loss/lossQuantity) )
+  end
   loss=0
   lossQuantity=0
   confusion:zero()

@@ -110,7 +110,7 @@ private:
   /*main thread*/
 
   bool gossipy;
-
+  int logFreq;
 };
 
 } /* namespace dlcomm */

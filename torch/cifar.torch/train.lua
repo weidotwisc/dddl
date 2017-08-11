@@ -230,7 +230,8 @@ function train()
     end
     -- end of 2017-07-19
     if(opt.solver == "asyncp2padv") then
-       feval(parameters)
+       --feval(parameters)
+       optim.sgd(feval, parameters, optimState)
     else
        optim.sgd(feval, parameters, optimState)
     end

@@ -18,7 +18,7 @@ AsyncP2PAtom::AsyncP2PAtom(int _rank, int _worldSize, int _elemNum)
   leftRank = (_rank + _worldSize - 1) % _worldSize;
   rightRank = (_rank + 1) % _worldSize;
   sender = ((rank % 2 == 1) ? true : false); // odd  rank is sender, even rank is reciever
-
+  logFreq = 1;
   // allocate memory
   elemSz = _elemNum * sizeof(float);
   this->sendBuf1 = new float[_elemNum];
@@ -323,8 +323,8 @@ void AsyncP2PAtom::pushWeights(float *weights) {
 
 void AsyncP2PAtom::logMiniBatch(){
 	miniBatch++;
-	if(miniBatch%10==0){
-		int msg =10;
+	if(miniBatch%logFreq==0){
+		int msg =logFreq;
 		MPI_Send(&msg, 1, MPI_INT, logisticsMasterRank, minibatchTag, logisticsComm);
 		int _epoch = 0;
 		MPI_Status epochStatus;

@@ -44,7 +44,7 @@ then
      export MPICXX=${MPI_HOME}/bin/mpicxx
      export MPI_INCL_DIR=${MPI_HOME}/include
      export MPI_LIB_DIR=${MPI_HOME}/lib
-     export CUDA_HOME=/usr/local/cuda
+     export CUDA_HOME=/gpfs/automountdir/r92gpfs01/weiwisc/cuda-8.0
      export CXX=g++
 elif [ x$DLCOMM_PLATFORM == "xccc" ]
 then

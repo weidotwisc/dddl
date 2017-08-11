@@ -110,7 +110,7 @@ private:
   void recieverMainThdPullWeights(float *weights);
   void recieverMainThdPushWeights(float *weights);
   /*main thread*/
-
+  int logFreq;
 
 };
 

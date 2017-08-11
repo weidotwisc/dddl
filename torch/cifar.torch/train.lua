@@ -205,24 +205,26 @@ function train()
       lossQuantity = lossQuantity + 1
       local df_do = criterion:backward(outputs, targets)
       model:backward(inputs, df_do)
+      confusion:batchAdd(outputs, targets)
       --- 2017-06-24 ---
       if(opt.solver == "asyncp2p") then
-        -- FIXME: Xiangru: need to get the other side's response here
+    
 	 dlcomm.asyncp2p_pull_weights(parameters)
-	-- parameters:div(2) -- pull weights
+
       elseif(opt.solver == "syncp2padv") then
 	 dlcomm.syncp2padv_pull_weights(parameters)
 	 parameters:div(3)
       elseif(opt.solver == "allreduce") then
 	 dlcomm.allreduce(gradParameters, gradParameters:size()[1])
 	 gradParameters:div(world_size)
-      end
-      -- 2017-06-24 ---
-      confusion:batchAdd(outputs, targets)
-      if(opt.solver == "asyncp2padv") then
+      elseif(opt.solver == "asyncp2padv") then
 	 cutorch.synchronize()
 	 dlcomm.asyncp2padv_push_gradients(gradParameters) -- push gradients
       end
+      -- 2017-06-24 ---
+      
+      
+      
       return f,gradParameters
     end
     -- 2017-07-19 asyncp2padv pullw weihgts
@@ -231,8 +233,8 @@ function train()
     end
     -- end of 2017-07-19
     if(opt.solver == "asyncp2padv") then
-       --feval(parameters)
-       optim.sgd(feval, parameters, optimState)
+       feval(parameters)
+       --optim.sgd(feval, parameters, optimState)
     else
        optim.sgd(feval, parameters, optimState)
     end

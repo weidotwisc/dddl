@@ -161,7 +161,7 @@ function train()
      end
   end
   
-  print(c.blue '==>'.." online epoch # " .. epoch .. ' [batchSize = ' .. opt.batchSize .. ']')
+  --print(c.blue '==>'.." online epoch # " .. epoch .. ' [batchSize = ' .. opt.batchSize .. ']')
 
   local targets = cast(torch.FloatTensor(opt.batchSize))
   local indices = torch.randperm(provider.trainData.data:size(1)):long():split(opt.batchSize)

@@ -162,6 +162,7 @@ function dlcomm.optim_sgd(w, dfdx)
 end
 
 
+
 --- end of optim_sgd
 return dlcomm
 

@@ -19,6 +19,7 @@ opt = lapp[[
    --backend                  (default cudnn)            backend
    --type                     (default cuda)          cuda/float/cl
    --solver                   (default "syncp2p")     type of solvers syncp2p|syncp2padv|asyncp2p|asyncp2padv|allreduce
+   --synccnt                  (default 1)             numbers of avg weights for syncp2p
    --test_step                (default 1)             how often to test
    --sample_num               (default 50000)         how many training samples
    --gpu_per_node             (default 4)             how many gpus on one node
@@ -242,8 +243,10 @@ function train()
     -- added on 2017-06-16
     if(opt.solver == "syncp2p") then
        -- FIXME: Xiangru: the gradient applied should have lr*3 to complement this averaging.
+       for i=1,opt.synccnt do
        dlcomm.syncp2p_push_pull_weights(parameters)
        parameters:div(3)
+       end
     elseif(opt.solver == "asyncp2p") then
        --print("learner ", rank, " is about to push weights ")
        dlcomm.asyncp2p_push_weights(parameters)

@@ -2,6 +2,7 @@ require 'xlua'
 require 'optim'
 require 'nn'
 require 'dlcomm'
+require 'wei_sgd'
 require 'cutorch'
 dofile './provider.lua'
 local c = require 'trepl.colorize'
@@ -210,7 +211,7 @@ function train()
       if(opt.solver == "asyncp2p") then
     
 	 dlcomm.asyncp2p_pull_weights(parameters)
-
+	 optim.wei_sgd(gradParameters, parameters, optimState) -- update it 2017-08-10, so that asyncp2padv is the same as asyncp2p
       elseif(opt.solver == "syncp2padv") then
 	 dlcomm.syncp2padv_pull_weights(parameters)
 	 parameters:div(3)

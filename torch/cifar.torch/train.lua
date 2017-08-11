@@ -211,7 +211,7 @@ function train()
       if(opt.solver == "asyncp2p") then
     
 	 dlcomm.asyncp2p_pull_weights(parameters)
-	 optim.wei_sgd(gradParameters, parameters, optimState) -- update it 2017-08-10, so that asyncp2padv is the same as asyncp2p
+	 
       elseif(opt.solver == "syncp2padv") then
 	 dlcomm.syncp2padv_pull_weights(parameters)
 	 parameters:div(3)
@@ -231,6 +231,7 @@ function train()
     -- 2017-07-19 asyncp2padv pullw weihgts
     if(opt.solver == "asyncp2padv") then
        dlcomm.asyncp2padv_pull_weights(parameters)
+       optim.wei_sgd(gradParameters, parameters, optimState) -- update it 2017-08-10, so that asyncp2padv is the same as asyncp2p
     end
     -- end of 2017-07-19
     if(opt.solver == "asyncp2padv") then

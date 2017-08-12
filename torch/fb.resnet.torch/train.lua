@@ -8,9 +8,8 @@
 --
 --  The training loop and learning rate schedule
 --
-
+require 'dlcomm'
 local optim = require 'optim'
-
 local M = {}
 local Trainer = torch.class('resnet.Trainer', M)
 
@@ -27,9 +26,48 @@ function Trainer:__init(model, criterion, opt, optimState)
    }
    self.opt = opt
    self.params, self.gradParams = model:getParameters()
-end
+   parameters = self.params
+   print(opt.dataset,'res-',opt.depth, ' params size: ', parameters:size()[1])
+   --- added by Wei 2017-08-12
+   if(opt.solver ~= "single") then -- dlcomm is required
+      dlcomm.init_mt()
+      self.rank = dlcomm.get_rank()
+      self.world_size = dlcomm.get_world_size();
+      self.gpuID = rank%(opt.gpu_per_node) + 1 
+      print('GPUID ', self.gpuID)
+      cutorch.setDevice(self.gpuID) 
+      torch.manualSeed(self.rank)
+      cutorch.manualSeed(self.rank)
+      math.randomseed(self.rank)
+      if(opt.solver == "syncp2p") then
+	 dlcomm.syncp2p_init(parameters:size()[1])
+      elseif(opt.solver == "syncp2padv") then
+	 dlcomm.syncp2padv_init(parameters:size()[1])
+      elseif(opt.solver == "asyncp2p") then
+	 dlcomm.asyncp2p_init(parameters:size()[1])
+	 dlcomm.asyncp2p_set_minibatch_per_epoch(opt.sample_num/opt.batchSize)
+      elseif(opt.solver == "asyncp2padv") then
+	 dlcomm.asyncp2padv_init(parameters:size()[1])
+	 dlcomm.asyncp2padv_set_minibatch_per_epoch(opt.sample_num/opt.batchSize)
+      end
+      dlcomm.bcast(parameters, parameters:size()[1])
+      if(opt.solver == "asyncp2p" ) then
+	 dlcomm.asyncp2p_init_wbuf(parameters)
+      end
+      if(opt.solver == "asyncp2padv") then
+	 dlcomm.asyncp2padv_init_wbuf(parameters)
+      end
+   end
+   --- added by Wei 2017-08-12
 
+end
+local trainTimer = torch.Timer()
+_loss=0
+_lossQuantity=0
 function Trainer:train(epoch, dataloader)
+   _loss =0
+   _lossQuantity=0
+   trainTimer:reset()
    -- Trains the model for a single epoch
    self.optimState.learningRate = self:learningRate(epoch)
 
@@ -56,7 +94,8 @@ function Trainer:train(epoch, dataloader)
       local output = self.model:forward(self.input):float()
       local batchSize = output:size(1)
       local loss = self.criterion:forward(self.model.output, self.target)
-
+      _loss = _loss + loss
+      _lossQuantity = _lossQuantity + 1
       self.model:zeroGradParameters()
       self.criterion:backward(self.model.output, self.target)
       self.model:backward(self.input, self.criterion.gradInput)
@@ -68,17 +107,18 @@ function Trainer:train(epoch, dataloader)
       top5Sum = top5Sum + top5*batchSize
       lossSum = lossSum + loss*batchSize
       N = N + batchSize
-
-      print((' | Epoch: [%d][%d/%d]    Time %.3f  Data %.3f  Err %1.4f  top1 %7.3f  top5 %7.3f'):format(
-         epoch, n, trainSize, timer:time().real, dataTime, loss, top1, top5))
-
+      
+      if(self.opt.perf == 0) then
+	 print((' | Epoch: [%d][%d/%d]    Time %.3f  Data %.3f  Err %1.4f  top1 %7.3f  top5 %7.3f'):format(
+		  epoch, n, trainSize, timer:time().real, dataTime, loss, top1, top5))
+      end
       -- check that the storage didn't get changed due to an unfortunate getParameters call
       assert(self.params:storage() == self.model:parameters()[1]:storage())
 
       timer:reset()
       dataTimer:reset()
    end
-
+   print( ('[Wei] train_per_epoch: %.2f s, loss %.2f '):format(trainTimer:time().real, _loss/_lossQuantity))
    return top1Sum / N, top5Sum / N, lossSum / N
 end
 
@@ -108,10 +148,10 @@ function Trainer:test(epoch, dataloader)
       top1Sum = top1Sum + top1*batchSize
       top5Sum = top5Sum + top5*batchSize
       N = N + batchSize
-
-      print((' | Test: [%d][%d/%d]    Time %.3f  Data %.3f  top1 %7.3f (%7.3f)  top5 %7.3f (%7.3f)'):format(
-         epoch, n, size, timer:time().real, dataTime, top1, top1Sum / N, top5, top5Sum / N))
-
+      if(self.opt.perf == 0) then
+	 print((' | Test: [%d][%d/%d]    Time %.3f  Data %.3f  top1 %7.3f (%7.3f)  top5 %7.3f (%7.3f)'):format(
+		  epoch, n, size, timer:time().real, dataTime, top1, top1Sum / N, top5, top5Sum / N))
+      end
       timer:reset()
       dataTimer:reset()
    end

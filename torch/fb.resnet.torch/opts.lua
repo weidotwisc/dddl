@@ -50,6 +50,13 @@ function M.parse(arg)
    cmd:option('-optnet',          'false', 'Use optnet to reduce memory usage')
    cmd:option('-resetClassifier', 'false', 'Reset the fully connected layer for fine-tuning')
    cmd:option('-nClasses',         0,      'Number of classes in the dataset')
+
+   ----------- dlcomm options -------------------------------
+   cmd:option('-solver', 'single', 'single|allreduce|syncp2p|syncp2padv|asyncp2p|asyncp2padv')
+   cmd:option('-sample_num', '50000', 'how many training samples')
+   cmd:option('-test_step', '1', 'how often to test')
+   cmd:option('-gpu_per_node', '4', 'how many gpus on one node')
+   cmd:option('-perf', '0', 'turned on when removing unneccessary logging.')
    cmd:text()
 
    local opt = cmd:parse(arg or {})

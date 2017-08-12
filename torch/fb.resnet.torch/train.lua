@@ -118,7 +118,7 @@ function Trainer:train(epoch, dataloader)
       timer:reset()
       dataTimer:reset()
    end
-   print( ('[Wei] train_per_epoch: %.2f s, loss %.2f '):format(trainTimer:time().real, _loss/_lossQuantity))
+   print( ('[Wei] train_per_epoch: %.2f s, loss %.4f '):format(trainTimer:time().real, _loss/_lossQuantity))
    return top1Sum / N, top5Sum / N, lossSum / N
 end
 

@@ -24,11 +24,35 @@ function Trainer:__init(model, criterion, opt, optimState)
       dampening = 0.0,
       weightDecay = opt.weightDecay,
    }
+   opt.perf = (opt.perf~='false')
+   opt.test_mysgd = (opt.test_mysgd~='false')
    self.opt = opt
+   
    self.params, self.gradParams = model:getParameters()
    parameters = self.params
+   gradParameters = self.gradParams
    print(opt.dataset,'res-',opt.depth, ' params size: ', parameters:size()[1])
    --- added by Wei 2017-08-12
+
+   if(opt.test_mysgd or opt.solver == 'asyncp2padv') then -- dlcomm is required and optim_sgd will be used
+      -- setup optim_sgd
+      dlcomm.optim_sgd_set_lr(opt.LR)
+      dlcomm.optim_sgd_set_wd(opt.weightDecay)
+      dlcomm.optim_sgd_set_mom(opt.momentum)
+      dlcomm.optim_sgd_set_lrd(0)
+      dlcomm.optim_sgd_set_damp(0) 
+      dlcomm.optim_sgd_set_nesterov(1) -- nesterov is true
+      dlcomm.optim_sgd_init(parameters:size()[1])
+      if(opt.test_mysgd) then
+	 self.cpu_parameters = parameters:clone():float()
+	 self.cpu_gradParameters = gradParameters:clone():float()
+	 self.cpyTimer = torch.Timer()
+	 self.sgdTimer = torch.Timer()
+	 self.cpyTotalTime = 0
+	 self.sgdTotalTime = 0
+      end
+   end
+
    if(opt.solver ~= "single") then -- dlcomm is required
       dlcomm.init_mt()
       self.rank = dlcomm.get_rank()
@@ -39,6 +63,7 @@ function Trainer:__init(model, criterion, opt, optimState)
       torch.manualSeed(self.rank)
       cutorch.manualSeed(self.rank)
       math.randomseed(self.rank)
+      
       if(opt.solver == "syncp2p") then
 	 dlcomm.syncp2p_init(parameters:size()[1])
       elseif(opt.solver == "syncp2padv") then
@@ -70,7 +95,13 @@ function Trainer:train(epoch, dataloader)
    trainTimer:reset()
    -- Trains the model for a single epoch
    self.optimState.learningRate = self:learningRate(epoch)
-
+   if(self.opt.test_mysgd or self.opt.solver =='asyncp2padv') then
+      dlcomm.optim_sgd_set_lr(self.optimState.learningRate)
+      if(self.opt.test_mysgd) then
+	 self.cpyTotalTime = 0
+	 self.sgdTotalTime = 0
+      end
+   end
    local timer = torch.Timer()
    local dataTimer = torch.Timer()
 
@@ -100,7 +131,22 @@ function Trainer:train(epoch, dataloader)
       self.criterion:backward(self.model.output, self.target)
       self.model:backward(self.input, self.criterion.gradInput)
 
-      optim.sgd(feval, self.params, self.optimState)
+      if(self.opt.test_mysgd) then
+	 self.cpyTimer:reset()
+	 self.cpu_parameters:copy(self.params)
+	 self.cpu_gradParameters:copy(self.gradParams)
+	 self.cpyTotalTime = self.cpyTotalTime + self.cpyTimer:time().real
+	 self.sgdTimer:reset()
+	 dlcomm.optim_sgd(self.cpu_parameters, self.cpu_gradParameters)
+	 self.sgdTotalTime = self.sgdTotalTime + self.sgdTimer:time().real
+	 self.cpyTimer:reset()
+	 self.params:copy(self.cpu_parameters)
+	 self.cpyTotalTime = self.cpyTotalTime + self.cpyTimer:time().real
+      elseif(self.solver == 'asyncp2padv') then
+	 -- TODO
+      else
+	 optim.sgd(feval, self.params, self.optimState)
+      end
 
       local top1, top5 = self:computeScore(output, sample.target, 1)
       top1Sum = top1Sum + top1*batchSize
@@ -108,7 +154,7 @@ function Trainer:train(epoch, dataloader)
       lossSum = lossSum + loss*batchSize
       N = N + batchSize
       
-      if(self.opt.perf == 0) then
+      if(not self.opt.perf) then
 	 print((' | Epoch: [%d][%d/%d]    Time %.3f  Data %.3f  Err %1.4f  top1 %7.3f  top5 %7.3f'):format(
 		  epoch, n, trainSize, timer:time().real, dataTime, loss, top1, top5))
       end
@@ -118,7 +164,10 @@ function Trainer:train(epoch, dataloader)
       timer:reset()
       dataTimer:reset()
    end
-   print( ('[Wei] train_per_epoch: %.2f s, loss %.4f '):format(trainTimer:time().real, _loss/_lossQuantity))
+   print( ('[Wei] train_per_epoch: %.4f s, loss %.4f '):format(trainTimer:time().real, _loss/_lossQuantity))
+   if(self.opt.test_mysgd) then
+      print( ('[Wei] train_per_epoch cp : %.4f s, sgd %.4f '):format(self.cpyTotalTime, self.sgdTotalTime))
+   end
    return top1Sum / N, top5Sum / N, lossSum / N
 end
 
@@ -148,7 +197,7 @@ function Trainer:test(epoch, dataloader)
       top1Sum = top1Sum + top1*batchSize
       top5Sum = top5Sum + top5*batchSize
       N = N + batchSize
-      if(self.opt.perf == 0) then
+      if(not self.opt.perf) then
 	 print((' | Test: [%d][%d/%d]    Time %.3f  Data %.3f  top1 %7.3f (%7.3f)  top5 %7.3f (%7.3f)'):format(
 		  epoch, n, size, timer:time().real, dataTime, top1, top1Sum / N, top5, top5Sum / N))
       end

@@ -57,7 +57,7 @@ function Trainer:__init(model, criterion, opt, optimState)
       dlcomm.init_mt()
       self.rank = dlcomm.get_rank()
       self.world_size = dlcomm.get_world_size();
-      self.gpuID = rank%(opt.gpu_per_node) + 1 
+      self.gpuID = self.rank%(opt.gpu_per_node) + 1 
       print('GPUID ', self.gpuID)
       cutorch.setDevice(self.gpuID) 
       torch.manualSeed(self.rank)
@@ -151,7 +151,7 @@ function Trainer:train(epoch, dataloader)
       if(self.opt.solver == 'allreduce' or
          self.opt.solver == 'syncp2p' or
          self.opt.solver ==  'syncp2padv') then
-	 if(_batchesProcessed > (self.opt.sample_num/self.batchSize/self.opt.self.world_size) ) then
+	 if(_batchesProcessed > (self.opt.sample_num/self.opt.batchSize/self.world_size) ) then
 	    break
 	 end
       elseif(self.opt.solver == 'asyncp2p') then

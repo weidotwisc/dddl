@@ -86,15 +86,42 @@ function Trainer:__init(model, criterion, opt, optimState)
    --- added by Wei 2017-08-12
 
 end
+
+
+-- Wei's addition, 2017-08-12, run my cpu version optim.sgd 
+function Trainer::run_test_mysgd()
+   self.cpyTimer:reset()
+   self.cpu_parameters:copy(self.params)
+   self.cpu_gradParameters:copy(self.gradParams)
+   self.cpyTotalTime = self.cpyTotalTime + self.cpyTimer:time().real
+   self.sgdTimer:reset()
+   dlcomm.optim_sgd(self.cpu_parameters, self.cpu_gradParameters)
+   self.sgdTotalTime = self.sgdTotalTime + self.sgdTimer:time().real
+   self.cpyTimer:reset()
+   self.params:copy(self.cpu_parameters)
+   self.cpyTotalTime = self.cpyTotalTime + self.cpyTimer:time().real
+end
+-- End of Wei's addition, 2017-08-12
+
+-- Wei's addition ---
 local trainTimer = torch.Timer()
 _loss=0
 _lossQuantity=0
+_batchesProcessed = -1
+-- Wei's addition
+
 function Trainer:train(epoch, dataloader)
+   -- Wei's addition
    _loss =0
    _lossQuantity=0
    trainTimer:reset()
+   _batchesProcessed = -1
+   -- Wei's addition 
+
    -- Trains the model for a single epoch
    self.optimState.learningRate = self:learningRate(epoch)
+
+   -- Wei's addition
    if(self.opt.test_mysgd or self.opt.solver =='asyncp2padv') then
       dlcomm.optim_sgd_set_lr(self.optimState.learningRate)
       if(self.opt.test_mysgd) then
@@ -104,6 +131,7 @@ function Trainer:train(epoch, dataloader)
    end
    local timer = torch.Timer()
    local dataTimer = torch.Timer()
+   -- Wei's addition 
 
    local function feval()
       return self.criterion.output, self.gradParams
@@ -117,7 +145,40 @@ function Trainer:train(epoch, dataloader)
    -- set the batch norm to training mode
    self.model:training()
    for n, sample in dataloader:run() do
+
+      -- Wei's addition, *loop termination* --
+      _batchesProcessed = _batchesProcessed + 1
+      if(opt.solver == 'allreduce' or
+         opt.solver == 'syncp2p' or
+         opt.solver ==  'syncp2padv') then
+	 if(_batchesProcessed > (self.opt.sample_num/self.batchSize/self.opt.self.world_size) ) then
+	    break
+	 end
+      elseif(opt.solver == 'asyncp2p') then
+	 if(dlcomm.asyncp2p_get_epoch() ~= epoch) then
+	   break   
+	end
+     elseif(opt.solver =="asyncp2padv") then
+	if(dlcomm.asyncp2padv_get_epoch() ~= epoch) then
+	   break
+	end
+	    
+      -- end of Wei's addition --
+
       local dataTime = dataTimer:time().real
+
+      -- Wei's addition *pull weights* --
+      if(self.opt.solver == 'allreduce'or
+         self.opt.solver == 'syncp2p' or
+	 self.opt.solver == 'syncp2padv'or
+         self.opt.solver == 'asyncp2p') then
+	 -- do nothing
+      elseif(self.opt.solver == 'asyncp2padv') then
+	 dlcomm.asyncp2padv_pull_weights(self.params)
+	 optim.wei_sgd(self.gradParams, self.params, self.optimState) -- keep it consistent w/ asyncp2p
+      then
+      -- end of Wei's addition --
+      
 
       -- Copy input and target to the GPU
       self:copyInputs(sample)
@@ -129,24 +190,55 @@ function Trainer:train(epoch, dataloader)
       _lossQuantity = _lossQuantity + 1
       self.model:zeroGradParameters()
       self.criterion:backward(self.model.output, self.target)
+      
       self.model:backward(self.input, self.criterion.gradInput)
 
-      if(self.opt.test_mysgd) then
-	 self.cpyTimer:reset()
-	 self.cpu_parameters:copy(self.params)
-	 self.cpu_gradParameters:copy(self.gradParams)
-	 self.cpyTotalTime = self.cpyTotalTime + self.cpyTimer:time().real
-	 self.sgdTimer:reset()
-	 dlcomm.optim_sgd(self.cpu_parameters, self.cpu_gradParameters)
-	 self.sgdTotalTime = self.sgdTotalTime + self.sgdTimer:time().real
-	 self.cpyTimer:reset()
-	 self.params:copy(self.cpu_parameters)
-	 self.cpyTotalTime = self.cpyTotalTime + self.cpyTimer:time().real
-      elseif(self.solver == 'asyncp2padv') then
-	 -- TODO
-      else
+      --- after gradients calculation, *pull weights* --------
+      if(self.opt.solver == 'allreduce') then
+	 dlcomm.allreduce(self.gradParams, self.gradParams:size()[1])
+	 self.gradParams:div(self.gradParams(self.world_size))
+      elseif(self.opt.solver == 'syncp2p') then
+	 -- do nothing
+      elseif(self.opt.solver == 'syncp2padv') then
+	 dlcomm.syncp2padv_pull_weights(self.params)
+	 self.params:div(3)
+      elseif(self.opt.solver == 'asyncp2p') then 
+	 dlcomm.asyncp2p_pull_weights(self.params)
+      elseif(self.opt.solver == 'asyncp2padv') then
+	 dlcomm.asyncp2padv_push_gradients(self.gradParams)
+      elseif(self.opt.test_mysgd) then
+	 run_test_mysgd()
+      end
+      -- end of after gradients calculation *pull weights*------------
+      
+      -- Wei's addition , *apply updates* ---
+      if(self.opt.solver == 'single' or 
+	 self.opt.solver == 'allreduce' or
+         self.opt.solver == 'syncp2p' or 
+         self.opt.solver == 'syncp2padv' or 
+         self.opt.solver == 'asyncp2p') then
 	 optim.sgd(feval, self.params, self.optimState)
       end
+      -- end of Wei's addition, *apply updates*
+
+      -- Wei's addition, *push weights/gradients* --
+      if(self.opt.solver == 'allreduce') then
+	 -- do nothing
+      elseif(self.opt.solver == 'syncp2p') then
+	 for _i=1, self.opt.synccnt do
+	    dlcomm.syncp2p_push_and_pull_weights(self.params)
+	    self.params:div(3)
+	 end
+      elseif(self.opt.solver == 'syncp2padv') then
+	 dlcomm.syncp2padv_push_weights(self.params)
+      elseif(self.opt.solver == 'asyncp2p') then
+	 dlcomm.asyncp2p_push_weights(self.params)
+      elseif(self.opt.solver == 'asyncp2padv') then
+	 cutorch.synchronize()
+	 dlcomm.asyncp2padv_push_gradients(self.gradParams)
+      end
+
+      -- end of Wei's addition, *push weights/gradients* --
 
       local top1, top5 = self:computeScore(output, sample.target, 1)
       top1Sum = top1Sum + top1*batchSize

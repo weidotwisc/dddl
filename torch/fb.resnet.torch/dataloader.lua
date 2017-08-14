@@ -79,6 +79,7 @@ function DataLoader:run()
                local batch, imageSize
                local target = torch.IntTensor(sz)
                for i, idx in ipairs(indices:totable()) do
+		  --print('idx ', idx)
                   local sample = _G.dataset:get(idx)
                   local input = _G.preprocess(sample.input)
                   if not batch then

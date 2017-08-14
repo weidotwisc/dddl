@@ -55,14 +55,6 @@ function Trainer:__init(model, criterion, opt, optimState)
 
    if(opt.solver ~= "single") then -- dlcomm is required
       --dlcomm.init_mt()
-      self.rank = dlcomm.get_rank()
-      self.world_size = dlcomm.get_world_size();
-      self.gpuID = self.rank%(opt.gpu_per_node) + 1 
-      print('GPUID ', self.gpuID)
-      cutorch.setDevice(self.gpuID) 
-      torch.manualSeed(self.rank)
-      cutorch.manualSeed(self.rank)
-      math.randomseed(self.rank)
       
       if(opt.solver == "syncp2p") then
 	 dlcomm.syncp2p_init(parameters:size()[1])
@@ -151,7 +143,7 @@ function Trainer:train(epoch, dataloader)
       if(self.opt.solver == 'allreduce' or
          self.opt.solver == 'syncp2p' or
          self.opt.solver ==  'syncp2padv') then
-	 if(_batchesProcessed > (self.opt.sample_num/self.opt.batchSize/self.world_size) ) then
+	 if(_batchesProcessed > (self.opt.sample_num/self.opt.batchSize/world_size) ) then
 	    break
 	 end
       elseif(self.opt.solver == 'asyncp2p') then
@@ -196,7 +188,7 @@ function Trainer:train(epoch, dataloader)
       --- after gradients calculation, *pull weights* --------
       if(self.opt.solver == 'allreduce') then
 	 dlcomm.allreduce(self.gradParams, self.gradParams:size()[1])
-	 self.gradParams:div(self.world_size)
+	 self.gradParams:div(world_size)
       elseif(self.opt.solver == 'syncp2p') then
 	 -- do nothing
       elseif(self.opt.solver == 'syncp2padv') then

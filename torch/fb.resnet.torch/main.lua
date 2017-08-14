@@ -11,25 +11,40 @@ require 'paths'
 require 'optim'
 require 'nn'
 require 'dlcomm'
-local DataLoader = require 'dataloader'
-local models = require 'models/init'
-local Trainer = require 'train'
-local opts = require 'opts'
-local checkpoints = require 'checkpoints'
-
+require 'cutorch'
 -- we don't  change this to the 'correct' type (e.g. HalfTensor), because math
 -- isn't supported on that type.  Type conversion later will handle having
 -- the correct type.
 torch.setdefaulttensortype('torch.FloatTensor')
 torch.setnumthreads(1)
-
+local opts = require 'opts'
 local opt = opts.parse(arg)
+
+-- Wei's stuff , initialize mpi stuff at the very beginning
+rank=0
+world_size=1
+gpuID=1
 if(opt.solver ~="single") then
    dlcomm.init_mt()
+   rank = dlcomm.get_rank()
+   world_size = dlcomm.get_world_size();
+   gpuID = rank%(opt.gpu_per_node) + 1 
+   print('GPUID ', gpuID)
+   cutorch.setDevice(gpuID) 
+   torch.manualSeed(rank)
+   cutorch.manualSeed(rank)
+   math.randomseed(rank)
+else
+   torch.manualSeed(opt.manualSeed)
+   cutorch.manualSeedAll(opt.manualSeed)
 end
-torch.manualSeed(opt.manualSeed)
-cutorch.manualSeedAll(opt.manualSeed)
+local DataLoader = require 'dataloader'
+local models = require 'models/init'
+local Trainer = require 'train'
 
+local checkpoints = require 'checkpoints'
+
+-- end of Wei's stuff, inialize mpi stuff at the very begining 
 -- Load previous checkpoint, if it exists
 local checkpoint, optimState = checkpoints.latest(opt)
 

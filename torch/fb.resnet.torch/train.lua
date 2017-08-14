@@ -196,7 +196,7 @@ function Trainer:train(epoch, dataloader)
       --- after gradients calculation, *pull weights* --------
       if(self.opt.solver == 'allreduce') then
 	 dlcomm.allreduce(self.gradParams, self.gradParams:size()[1])
-	 self.gradParams:div(self.gradParams(self.world_size))
+	 self.gradParams:div(self.world_size)
       elseif(self.opt.solver == 'syncp2p') then
 	 -- do nothing
       elseif(self.opt.solver == 'syncp2padv') then

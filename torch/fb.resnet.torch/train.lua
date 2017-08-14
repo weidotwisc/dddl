@@ -89,7 +89,7 @@ end
 
 
 -- Wei's addition, 2017-08-12, run my cpu version optim.sgd 
-function Trainer::run_test_mysgd()
+function Trainer:run_test_mysgd()
    self.cpyTimer:reset()
    self.cpu_parameters:copy(self.params)
    self.cpu_gradParameters:copy(self.gradParams)
@@ -148,21 +148,21 @@ function Trainer:train(epoch, dataloader)
 
       -- Wei's addition, *loop termination* --
       _batchesProcessed = _batchesProcessed + 1
-      if(opt.solver == 'allreduce' or
-         opt.solver == 'syncp2p' or
-         opt.solver ==  'syncp2padv') then
+      if(self.opt.solver == 'allreduce' or
+         self.opt.solver == 'syncp2p' or
+         self.opt.solver ==  'syncp2padv') then
 	 if(_batchesProcessed > (self.opt.sample_num/self.batchSize/self.opt.self.world_size) ) then
 	    break
 	 end
-      elseif(opt.solver == 'asyncp2p') then
+      elseif(self.opt.solver == 'asyncp2p') then
 	 if(dlcomm.asyncp2p_get_epoch() ~= epoch) then
 	   break   
 	end
-     elseif(opt.solver =="asyncp2padv") then
-	if(dlcomm.asyncp2padv_get_epoch() ~= epoch) then
-	   break
-	end
-	    
+      elseif(self.opt.solver =="asyncp2padv") then
+	 if(dlcomm.asyncp2padv_get_epoch() ~= epoch) then
+	    break
+	 end
+      end
       -- end of Wei's addition --
 
       local dataTime = dataTimer:time().real
@@ -176,7 +176,7 @@ function Trainer:train(epoch, dataloader)
       elseif(self.opt.solver == 'asyncp2padv') then
 	 dlcomm.asyncp2padv_pull_weights(self.params)
 	 optim.wei_sgd(self.gradParams, self.params, self.optimState) -- keep it consistent w/ asyncp2p
-      then
+      end
       -- end of Wei's addition --
       
 

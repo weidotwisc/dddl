@@ -125,4 +125,10 @@ function DataLoader:run()
    return loop
 end
 
+-- added by Wei 2017-08-14
+function DataLoader:synchronize()
+   self.threads:synchronize()
+end
+-- end of added by Wei 2017-08-14
+
 return M.DataLoader

@@ -12,7 +12,7 @@
 local optim = require 'optim'
 local M = {}
 local Trainer = torch.class('resnet.Trainer', M)
-
+require 'wei_sgd'
 function Trainer:__init(model, criterion, opt, optimState)
    self.model = model
    self.criterion = criterion
@@ -144,14 +144,17 @@ function Trainer:train(epoch, dataloader)
          self.opt.solver == 'syncp2p' or
          self.opt.solver ==  'syncp2padv') then
 	 if(_batchesProcessed > (self.opt.sample_num/self.opt.batchSize/world_size) ) then
+	    dataloader:synchronize()
 	    break
 	 end
       elseif(self.opt.solver == 'asyncp2p') then
 	 if(dlcomm.asyncp2p_get_epoch() ~= epoch) then
+	    dataloader:synchronize()
 	   break   
 	end
       elseif(self.opt.solver =="asyncp2padv") then
 	 if(dlcomm.asyncp2padv_get_epoch() ~= epoch) then
+	    dataloader:synchronize()
 	    break
 	 end
       end
@@ -248,7 +251,9 @@ function Trainer:train(epoch, dataloader)
       timer:reset()
       dataTimer:reset()
    end
-   print( ('[Wei] train_per_epoch: %.4f s, loss %.4f '):format(trainTimer:time().real, _loss/_lossQuantity))
+   if(rank == 0) then
+      print( ('[Wei] train_per_epoch: %.4f s, loss %.4f '):format(trainTimer:time().real, _loss/_lossQuantity))
+   end
    if(self.opt.test_mysgd) then
       print( ('[Wei] train_per_epoch cp : %.4f s, sgd %.4f '):format(self.cpyTotalTime, self.sgdTotalTime))
    end

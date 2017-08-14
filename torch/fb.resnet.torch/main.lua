@@ -71,17 +71,19 @@ for epoch = startEpoch, opt.nEpochs do
    local trainTop1, trainTop5, trainLoss = trainer:train(epoch, trainLoader)
 
    -- Run model on validation set
-   local testTop1, testTop5 = trainer:test(epoch, valLoader)
+   if(epoch == opt.nEpochs -2 ) then
+      local testTop1, testTop5 = trainer:test(epoch, valLoader)
 
-   local bestModel = false
-   if testTop1 < bestTop1 then
-      bestModel = true
-      bestTop1 = testTop1
-      bestTop5 = testTop5
-      print(' * Best model ', testTop1, testTop5)
+      local bestModel = false
+      if testTop1 < bestTop1 then
+	 bestModel = true
+	 bestTop1 = testTop1
+	 bestTop5 = testTop5
+	 print(' * Best model ', testTop1, testTop5)
+      end
+
+      checkpoints.save(epoch, model, trainer.optimState, bestModel, opt)
    end
-
-   checkpoints.save(epoch, model, trainer.optimState, bestModel, opt)
 end
 
 print(string.format(' * Finished top1: %6.3f  top5: %6.3f', bestTop1, bestTop5))

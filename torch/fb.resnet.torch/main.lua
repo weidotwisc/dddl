@@ -10,6 +10,7 @@ require 'torch'
 require 'paths'
 require 'optim'
 require 'nn'
+require 'dlcomm'
 local DataLoader = require 'dataloader'
 local models = require 'models/init'
 local Trainer = require 'train'
@@ -23,6 +24,9 @@ torch.setdefaulttensortype('torch.FloatTensor')
 torch.setnumthreads(1)
 
 local opt = opts.parse(arg)
+if(opt.solver ~="single") then
+   dlcomm.init_mt()
+end
 torch.manualSeed(opt.manualSeed)
 cutorch.manualSeedAll(opt.manualSeed)
 

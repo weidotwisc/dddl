@@ -8,7 +8,7 @@
 --
 --  The training loop and learning rate schedule
 --
-require 'dlcomm'
+
 local optim = require 'optim'
 local M = {}
 local Trainer = torch.class('resnet.Trainer', M)
@@ -54,7 +54,7 @@ function Trainer:__init(model, criterion, opt, optimState)
    end
 
    if(opt.solver ~= "single") then -- dlcomm is required
-      dlcomm.init_mt()
+      --dlcomm.init_mt()
       self.rank = dlcomm.get_rank()
       self.world_size = dlcomm.get_world_size();
       self.gpuID = self.rank%(opt.gpu_per_node) + 1 

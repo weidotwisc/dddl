@@ -207,7 +207,7 @@ function Trainer:train(epoch, dataloader)
       elseif(self.opt.solver == 'asyncp2padv') then
 	 dlcomm.asyncp2padv_push_gradients(self.gradParams)
       elseif(self.opt.test_mysgd) then
-	 run_test_mysgd()
+	 self:run_test_mysgd()
       end
       -- end of after gradients calculation *pull weights*------------
       

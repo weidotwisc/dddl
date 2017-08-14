@@ -68,9 +68,9 @@ function M.parse(arg)
    opt.optnet = opt.optnet ~= 'false'
    opt.resetClassifier = opt.resetClassifier ~= 'false'
 
-   if not paths.dirp(opt.save) and not paths.mkdir(opt.save) then
-      cmd:error('error: unable to create checkpoint directory: ' .. opt.save .. '\n')
-   end
+   --if not paths.dirp(opt.save) and not paths.mkdir(opt.save) then
+     -- cmd:error('error: unable to create checkpoint directory: ' .. opt.save .. '\n')
+   --end
 
    if opt.dataset == 'imagenet' then
       -- Handle the most common case of missing -data flag

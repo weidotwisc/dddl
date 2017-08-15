@@ -102,7 +102,7 @@ testLogger:setNames{'% mean class accuracy (train set)', '% mean class accuracy 
 testLogger.showPlot = false
 
 parameters,gradParameters = model:getParameters()
-
+gradParameters:zero()
 --- added on 2017-06-16
 if(opt.solver == "syncp2p") then
    dlcomm.syncp2p_init(parameters:size()[1])

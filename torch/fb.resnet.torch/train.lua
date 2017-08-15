@@ -166,9 +166,10 @@ function Trainer:train(epoch, dataloader)
       -- Wei's addition *pull weights* --
       if(self.opt.solver == 'allreduce'or
          self.opt.solver == 'syncp2p' or
-	 self.opt.solver == 'syncp2padv'or
-         self.opt.solver == 'asyncp2p') then
+	 self.opt.solver == 'asyncp2p') then
 	 -- do nothing
+      elseif(self.opt.solver == 'syncp2padv') then
+	 dlcomm.syncp2padv_push_weights(self.params) -- note this is because of the coding structure that here is push_weights, TODO, we can fix it better
       elseif(self.opt.solver == 'asyncp2padv') then
 	 dlcomm.asyncp2padv_pull_weights(self.params)
 	 --if(_batchesProcssed > 1) then
@@ -228,7 +229,8 @@ function Trainer:train(epoch, dataloader)
 	    self.params:div(3)
 	 end
       elseif(self.opt.solver == 'syncp2padv') then
-	 dlcomm.syncp2padv_push_weights(self.params)
+	 -- do nothing
+	 
       elseif(self.opt.solver == 'asyncp2p') then
 	 dlcomm.asyncp2p_push_weights(self.params)
       elseif(self.opt.solver == 'asyncp2padv') then

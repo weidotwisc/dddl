@@ -31,6 +31,7 @@ function Trainer:__init(model, criterion, opt, optimState)
    self.params, self.gradParams = model:getParameters()
    parameters = self.params
    gradParameters = self.gradParams
+   gradParameters:zero()
    print(opt.dataset,'res-',opt.depth, ' params size: ', parameters:size()[1])
    --- added by Wei 2017-08-12
 
@@ -170,7 +171,9 @@ function Trainer:train(epoch, dataloader)
 	 -- do nothing
       elseif(self.opt.solver == 'asyncp2padv') then
 	 dlcomm.asyncp2padv_pull_weights(self.params)
-	 optim.wei_sgd(self.gradParams, self.params, self.optimState) -- keep it consistent w/ asyncp2p
+	 --if(_batchesProcssed > 1) then
+	    optim.wei_sgd(self.gradParams, self.params, self.optimState) -- keep it consistent w/ asyncp2p
+	 --end
       end
       -- end of Wei's addition --
       
@@ -200,7 +203,7 @@ function Trainer:train(epoch, dataloader)
       elseif(self.opt.solver == 'asyncp2p') then 
 	 dlcomm.asyncp2p_pull_weights(self.params)
       elseif(self.opt.solver == 'asyncp2padv') then
-	 dlcomm.asyncp2padv_push_gradients(self.gradParams)
+	 --dlcomm.asyncp2padv_push_gradients(self.gradParams)
       elseif(self.opt.test_mysgd) then
 	 self:run_test_mysgd()
       end
@@ -221,7 +224,7 @@ function Trainer:train(epoch, dataloader)
 	 -- do nothing
       elseif(self.opt.solver == 'syncp2p') then
 	 for _i=1, self.opt.synccnt do
-	    dlcomm.syncp2p_push_and_pull_weights(self.params)
+	    dlcomm.syncp2p_push_pull_weights(self.params)
 	    self.params:div(3)
 	 end
       elseif(self.opt.solver == 'syncp2padv') then

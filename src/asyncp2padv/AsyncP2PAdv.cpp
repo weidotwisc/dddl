@@ -219,7 +219,7 @@ void AsyncP2PAdv::senderThdBody() {
 	}
 
 	if(gossipy || updated){ // send weights
-	    std::cout<<"updated"<<updated<<std::endl;
+	  //std::cout<<"updated"<<updated<<std::endl;
 		float *buf = (targetIdx == 0) ? sendBuf1 : sendBuf2;
 		if(updated){ // use updated weights
 			memcpy(buf, wPrime, elemSz);

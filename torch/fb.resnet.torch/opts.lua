@@ -52,6 +52,7 @@ function M.parse(arg)
    cmd:option('-nClasses',         0,      'Number of classes in the dataset')
 
    ----------- dlcomm options -------------------------------
+   cmd:option('-chktFlag', false, 'checkpoint or not to checkpoint added by Wei')
    cmd:option('-solver', 'single', 'single|allreduce|syncp2p|syncp2padv|asyncp2p|asyncp2padv')
    cmd:option('-sample_num', 50000, 'how many training samples')
    cmd:option('-test_step', 1, 'how often to test')

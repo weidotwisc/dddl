@@ -81,8 +81,10 @@ for epoch = startEpoch, opt.nEpochs do
 	 bestTop5 = testTop5
 	 print(' * Best model ', testTop1, testTop5)
       end
-
-      checkpoints.save(epoch, model, trainer.optimState, bestModel, opt)
+      
+      if(opt.chktFlag) then
+	 checkpoints.save(epoch, model, trainer.optimState, bestModel, opt)
+      end
    end
 end
 

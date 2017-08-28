@@ -13,6 +13,7 @@ local optim = require 'optim'
 local M = {}
 local Trainer = torch.class('resnet.Trainer', M)
 require 'wei_sgd'
+require 'sys'
 function Trainer:__init(model, criterion, opt, optimState)
    self.model = model
    self.criterion = criterion
@@ -138,7 +139,11 @@ function Trainer:train(epoch, dataloader)
    -- set the batch norm to training mode
    self.model:training()
    for n, sample in dataloader:run() do
-
+      if(self.opt.sleep ~= 0 ) then
+	 if(rank == 1) then
+	    sys.sleep(self.opt.sleep)
+	 end
+      end
       -- Wei's addition, *loop termination* --
       _batchesProcessed = _batchesProcessed + 1
       if(self.opt.solver == 'allreduce' or

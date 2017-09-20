@@ -118,6 +118,10 @@ end
 function dlcomm.asyncp2padv_set_minibatch_per_epoch(mbpe)
    _ldlcomm.asyncp2padv_set_minibatch_per_epoch(mbpe)
 end
+
+function dlcomm.asyncp2padv_set_total_epochs(e)
+   return _ldlcomm.asyncp2padv_set_total_epochs(e)
+end
 ---- end of asyncp2padv ---
 
 --- beginning of optim_sgd

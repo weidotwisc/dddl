@@ -68,6 +68,7 @@ function Trainer:__init(model, criterion, opt, optimState)
       elseif(opt.solver == "asyncp2padv") then
 	 dlcomm.asyncp2padv_init(parameters:size()[1])
 	 dlcomm.asyncp2padv_set_minibatch_per_epoch(opt.sample_num/opt.batchSize)
+	 dlcomm.asyncp2padv_set_total_epochs(opt.nEpochs) -- added on 2017-09-20
       end
       dlcomm.bcast(parameters, parameters:size()[1])
       if(opt.solver == "asyncp2p" ) then

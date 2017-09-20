@@ -16,7 +16,8 @@
 namespace dlcomm {
 
 AsyncP2PAdv::AsyncP2PAdv(int _rank, int _worldSize, int _elemNum)
-    : rank(_rank), worldSize(_worldSize), elemNum(_elemNum) , epoch(1), miniBatch(0){
+    : rank(_rank), worldSize(_worldSize), elemNum(_elemNum) , epoch(1), miniBatch(0),
+	  senderExitFlag(false), recieverExitFlag(false){
   leftRank = (_rank + _worldSize - 1) % _worldSize;
   rightRank = (_rank + 1) % _worldSize;
   sender = ((rank % 2 == 1) ? true : false); // odd
@@ -78,6 +79,11 @@ void AsyncP2PAdv::initPthreadRelated() {
 	pthread_mutex_init(&pullWeightsMtx, NULL);
 	pthread_mutex_init(&pushGradientsMtx, NULL);
 	pthread_cond_init(&pushGradientsEmptyCV, NULL);
+	if(sender){
+		pthread_mutex_init(&senderExitFlagMtx, NULL);
+	}else{
+		pthread_mutex_init(&recieverExitFlagMtx, NULL);
+	}
 	pushGradientsCnt = 0;
 
 }
@@ -155,9 +161,14 @@ void AsyncP2PAdv::recieverThdBody() {
     		pthread_mutex_unlock(&pullWeightsMtx);
     	}
     	//usleep(1); // sleep 1 microsecond
+    	pthread_mutex_lock(&recieverExitFlagMtx);
+    	if(recieverExitFlag){
+    		pthread_exit(NULL);
+    		pthread_mutex_unlock(&recieverExitFlagMtx);
+    	}
+    	pthread_mutex_unlock(&recieverExitFlagMtx);
 
-
-  }
+  }// while(true)
 }
 
 void AsyncP2PAdv::_senderSend(int idx) {
@@ -230,6 +241,12 @@ void AsyncP2PAdv::senderThdBody() {
 		targetIdx = (targetIdx + 1) % 2;
 	}
 	//usleep(1); // sleep for 1 microsecond
+	pthread_mutex_lock(&senderExitFlagMtx);
+	if(senderExitFlag){
+		pthread_mutex_unlock(&senderExitFlagMtx);
+		pthread_exit(NULL);
+	}
+	pthread_mutex_unlock(&senderExitFlagMtx);
 
   }
 }
@@ -285,6 +302,14 @@ void AsyncP2PAdv::logisticsThdBody(){
 	    int _epoch = totalMinibatch / minibatchPerEpoch + 1; // epoch starts from 1
 	    MPI_Send(&_epoch, 1, MPI_INT, srcRank, epochTag, logisticsComm);
 	    MPI_Irecv(&miniBatchBuf, 1, MPI_INT, MPI_ANY_SOURCE, minibatchTag, logisticsComm, &minibatchRequest);
+	    if(_epoch > totalEpochs){
+	    		pthread_mutex_lock(&recieverExitFlagMtx);
+	    		if(recieverExitFlag){
+	    			pthread_mutex_unlock(&recieverExitFlagMtx);
+	    			pthread_exit(NULL);
+	    		}
+	    		pthread_mutex_unlock(&recieverExitFlagMtx);
+	    }
 	  }
 
 }
@@ -299,7 +324,7 @@ void *AsyncP2PAdv::staticLogisticsThdHelper(void *voidArgs){
 
 void AsyncP2PAdv::startLogisticsThd(){
 	logistics_thd_args *lta = new logistics_thd_args(this);
-	  int pcerr = pthread_create(&commTid, NULL, &(AsyncP2PAdv::staticLogisticsThdHelper),
+	  int pcerr = pthread_create(&logisticsTid, NULL, &(AsyncP2PAdv::staticLogisticsThdHelper),
 	                             (void *)lta);
 	  if (!pcerr) {
 	    // successfully create the thread
@@ -373,6 +398,52 @@ void AsyncP2PAdv::pushGradients(float *gradients) {
 	logMiniBatch(); // added on 2017-07-18
 }
 
+
+void AsyncP2PAdv::senderExit(){
+	// step 1: set senderExitFlag to be true
+	pthread_mutex_lock(&senderExitFlagMtx);
+	senderExitFlag = true;
+	pthread_mutex_unlock(&senderExitFlagMtx);
+	pthread_join(commTid, NULL);
+	// step 2: barrier on the world, so that recievers will know senders won't trigger communication anymore
+	MPI_Barrier(MPI_COMM_WORLD);
+
+	// step3: barrier on the world, so that senders and recievers both agree that they are going to exit
+	MPI_Barrier(MPI_COMM_WORLD);
+
+}
+
+void AsyncP2PAdv::recieverExit(){
+	// step1 barrier on the world, so recievers know that senders won't trigger communication anymore
+	MPI_Barrier(MPI_COMM_WORLD);
+	// step 2 set recieverExitFlag to be true and join the communication thread
+	pthread_mutex_lock(&recieverExitFlagMtx);
+	recieverExitFlag = true;
+	pthread_mutex_unlock(&recieverExitFlagMtx);
+	pthread_join(commTid, NULL);
+	if(rank == logisticsMasterRank){
+		pthread_join(logisticsTid, NULL);
+	}
+	// step 3 whole world does a barrier
+	MPI_Barrier(MPI_COMM_WORLD);
+
+}
+
+/**
+ * added on 2017-09-18
+ * (1) senders:
+ */
+void AsyncP2PAdv::gracefullyExit(){
+	if(sender){
+		senderExit();
+	}else{
+		recieverExit();
+	}
+}
+
+/*end of main thread */
+
+
 /* logistics logic*/
 void AsyncP2PAdv::logMiniBatch(){
 	miniBatch++;
@@ -383,6 +454,9 @@ void AsyncP2PAdv::logMiniBatch(){
 		MPI_Status epochStatus;
 		MPI_Recv(&_epoch, 1, MPI_INT, logisticsMasterRank, epochTag ,logisticsComm,  &epochStatus);
 		epoch = _epoch;
+		if(epoch> totalEpochs){
+			this->gracefullyExit();
+		}
 	}
 }
 

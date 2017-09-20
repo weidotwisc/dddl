@@ -129,6 +129,7 @@ void asyncp2padv_push_gradients(float *gradients) { asyncP2PAdv->pushGradients(g
 void asyncp2padv_pull_weights(float *weights) { asyncP2PAdv->pullWeights(weights); }
 int asyncp2padv_get_epoch(){return asyncP2PAdv->getEpoch();}
 void asyncp2padv_set_minibatch_per_epoch(int mbpe){asyncP2PAdv->setMinibatchPerEpoch(mbpe);}
+ void  asyncp2padv_set_total_epochs(int _t){asyncP2PAdv->set_total_epochs(_t);}
 
 /////////////////
 // COMPRESSION //

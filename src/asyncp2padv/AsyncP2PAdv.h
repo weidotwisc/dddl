@@ -25,6 +25,9 @@ public:
   /* get epoch */
   int getEpoch();
   void setMinibatchPerEpoch(int mbpe);
+  void set_total_epochs(int _t){totalEpochs = _t;}
+  /*gracefully exit*/
+  void gracefullyExit();
   virtual ~AsyncP2PAdv();
 
 private:
@@ -73,7 +76,7 @@ private:
   int epochTag; //  recv epoch
   int logisticsMasterRank; // rank of the logistics server
   int minibatchPerEpoch;
-
+  int totalEpochs;  // how many epochs to run
   void logisticsThdBody();
   static void *staticLogisticsThdHelper(void *voidArgs);
   void startLogisticsThd();
@@ -107,7 +110,13 @@ private:
   void senderMainThdPushGradients(float *gradients);
   void recieverMainThdPullWeights(float *weights);
   void recieverMainThdPushGradients(float *gradients);
-  /*main thread*/
+  pthread_mutex_t senderExitFlagMtx;
+  bool senderExitFlag;
+  void senderExit();
+  pthread_mutex_t recieverExitFlagMtx;
+  bool recieverExitFlag;
+  void recieverExit();
+  /*end of main thread*/
 
   bool gossipy;
   int logFreq;

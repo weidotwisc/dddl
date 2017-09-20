@@ -284,6 +284,12 @@ static int ldlcomm_asyncp2padv_get_epoch(lua_State *L){
 	return 1; // 1 means the number of returns is 1
 }
 
+
+static float luaL_checkfloat(lua_State *L, int args){
+	float res = lua_tonumber(L, -1);
+	return res;
+}
+
 static int ldlcomm_asyncp2padv_set_minibatch_per_epoch(lua_State *L)
 {
 
@@ -299,10 +305,24 @@ static int ldlcomm_asyncp2padv_set_minibatch_per_epoch(lua_State *L)
 	return 0;
 }
 
-static float luaL_checkfloat(lua_State *L, int args){
-	float res = lua_tonumber(L, -1);
-	return res;
+static int ldlcomm_asyncp2padv_set_total_epochs(lua_State *L)
+{
+
+	int         e;
+
+	/* Check the arguments are valid. */
+
+	e =  luaL_checkint(L, 1);
+
+	asyncp2padv_set_total_epochs(e);
+
+
+	return 0;
 }
+
+
+
+
 
 static int ldlcomm_optim_sgd_set_lr(lua_State *L)
 {
@@ -457,6 +477,7 @@ static const struct luaL_Reg ldlcomm_functions[] = {
 	{"asyncp2padv_pull_weights", ldlcomm_asyncp2padv_pull_weights},
 	{"asyncp2padv_get_epoch", ldlcomm_asyncp2padv_get_epoch},
 	{"asyncp2padv_set_minibatch_per_epoch", ldlcomm_asyncp2padv_set_minibatch_per_epoch},
+	{"asyncp2padv_set_total_epochs",  ldlcomm_asyncp2padv_set_total_epochs},
 	{"optim_sgd_set_lr", ldlcomm_optim_sgd_set_lr},
 	{"optim_sgd_set_lrd", ldlcomm_optim_sgd_set_lrd},
 	{"optim_sgd_set_wd", ldlcomm_optim_sgd_set_wd},

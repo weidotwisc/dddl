@@ -163,8 +163,8 @@ void AsyncP2PAdv::recieverThdBody() {
     	//usleep(1); // sleep 1 microsecond
     	pthread_mutex_lock(&recieverExitFlagMtx);
     	if(recieverExitFlag){
-    		pthread_exit(NULL);
     		pthread_mutex_unlock(&recieverExitFlagMtx);
+		return;
     	}
     	pthread_mutex_unlock(&recieverExitFlagMtx);
 
@@ -244,7 +244,8 @@ void AsyncP2PAdv::senderThdBody() {
 	pthread_mutex_lock(&senderExitFlagMtx);
 	if(senderExitFlag){
 		pthread_mutex_unlock(&senderExitFlagMtx);
-		pthread_exit(NULL);
+		//pthread_exit(NULL);
+		return;
 	}
 	pthread_mutex_unlock(&senderExitFlagMtx);
 
@@ -294,22 +295,21 @@ void AsyncP2PAdv::logisticsThdBody(){
 	  MPI_Request minibatchRequest;
 	  MPI_Irecv(&miniBatchBuf, 1, MPI_INT, MPI_ANY_SOURCE, minibatchTag, logisticsComm, &minibatchRequest);
 	  MPI_Status minibatchStatus;
-
+	  int notifyJobsDoneNum = 0;
 	  while (true) {
 		int err=  MPI_Wait(&minibatchRequest, &minibatchStatus);
 		int srcRank = minibatchStatus.MPI_SOURCE;
 	    totalMinibatch += miniBatchBuf;
 	    int _epoch = totalMinibatch / minibatchPerEpoch + 1; // epoch starts from 1
 	    MPI_Send(&_epoch, 1, MPI_INT, srcRank, epochTag, logisticsComm);
-	    MPI_Irecv(&miniBatchBuf, 1, MPI_INT, MPI_ANY_SOURCE, minibatchTag, logisticsComm, &minibatchRequest);
 	    if(_epoch > totalEpochs){
-	    		pthread_mutex_lock(&recieverExitFlagMtx);
-	    		if(recieverExitFlag){
-	    			pthread_mutex_unlock(&recieverExitFlagMtx);
-	    			pthread_exit(NULL);
-	    		}
-	    		pthread_mutex_unlock(&recieverExitFlagMtx);
+	      notifyJobsDoneNum++;
+	      if(notifyJobsDoneNum == worldSize){
+		return;
+	      }	
 	    }
+	    MPI_Irecv(&miniBatchBuf, 1, MPI_INT, MPI_ANY_SOURCE, minibatchTag, logisticsComm, &minibatchRequest);
+	    
 	  }
 
 }
@@ -401,22 +401,27 @@ void AsyncP2PAdv::pushGradients(float *gradients) {
 
 void AsyncP2PAdv::senderExit(){
 	// step 1: set senderExitFlag to be true
+  //std::cout<<"rank "<<rank<<" sender exiting step 1"<<std::endl;
 	pthread_mutex_lock(&senderExitFlagMtx);
 	senderExitFlag = true;
 	pthread_mutex_unlock(&senderExitFlagMtx);
 	pthread_join(commTid, NULL);
 	// step 2: barrier on the world, so that recievers will know senders won't trigger communication anymore
+	//std::cout<<"rank "<<rank<<" sender exiting step 2"<<std::endl;
 	MPI_Barrier(MPI_COMM_WORLD);
-
+	//std::cout<<"rank "<<rank<<" sender exiting step 3"<<std::endl;
 	// step3: barrier on the world, so that senders and recievers both agree that they are going to exit
 	MPI_Barrier(MPI_COMM_WORLD);
+	//std::cout<<"rank "<<rank<<" sender exiting finished"<<std::endl;
 
 }
 
 void AsyncP2PAdv::recieverExit(){
 	// step1 barrier on the world, so recievers know that senders won't trigger communication anymore
+  //std::cout<<"rank "<<rank<<" reciever exiting step 1"<<std::endl;
 	MPI_Barrier(MPI_COMM_WORLD);
 	// step 2 set recieverExitFlag to be true and join the communication thread
+	//std::cout<<"rank "<<rank<<" reciever exiting step 2"<<std::endl;
 	pthread_mutex_lock(&recieverExitFlagMtx);
 	recieverExitFlag = true;
 	pthread_mutex_unlock(&recieverExitFlagMtx);
@@ -424,8 +429,10 @@ void AsyncP2PAdv::recieverExit(){
 	if(rank == logisticsMasterRank){
 		pthread_join(logisticsTid, NULL);
 	}
+	//std::cout<<"rank "<<rank<<" reciever exiting step 3"<<std::endl;
 	// step 3 whole world does a barrier
 	MPI_Barrier(MPI_COMM_WORLD);
+	//std::cout<<"rank "<<rank<<" reciever exiting finished"<<std::endl;
 
 }
 

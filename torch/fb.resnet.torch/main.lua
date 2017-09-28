@@ -71,7 +71,7 @@ for epoch = startEpoch, opt.nEpochs do
    local trainTop1, trainTop5, trainLoss = trainer:train(epoch, trainLoader)
 
    -- Run model on validation set
-   if(true or epoch == opt.nEpochs ) then
+   if((epoch%opt.test_step)==0) then
       local testTop1, testTop5 = trainer:test(epoch, valLoader)
 
       local bestModel = false

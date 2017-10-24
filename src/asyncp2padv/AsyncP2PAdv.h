@@ -13,7 +13,7 @@ namespace dlcomm {
 
 class AsyncP2PAdv {
 public:
-  AsyncP2PAdv(int rank, int worldSize, int elemNum);
+  AsyncP2PAdv(int rank, int worldSize, int elemNum, int extraLines);
   // at the very beginning, copy the weights from device to wBuf on host
   void initWBuf(float *weightsOnDevice);
 
@@ -34,6 +34,7 @@ private:
   int rank;
   int leftRank;
   int rightRank;
+  int *extraRanks; // extraRanks contain everything that are not neighbors
   bool sender;
 
   int worldSize;
@@ -42,8 +43,10 @@ private:
   void initMPIRelated();
   float *sendBuf1; // on CPU
   float *sendBuf2; // on CPU
+  float *sendBuf3;// on CPU, added on 2017-10-23
   float *recvBuf1; // on CPU
   float *recvBuf2; // on CPU
+  float *recvBuf3; // on CPU added on 2017-10-23
   float *w;     // on CPU hold my current weights
   float *gBuf; // on CPU hold the copy from calcGrad results
   float *g; // on CPU hold accumulated gradients, which would be applied later
@@ -52,20 +55,28 @@ private:
   float *wPrime; // on CPU, the
 
   // mpi related
-  MPI_Request array_of_requests[2]; // only useful for the two IRecvs
+  MPI_Request array_of_requests[3]; // only useful for the 3 IRecvs, left neighbour, right neighbour, and from extra line
+  // added on 2017-10-23 to support the extra line
+  void fillExtraLines(int _extraLineNumber);
   MPI_Datatype dType;
   MPI_Comm s1Comm;
   int s1Tag;
-  // MPI_Request *s1Request; // in asyncp2p we dont do isend
   MPI_Comm s2Comm;
   int s2Tag;
-  // MPI_Request *s2Request; // in asyncp2p we dont do Isend
+  MPI_Comm s3Comm; // added on 2017-10-23 for the extra lines
+  int s3Tag;
+
   MPI_Comm r1Comm;
   MPI_Request *r1Request;
   int r1Tag;
   MPI_Comm r2Comm;
   MPI_Request *r2Request;
   int r2Tag;
+  MPI_Comm r3Comm; // added on 2017-10-23 for the extra lines
+  MPI_Request *r3Request;
+  int r3Tag;
+
+    int extraLineTag;// added on 2017-10-23, extra line tag
 
   /* logistics */
   int epoch;
@@ -89,6 +100,9 @@ private:
 
   void avgWeights(float *senfBuf, float *recvBuf);
   /// reciever learner
+  void recieverThdPrepRespMeta(int idx, float *recvBuf, float *sendBuf,
+		    int & rTag, MPI_Comm & rComm,
+			int & sTag, MPI_Comm & sComm);
   void recieverThdBody();
   // sender learner
   void _senderSend(int idx);
@@ -120,6 +134,9 @@ private:
 
   bool gossipy;
   int logFreq;
+  int extraLines; // added on 2017-10-23
+  int getFurtherestRecieverRank();
+
 };
 
 } /* namespace dlcomm */

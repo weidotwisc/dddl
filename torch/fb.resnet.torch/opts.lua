@@ -61,6 +61,7 @@ function M.parse(arg)
    cmd:option('-perf', 'false', 'turned on when removing unneccessary logging.')
    cmd:option('-synccnt', 1, 'syncp2p number of average weights')
    cmd:option('-sleep', 0, 'the sec to sleep when simulating a slow learner')
+   cmd:option('-extraLines', 0, 'the extra number of lines used in AsyncP2PAdv')
    --cmd:option('')
    cmd:text()
 

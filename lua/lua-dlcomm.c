@@ -236,7 +236,9 @@ static int ldlcomm_asyncp2padv_init(lua_State *L)
 
 
 	int cnt =  luaL_checkint(L, 1);
-	asyncp2padv_init(cnt);
+	int extraLines =  luaL_checkint(L, 2); // added on 2017-10-24
+
+	asyncp2padv_init(cnt, extraLines);
 
 	return 0;
 }

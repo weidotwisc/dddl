@@ -116,10 +116,10 @@ void asyncp2p_set_minibatch_per_epoch(int mbpe){asyncP2P->setMinibatchPerEpoch(m
 // ASYNC D-PSGD decentralized  adv//
 //////////////////
 dlcomm::AsyncP2PAdv *asyncP2PAdv;
-void asyncp2padv_init(int elemenNum) {
+void asyncp2padv_init(int elemenNum, int extraLines) {
   int rank = getRank();
   int worldSize = getWorldSize();
-  asyncP2PAdv = new dlcomm::AsyncP2PAdv(rank, worldSize, elemenNum);
+  asyncP2PAdv = new dlcomm::AsyncP2PAdv(rank, worldSize, elemenNum, extraLines);
 }
 
 void asyncp2padv_init_wbuf(float *wBufOnDevice) {

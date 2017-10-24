@@ -95,8 +95,8 @@ function dlcomm.asyncp2p_set_minibatch_per_epoch(mbpe)
 end
 
 ---- asyncp2padv ---
-function dlcomm.asyncp2padv_init(cnt)
-   _ldlcomm.asyncp2padv_init(cnt)
+function dlcomm.asyncp2padv_init(cnt, extraLines)
+   _ldlcomm.asyncp2padv_init(cnt, extraLines)
 end
 
 function dlcomm.asyncp2padv_init_wbuf(t)

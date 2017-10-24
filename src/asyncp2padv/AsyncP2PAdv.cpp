@@ -15,12 +15,12 @@
 #include "../cuda/CudaUtils.h"
 namespace dlcomm {
 
-AsyncP2PAdv::AsyncP2PAdv(int _rank, int _worldSize, int _elemNum)
-    : rank(_rank), worldSize(_worldSize), elemNum(_elemNum) , epoch(1), miniBatch(0),
+AsyncP2PAdv::AsyncP2PAdv(int _rank, int _worldSize, int _elemNum, int _extraLines)
+    : rank(_rank), worldSize(_worldSize), elemNum(_elemNum) , extraLines(_extraLines),epoch(1), miniBatch(0),
 	  senderExitFlag(false), recieverExitFlag(false){
   leftRank = (_rank + _worldSize - 1) % _worldSize;
   rightRank = (_rank + 1) % _worldSize;
-  sender = ((rank % 2 == 1) ? true : false); // odd
+  sender = ((rank % 2 == 1) ? true : false); // odd-ranks are senders
   //rank is sender, even rank is reciever
   // nice property single learner also works! because it is a reciever and dont
   // have to send any weights out
@@ -29,14 +29,16 @@ AsyncP2PAdv::AsyncP2PAdv(int _rank, int _worldSize, int _elemNum)
   elemSz = _elemNum * sizeof(float);
   this->sendBuf1 = new float[_elemNum];
   this->sendBuf2 = new float[_elemNum];
+  this->sendBuf3 = new float[_elemNum];
   this->recvBuf1 = new float[_elemNum];
   this->recvBuf2 = new float[_elemNum];
+  this->recvBuf3 = new float[_elemNum];
   this->w = new float[_elemNum]; // the weights copy main thd
   this->g = new float[_elemNum]; // the accumulated gradients, need be reset as 0
   this->gBuf = new float[_elemNum]; // host buffer to copy g from gpu
   this->gPrime = new float[_elemNum]; // a copy of gradients to call optim.sgd
   this->wPrime = new float[_elemNum]; // a copy of weights to call optim.sgd
-
+  fillExtraLines(_extraLines);
   initMPIRelated();
   initPthreadRelated();
   startCommThd();
@@ -48,25 +50,49 @@ AsyncP2PAdv::AsyncP2PAdv(int _rank, int _worldSize, int _elemNum)
   gossipy = true;
 }
 
+void AsyncP2PAdv::fillExtraLines(int _extraLineNumber){
+	extraRanks = new int[_extraLineNumber];
+	// step 1 find the furtherest *reciever* rank
+	int _furtherestRank = ((rank +worldSize/2) % worldSize);
+	if(_furtherestRank % 2 ==1){  // we want a reciever, i.e. must be even-id
+		_furtherestRank++;
+		if(_furtherestRank == worldSize){
+			_furtherestRank = (worldSize%2==1)?worldSize-1:worldSize-2;
+		}
+		extraRanks[0] = _furtherestRank;
+	}
+	// step 2
+	// TODO: fill other extraRanks
+}
+
 void AsyncP2PAdv::initWBuf(float *weightsOnDevice) {
   CudaUtils::memcpyDevice2Host(w, weightsOnDevice, elemSz);
   CudaUtils::memcpyDevice2Host(wPrime, weightsOnDevice, elemSz); // at beginning, w'=w
 }
 
+
+
 void AsyncP2PAdv::initMPIRelated() {
+	// step 0 initialize extraLineTag
+	extraLineTag = worldSize; // 2017-10-23
 	// step1 msgs between neighbors
   r1Request = &array_of_requests[0];
   r2Request = &array_of_requests[1];
+  r3Request = &array_of_requests[2];
   dType = MPI_FLOAT;
   s1Comm = MPI_COMM_WORLD;
   s1Tag = rank;
   s2Comm = MPI_COMM_WORLD;
   s2Tag = rank;
+  s3Comm = MPI_COMM_WORLD;
+  s3Tag = extraLineTag;
   r1Comm = MPI_COMM_WORLD;
   r1Tag = leftRank;
   r2Comm = MPI_COMM_WORLD;
   r2Tag = rightRank;
-
+  r3Comm = MPI_COMM_WORLD;
+  r3Tag = extraLineTag;
+  extraLines = 1; // 2017-10-24, number of extraLines (1) set to be 1 atm
   // step 2 logistics
   MPI_Comm_dup(MPI_COMM_WORLD, &logisticsComm);
   minibatchTag = 1;
@@ -98,7 +124,7 @@ struct comm_thd_args {
 };
 
 /**
- * w = (sendBuf+recvBuf)/2
+ * w = (sendBuf+recvBuf)/2, used by both sender and reciever
  */
 void AsyncP2PAdv::avgWeights(float *sendBuf, float *recvBuf) {
 
@@ -111,33 +137,79 @@ void AsyncP2PAdv::avgWeights(float *sendBuf, float *recvBuf) {
 
 }
 
+/**
+ * given index from the Irecv array, prepare the responding mpi calls metadata
+ */
+void AsyncP2PAdv::recieverThdPrepRespMeta(int idx, float *recvBuf, float *sendBuf,
+		int & rTag, MPI_Comm & rComm,
+		int & sTag, MPI_Comm & sComm){
+	switch(idx){
+	case 0: // recieve from left neighbor
+		recvBuf = recvBuf1;
+		sendBuf = sendBuf1;
+		rTag = r1Tag;
+		rComm = r1Comm;
+		sTag = s1Tag;
+		sComm = s1Comm;
+		break;
+	case 1:
+		recvBuf = recvBuf2;
+		sendBuf = sendBuf2;
+		rTag = r2Tag;
+		rComm = r2Comm;
+		sTag = s2Tag;
+		sComm = s2Comm;
+		break;
+	case 2:
+		recvBuf = recvBuf3;
+		sendBuf = sendBuf3;
+		rTag = r3Tag;
+		rComm = r3Comm;
+		sTag = s3Tag;
+		sComm = s3Comm;
+		break;
+	default:
+		break;
+	}
+}
+
 void AsyncP2PAdv::recieverThdBody() {
   // register two Irecvs first
   MPI_Irecv(recvBuf1, elemNum, dType, leftRank, r1Tag, r1Comm, r1Request);
   MPI_Irecv(recvBuf2, elemNum, dType, rightRank, r2Tag, r2Comm, r2Request);
+  if(extraLines > 0){
+	  MPI_Irecv(recvBuf3, elemNum, dType,  MPI_ANY_SOURCE, r3Tag, r3Comm, r3Request);
+  }
   int idx;
   MPI_Status status;
-  int toAckNum = 2;
+  int toAckNum = 2 + extraLines;
   int flag=0;
+
+  /* reciever thread response meta data*/
+  float *recvBuf = NULL;
+  float *sendBuf = NULL;
+  int rTag = -1;
+  int sTag = -1;
+  MPI_Comm rComm = MPI_COMM_WORLD;
+  MPI_Comm sComm = MPI_COMM_WORLD;
+  /* end of reciever thread response meta data*/
+
   while (true) {
 	int err=  MPI_Testany(toAckNum, array_of_requests, &idx, &flag, &status);
     if(flag){ // recieved something, avg weights
     	    // prepare mpi metadata
     		int srcRank = status.MPI_SOURCE;
-    		int recvTag = status.MPI_TAG;
-    		MPI_Comm recvComm = (idx == 0) ? r1Comm : r2Comm;
-    		float *recvBuf = (idx == 0) ? recvBuf1 : recvBuf2;
-    		float *sendBuf = (idx == 0) ? sendBuf1 : sendBuf2;
-    		int sTag = (idx == 0) ? s1Tag : s2Tag;
-    		MPI_Comm sComm = (idx == 0) ? s1Comm : s2Comm;
+    		// prepare all the response meta data
+    		recieverThdPrepRespMeta(idx, recvBuf, sendBuf, rTag, rComm, sTag, sComm);
 
     		pthread_mutex_lock(&pullWeightsMtx);
     		memcpy(sendBuf, w, elemSz);
     		MPI_Send(sendBuf, elemNum, dType, srcRank, sTag, sComm);
     		avgWeights(sendBuf, recvBuf);
     		pthread_mutex_unlock(&pullWeightsMtx);
-    		MPI_Irecv(recvBuf, elemNum, dType, srcRank, recvTag, recvComm,
-    				&array_of_requests[idx]);
+
+    		MPI_Irecv(recvBuf, elemNum, dType, MPI_ANY_SOURCE, rTag, rComm,
+    				&array_of_requests[idx]); // 2017-10-24, note the MPI_ANY_source used to be srcRank
 		flag = 0; // i dont think we really need this, but lets try
     }
      // check if there is any update
@@ -181,11 +253,16 @@ void AsyncP2PAdv::_senderSend(int idx) {
     dest = leftRank;
     tag = s1Tag;
     comm = s1Comm;
-  } else {
+  } else if(idx == 1) {
     sBuf = sendBuf2;
     dest = rightRank;
     tag = s2Tag;
     comm = s2Comm;
+  }else{ // added on 2017-10-24
+	  sBuf = sendBuf3;
+	  dest = extraRanks[idx-2];
+	  tag = s3Tag;
+	  comm = s3Comm;
   }
 
   MPI_Send(sBuf, elemNum, dType, dest, tag, comm);
@@ -199,11 +276,16 @@ void AsyncP2PAdv::_senderSend(int idx) {
     source = leftRank;
     tag = r1Tag;
     comm = r1Comm;
-  } else {
+  } else if(idx == 1){
     rBuf = recvBuf2;
     source = rightRank;
     tag = r2Tag;
     comm = r2Comm;
+  }else{
+	  rBuf = recvBuf3;
+	  source = extraRanks[idx-2];
+	  tag = r3Tag;
+	  comm = r3Comm;
   }
   MPI_Recv(rBuf, elemNum, dType, source, tag, comm, &status);
 
@@ -231,14 +313,23 @@ void AsyncP2PAdv::senderThdBody() {
 
 	if(gossipy || updated){ // send weights
 	  //std::cout<<"updated"<<updated<<std::endl;
-		float *buf = (targetIdx == 0) ? sendBuf1 : sendBuf2;
+
+		float *buf = NULL;
+		if(targetIdx == 0){ // TODO we should use an array to index here
+			buf = sendBuf1;
+		}else if(targetIdx == 1){
+			buf = sendBuf2;
+		}else{
+			buf = sendBuf3;
+		}
+
 		if(updated){ // use updated weights
 			memcpy(buf, wPrime, elemSz);
 		}else{
 			memcpy(buf, w, elemSz); // use averaged weights
 		}
 		_senderSend(targetIdx);
-		targetIdx = (targetIdx + 1) % 2;
+		targetIdx = (targetIdx + 1) % (2+extraLines); // 2017-10-24
 	}
 	//usleep(1); // sleep for 1 microsecond
 	pthread_mutex_lock(&senderExitFlagMtx);
@@ -490,8 +581,10 @@ AsyncP2PAdv::~AsyncP2PAdv() {
   delete[] gPrime;
   delete[] sendBuf1;
   delete[] sendBuf2;
+  delete[] sendBuf3;
   delete[] recvBuf1;
   delete[] recvBuf2;
+  delete[] recvBuf3;
 
 }
 

@@ -61,6 +61,7 @@ void AsyncP2PAdv::fillExtraLines(int _extraLineNumber){
 		}
 		extraRanks[0] = _furtherestRank;
 	}
+	std::cout<<"[S/R] rank "<<rank<<" furtherestRank"<<_furtherestRank<<std::endl;
 	// step 2
 	// TODO: fill other extraRanks
 }
@@ -140,7 +141,7 @@ void AsyncP2PAdv::avgWeights(float *sendBuf, float *recvBuf) {
 /**
  * given index from the Irecv array, prepare the responding mpi calls metadata
  */
-void AsyncP2PAdv::recieverThdPrepRespMeta(int idx, float *recvBuf, float *sendBuf,
+void AsyncP2PAdv::recieverThdPrepRespMeta(int idx, float* & recvBuf, float* & sendBuf,
 		int & rTag, MPI_Comm & rComm,
 		int & sTag, MPI_Comm & sComm){
 	switch(idx){
@@ -200,16 +201,19 @@ void AsyncP2PAdv::recieverThdBody() {
     	    // prepare mpi metadata
     		int srcRank = status.MPI_SOURCE;
     		// prepare all the response meta data
+		
     		recieverThdPrepRespMeta(idx, recvBuf, sendBuf, rTag, rComm, sTag, sComm);
-
+		
     		pthread_mutex_lock(&pullWeightsMtx);
+		
     		memcpy(sendBuf, w, elemSz);
     		MPI_Send(sendBuf, elemNum, dType, srcRank, sTag, sComm);
     		avgWeights(sendBuf, recvBuf);
     		pthread_mutex_unlock(&pullWeightsMtx);
-
+		
     		MPI_Irecv(recvBuf, elemNum, dType, MPI_ANY_SOURCE, rTag, rComm,
     				&array_of_requests[idx]); // 2017-10-24, note the MPI_ANY_source used to be srcRank
+		
 		flag = 0; // i dont think we really need this, but lets try
     }
      // check if there is any update
@@ -217,6 +221,7 @@ void AsyncP2PAdv::recieverThdBody() {
 
     	// try updates, breaks into two atomic regions: region1 get gradients if any; region 2 apply weight updats
     	pthread_mutex_lock(&pushGradientsMtx);
+	
     	if(pushGradientsCnt == 0){ // no incoming gradients
     		pthread_mutex_unlock(&pushGradientsMtx);
     	}else{
@@ -226,13 +231,14 @@ void AsyncP2PAdv::recieverThdBody() {
     		pthread_cond_signal(&pushGradientsEmptyCV);
     	 	pthread_mutex_unlock(&pushGradientsMtx);
     	}
-
+	
     	if(updated){
     		pthread_mutex_lock(&pullWeightsMtx);
     		memcpy(w, wPrime, elemSz);
     		pthread_mutex_unlock(&pullWeightsMtx);
     	}
     	//usleep(1); // sleep 1 microsecond
+	
     	pthread_mutex_lock(&recieverExitFlagMtx);
     	if(recieverExitFlag){
     		pthread_mutex_unlock(&recieverExitFlagMtx);
@@ -248,6 +254,7 @@ void AsyncP2PAdv::_senderSend(int idx) {
   float *sBuf;
   int dest, tag;
   MPI_Comm comm;
+  
   if (idx == 0) {
     sBuf = sendBuf1;
     dest = leftRank;
@@ -264,13 +271,14 @@ void AsyncP2PAdv::_senderSend(int idx) {
 	  tag = s3Tag;
 	  comm = s3Comm;
   }
-
+  
   MPI_Send(sBuf, elemNum, dType, dest, tag, comm);
 
   // step 2 recieve from my neighbour
   float *rBuf;
   int source;
   MPI_Status status;
+  
   if (idx == 0) {
     rBuf = recvBuf1;
     source = leftRank;
@@ -287,12 +295,14 @@ void AsyncP2PAdv::_senderSend(int idx) {
 	  tag = r3Tag;
 	  comm = r3Comm;
   }
+  
   MPI_Recv(rBuf, elemNum, dType, source, tag, comm, &status);
-
+  
   // step 3 average weights
   pthread_mutex_lock(&pullWeightsMtx);
   avgWeights(sBuf, rBuf);
   pthread_mutex_unlock(&pullWeightsMtx);
+  
 }
 
 void AsyncP2PAdv::senderThdBody() {
@@ -301,6 +311,7 @@ void AsyncP2PAdv::senderThdBody() {
 	  // step 1, send, recieve and average
 	bool updated = false;
 	pthread_mutex_lock(&pushGradientsMtx);
+	
 	if(pushGradientsCnt == 0){
 		pthread_mutex_unlock(&pushGradientsMtx);
 	}else{
@@ -310,7 +321,7 @@ void AsyncP2PAdv::senderThdBody() {
 		pthread_cond_signal(&pushGradientsEmptyCV);
 		pthread_mutex_unlock(&pushGradientsMtx);
 	}
-
+	
 	if(gossipy || updated){ // send weights
 	  //std::cout<<"updated"<<updated<<std::endl;
 
@@ -331,6 +342,7 @@ void AsyncP2PAdv::senderThdBody() {
 		_senderSend(targetIdx);
 		targetIdx = (targetIdx + 1) % (2+extraLines); // 2017-10-24
 	}
+	
 	//usleep(1); // sleep for 1 microsecond
 	pthread_mutex_lock(&senderExitFlagMtx);
 	if(senderExitFlag){

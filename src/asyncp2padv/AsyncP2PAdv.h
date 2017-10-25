@@ -100,7 +100,7 @@ private:
 
   void avgWeights(float *senfBuf, float *recvBuf);
   /// reciever learner
-  void recieverThdPrepRespMeta(int idx, float *recvBuf, float *sendBuf,
+  void recieverThdPrepRespMeta(int idx, float* & recvBuf, float* & sendBuf,
 		    int & rTag, MPI_Comm & rComm,
 			int & sTag, MPI_Comm & sComm);
   void recieverThdBody();

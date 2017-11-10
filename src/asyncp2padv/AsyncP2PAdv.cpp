@@ -64,6 +64,19 @@ void AsyncP2PAdv::fillExtraLines(int _extraLineNumber){
 	std::cout<<"[S/R] rank "<<rank<<" furtherestRank"<<_furtherestRank<<std::endl;
 	// step 2
 	// TODO: fill other extraRanks
+	if(_extraLineNumber == 3){ // added on 2017-10-26
+	  int step = worldSize / 4;
+	  int forward = (rank + step) % worldSize;
+	  if(forward % 2 == 1) forward++; // make it an even number
+	  if(forward == worldSize) forward = 0;
+	  int backward = (rank - step + worldSize) % worldSize;
+	  if(backward % 2 == 1) backward++; // make it an even number
+	  if(backward == worldSize) backward = 0;
+	  extraRanks[1] = forward;
+	  extraRanks[2] = backward;
+	  std::cout<<"[S/R] rank "<<rank<<" forward:"<<forward<<" backward:"<<backward<<std::endl;
+	}
+	
 }
 
 void AsyncP2PAdv::initWBuf(float *weightsOnDevice) {

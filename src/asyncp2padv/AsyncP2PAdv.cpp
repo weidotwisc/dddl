@@ -38,7 +38,9 @@ AsyncP2PAdv::AsyncP2PAdv(int _rank, int _worldSize, int _elemNum, int _extraLine
   this->gBuf = new float[_elemNum]; // host buffer to copy g from gpu
   this->gPrime = new float[_elemNum]; // a copy of gradients to call optim.sgd
   this->wPrime = new float[_elemNum]; // a copy of weights to call optim.sgd
-  fillExtraLines(_extraLines);
+  if(_extraLines > 0){ // added on 2017-12-13, to make sure only fill extralines when it is needed
+	  fillExtraLines(_extraLines);
+  }
   initMPIRelated();
   initPthreadRelated();
   startCommThd();

@@ -115,6 +115,7 @@ elseif(opt.solver == "asyncp2p") then
 elseif(opt.solver == "asyncp2padv") then
    dlcomm.asyncp2padv_init(parameters:size()[1], opt.extraLines)
    dlcomm.asyncp2padv_set_minibatch_per_epoch(opt.sample_num/opt.batchSize)
+   dlcomm.asyncp2padv_set_total_epochs(opt.max_epoch) -- added on 2017-12-20, forgetting to add this one will hang the logMiniBatch() method
 end
 dlcomm.bcast(parameters, parameters:size()[1])
 if(opt.solver == "asyncp2p" ) then
@@ -222,6 +223,7 @@ function train()
       elseif(opt.solver == "asyncp2padv") then
 	 cutorch.synchronize()
 	 dlcomm.asyncp2padv_push_gradients(gradParameters) -- push gradients
+	 --print("asyncp2padv pushed one gradients, r", rank)
       end
       -- 2017-06-24 ---
       

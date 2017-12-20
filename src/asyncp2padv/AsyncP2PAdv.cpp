@@ -415,11 +415,13 @@ void AsyncP2PAdv::logisticsThdBody(){
 	  MPI_Irecv(&miniBatchBuf, 1, MPI_INT, MPI_ANY_SOURCE, minibatchTag, logisticsComm, &minibatchRequest);
 	  MPI_Status minibatchStatus;
 	  int notifyJobsDoneNum = 0;
+	  int _epoch = 1;
 	  while (true) {
 		int err=  MPI_Wait(&minibatchRequest, &minibatchStatus);
 		int srcRank = minibatchStatus.MPI_SOURCE;
 	    totalMinibatch += miniBatchBuf;
-	    int _epoch = totalMinibatch / minibatchPerEpoch + 1; // epoch starts from 1
+	    _epoch = totalMinibatch / minibatchPerEpoch + 1; // epoch starts from 1
+	    //std::cout<<"In logisticsThdBody _epoch "<<_epoch<<" and total epochs "<<totalEpochs<<std::endl;
 	    MPI_Send(&_epoch, 1, MPI_INT, srcRank, epochTag, logisticsComm);
 	    if(_epoch > totalEpochs){
 	      notifyJobsDoneNum++;
@@ -514,7 +516,9 @@ void AsyncP2PAdv::pushGradients(float *gradients) {
 	}else{
 		recieverMainThdPushGradients(gradients);
 	}
+	
 	logMiniBatch(); // added on 2017-07-18
+	
 }
 
 

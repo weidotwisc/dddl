@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "../cuda/CudaUtils.h"
+#include <ctime>
 namespace dlcomm {
 
 AsyncP2PAdv::AsyncP2PAdv(int _rank, int _worldSize, int _elemNum, int _extraLines)
@@ -265,6 +266,9 @@ void AsyncP2PAdv::recieverThdBody() {
 }
 
 void AsyncP2PAdv::_senderSend(int idx) {
+  /*std::clock_t start;
+  double duration;
+  start = std::clock();*/
   // step 1 send to my neighbour
   float *sBuf;
   int dest, tag;
@@ -313,6 +317,8 @@ void AsyncP2PAdv::_senderSend(int idx) {
   }
   
   MPI_Recv(rBuf, elemNum, dType, source, tag, comm, &status);
+  /*duration = ( std::clock() - start ) / (double) CLOCKS_PER_SEC;
+    std::cout<<"rank"<<rank<<"_sendSend "<<elemSz<<" bytes in "<<duration<<"seconds"<<std::endl;*/
   //std::cout<<"step 2 is finished "<<std::endl;
   // step 3 average weights
   pthread_mutex_lock(&pullWeightsMtx);

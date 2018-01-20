@@ -24,6 +24,7 @@ opt = lapp[[
    --test_step                (default 1)             how often to test
    --sample_num               (default 50000)         how many training samples
    --gpu_per_node             (default 4)             how many gpus on one node
+   --extraLines               (default 0)             the extra number of lines used in AsyncP2PAdv
 ]]
 
 print(opt)
@@ -112,8 +113,9 @@ elseif(opt.solver == "asyncp2p") then
    dlcomm.asyncp2p_init(parameters:size()[1])
    dlcomm.asyncp2p_set_minibatch_per_epoch(opt.sample_num/opt.batchSize)
 elseif(opt.solver == "asyncp2padv") then
-   dlcomm.asyncp2padv_init(parameters:size()[1])
+   dlcomm.asyncp2padv_init(parameters:size()[1], opt.extraLines)
    dlcomm.asyncp2padv_set_minibatch_per_epoch(opt.sample_num/opt.batchSize)
+   dlcomm.asyncp2padv_set_total_epochs(opt.max_epoch) -- added on 2017-12-20, forgetting to add this one will hang the logMiniBatch() method
 end
 dlcomm.bcast(parameters, parameters:size()[1])
 if(opt.solver == "asyncp2p" ) then
@@ -221,6 +223,7 @@ function train()
       elseif(opt.solver == "asyncp2padv") then
 	 cutorch.synchronize()
 	 dlcomm.asyncp2padv_push_gradients(gradParameters) -- push gradients
+	 --print("asyncp2padv pushed one gradients, r", rank)
       end
       -- 2017-06-24 ---
       

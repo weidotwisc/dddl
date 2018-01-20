@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "../cuda/CudaUtils.h"
+#include <ctime>
 namespace dlcomm {
 
 AsyncP2PAdv::AsyncP2PAdv(int _rank, int _worldSize, int _elemNum, int _extraLines)
@@ -108,7 +109,7 @@ void AsyncP2PAdv::initMPIRelated() {
   r2Tag = rightRank;
   r3Comm = MPI_COMM_WORLD;
   r3Tag = extraLineTag;
-  extraLines = 1; // 2017-10-24, number of extraLines (1) set to be 1 atm
+  //extraLines = 1; // 2017-10-24, number of extraLines (1) set to be 1 atm
   // step 2 logistics
   MPI_Comm_dup(MPI_COMM_WORLD, &logisticsComm);
   minibatchTag = 1;
@@ -265,6 +266,9 @@ void AsyncP2PAdv::recieverThdBody() {
 }
 
 void AsyncP2PAdv::_senderSend(int idx) {
+  /*std::clock_t start;
+  double duration;
+  start = std::clock();*/
   // step 1 send to my neighbour
   float *sBuf;
   int dest, tag;
@@ -282,13 +286,14 @@ void AsyncP2PAdv::_senderSend(int idx) {
     comm = s2Comm;
   }else{ // added on 2017-10-24
 	  sBuf = sendBuf3;
+	  //printf("idx %d, extraRanks %08x \n", idx, extraRanks);
 	  dest = extraRanks[idx-2];
 	  tag = s3Tag;
 	  comm = s3Comm;
   }
   
   MPI_Send(sBuf, elemNum, dType, dest, tag, comm);
-
+  //std::cout<<"step 1 is finished "<<std::endl;
   // step 2 recieve from my neighbour
   float *rBuf;
   int source;
@@ -312,12 +317,14 @@ void AsyncP2PAdv::_senderSend(int idx) {
   }
   
   MPI_Recv(rBuf, elemNum, dType, source, tag, comm, &status);
-  
+  /*duration = ( std::clock() - start ) / (double) CLOCKS_PER_SEC;
+    std::cout<<"rank"<<rank<<"_sendSend "<<elemSz<<" bytes in "<<duration<<"seconds"<<std::endl;*/
+  //std::cout<<"step 2 is finished "<<std::endl;
   // step 3 average weights
   pthread_mutex_lock(&pullWeightsMtx);
   avgWeights(sBuf, rBuf);
   pthread_mutex_unlock(&pullWeightsMtx);
-  
+  // std::cout<<"step 3 is finished "<<std::endl;
 }
 
 void AsyncP2PAdv::senderThdBody() {
@@ -414,11 +421,13 @@ void AsyncP2PAdv::logisticsThdBody(){
 	  MPI_Irecv(&miniBatchBuf, 1, MPI_INT, MPI_ANY_SOURCE, minibatchTag, logisticsComm, &minibatchRequest);
 	  MPI_Status minibatchStatus;
 	  int notifyJobsDoneNum = 0;
+	  int _epoch = 1;
 	  while (true) {
 		int err=  MPI_Wait(&minibatchRequest, &minibatchStatus);
 		int srcRank = minibatchStatus.MPI_SOURCE;
 	    totalMinibatch += miniBatchBuf;
-	    int _epoch = totalMinibatch / minibatchPerEpoch + 1; // epoch starts from 1
+	    _epoch = totalMinibatch / minibatchPerEpoch + 1; // epoch starts from 1
+	    //std::cout<<"In logisticsThdBody _epoch "<<_epoch<<" and total epochs "<<totalEpochs<<std::endl;
 	    MPI_Send(&_epoch, 1, MPI_INT, srcRank, epochTag, logisticsComm);
 	    if(_epoch > totalEpochs){
 	      notifyJobsDoneNum++;
@@ -513,7 +522,9 @@ void AsyncP2PAdv::pushGradients(float *gradients) {
 	}else{
 		recieverMainThdPushGradients(gradients);
 	}
+	
 	logMiniBatch(); // added on 2017-07-18
+	
 }
 
 

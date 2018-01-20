@@ -16,6 +16,9 @@ DLCOMM_ASYNCP2PATOM_OBJS := $(DLCOMM_ASYNCP2PATOM_SRC:%.cpp=%.o)
 DLCOMM_ASYNCP2PADV_SRC := ./src/asyncp2padv/AsyncP2PAdv.cpp
 DLCOMM_ASYNCP2PADV_OBJS := $(DLCOMM_ASYNCP2PADV_SRC:%.cpp=%.o)
 
+DLCOMM_CHORD_SRC := ./src/chord/Chord.cpp
+DLCOMM_CHORD_OBJS := $(DLCOMM_CHORD_SRC:%.cpp=%.o)
+
 DLCOMM_COMPRESSION_SRC := ./src/compression/CC.cpp
 DLCOMM_COMPRESSION_OBJS := $(DLCOMM_COMPRESSION_SRC:%.cpp=%.o)
 
@@ -73,6 +76,10 @@ DLCOMMLIB := $(LIBDIR)/libdlcomm.so
 	echo $(DLCOMM_CXXFLAGS)
 	$(MPICXX)  -fpic -shared -c $(DLCOMM_CXXFLAGS) $< -o $@
 
+./src/chord/%.o: ./src/chord/%.cpp
+	echo $(DLCOMM_CXXFLAGS)
+	$(MPICXX)  -fpic -shared -c $(DLCOMM_CXXFLAGS) $< -o $@
+	
 ./src/compression/%.o: ./src/compression/%.cpp
 	echo $(DLCOMM_CXXFLAGS)
 	$(MPICXX)  -fpic -shared -c $(DLCOMM_CXXFLAGS) $< -o $@
@@ -87,8 +94,8 @@ DLCOMMLIB := $(LIBDIR)/libdlcomm.so
 	$(CXX) -O3 -c -I$(CUDA_HOME)/include/ -I${DLCOMM_HOME} -I${DLCOMM_HOME}/include $< -o $@
 all:libdlcomm
 
-$(DLCOMMLIB):	$(DLCOMM_OBJS)  $(DLCOMM_SYNCP2P_OBJS) $(DLCOMM_SYNCP2PADV_OBJS) $(DLCOMM_ASYNCP2P_OBJS) $(DLCOMM_ASYNCP2PADV_OBJS)  $(DLCOMM_ASYNCP2PATOM_OBJS) $(DLCOMM_COMPRESSION_OBJS) $(CUDA_OBJS) $(UTILS_OBJS)	$(LIBDIR) 
-	$(MPICXX) -fpic -shared $(DLCOMM_OBJS) $(DLCOMM_SYNCP2P_OBJS) $(DLCOMM_SYNCP2PADV_OBJS) $(DLCOMM_ASYNCP2P_OBJS)  $(DLCOMM_ASYNCP2PADV_OBJS) $(DLCOMM_ASYNCP2PATOM_OBJS) $(DLCOMM_COMPRESSION_OBJS) $(CUDA_OBJS) $(UTILS_OBJS)	 -L${MPI_HOME}/lib -L${MPI_HOME}/lib64 -o $@ $(DLCOMM_LDFLAGS) 
+$(DLCOMMLIB):	$(DLCOMM_OBJS)  $(DLCOMM_SYNCP2P_OBJS) $(DLCOMM_SYNCP2PADV_OBJS) $(DLCOMM_ASYNCP2P_OBJS) $(DLCOMM_ASYNCP2PADV_OBJS) $(DLCOMM_CHORD_OBJS)  $(DLCOMM_ASYNCP2PATOM_OBJS) $(DLCOMM_COMPRESSION_OBJS) $(CUDA_OBJS) $(UTILS_OBJS)	$(LIBDIR) 
+	$(MPICXX) -fpic -shared $(DLCOMM_OBJS) $(DLCOMM_SYNCP2P_OBJS) $(DLCOMM_SYNCP2PADV_OBJS) $(DLCOMM_ASYNCP2P_OBJS)  $(DLCOMM_ASYNCP2PADV_OBJS) $(DLCOMM_CHORD_OBJS) $(DLCOMM_ASYNCP2PATOM_OBJS) $(DLCOMM_COMPRESSION_OBJS) $(CUDA_OBJS) $(UTILS_OBJS)	 -L${MPI_HOME}/lib -L${MPI_HOME}/lib64 -o $@ $(DLCOMM_LDFLAGS) 
 
 
 $(LIBDIR): $(DLCOMM_OBJS) 
@@ -104,4 +111,4 @@ dlcommtest: $(DLCOMMLIB) $(TEST_OBJS)
 	$(CXX)  $(TEST_OBJS) -o "$@" -L${DLCOMM_HOME}/lib -ldlcomm
 
 clean:
-	$(RM) -fr dlcommtest ./lib ./include *.o ./src/*.o ./src/syncp2p/*.o ./src/syncp2padv/*.o ./src/asyncp2p/*.o ./src/asyncp2padv/*.o ./src/asyncp2patom/*.o  ./src/compression/*.o ./test/*.o ./cuda/*.o ./utils/*.o
+	$(RM) -fr dlcommtest ./lib ./include *.o ./src/*.o ./src/syncp2p/*.o ./src/syncp2padv/*.o ./src/asyncp2p/*.o ./src/asyncp2padv/*.o ./src/chord/*.o ./src/asyncp2patom/*.o  ./src/compression/*.o ./test/*.o ./cuda/*.o ./utils/*.o

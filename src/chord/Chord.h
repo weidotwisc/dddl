@@ -5,8 +5,8 @@
  *      Author: weiz
  */
 
-#ifndef SRC_ASYNCP2P_ASYNCP2PADV_H_
-#define SRC_ASYNCP2P_ASYNCP2PADV_H_
+#ifndef SRC_CHORD_H_
+#define SRC_CHORD_H_
 #include <mpi.h>
 #include <pthread.h>
 #include<vector>
@@ -124,4 +124,4 @@ private:
 
 } /* namespace dlcomm */
 
-#endif /* SRC_ASYNCP2P_ASYNCP2PADV_H_ */
+#endif /* SRC_CHORD_H_*/

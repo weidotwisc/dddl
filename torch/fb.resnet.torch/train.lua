@@ -36,7 +36,7 @@ function Trainer:__init(model, criterion, opt, optimState)
    print(opt.dataset,'res-',opt.depth, ' params size: ', parameters:size()[1])
    --- added by Wei 2017-08-12
 
-   if(opt.test_mysgd or opt.solver == 'asyncp2padv') then -- dlcomm is required and optim_sgd will be used
+   if(opt.test_mysgd or opt.solver == 'asyncp2padv' or opt.solver == 'chord') then -- dlcomm is required and optim_sgd will be used
       -- setup optim_sgd
       dlcomm.optim_sgd_set_lr(opt.LR)
       dlcomm.optim_sgd_set_wd(opt.weightDecay)

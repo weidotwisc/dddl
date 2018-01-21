@@ -9,6 +9,7 @@
 #include "asyncp2p/AsyncP2P.h"
 #include "asyncp2patom/AsyncP2PAtom.h"
 #include "asyncp2padv/AsyncP2PAdv.h"
+#include "chord/Chord.h"
 #include "compression/CC.h"
 #include "syncp2p/SyncP2P.h"
 #include "syncp2padv/SyncP2PAdv.h"
@@ -116,20 +117,64 @@ void asyncp2p_set_minibatch_per_epoch(int mbpe){asyncP2P->setMinibatchPerEpoch(m
 // ASYNC D-PSGD decentralized  adv//
 //////////////////
 dlcomm::AsyncP2PAdv *asyncP2PAdv;
+dlcomm::Chord *chord = NULL;
+bool isChord = false;
 void asyncp2padv_init(int elemenNum, int extraLines) {
   int rank = getRank();
   int worldSize = getWorldSize();
-  asyncP2PAdv = new dlcomm::AsyncP2PAdv(rank, worldSize, elemenNum, extraLines);
+  if(extraLines == -1){
+	  isChord = true;
+  }
+  if(isChord){
+	  chord = new dlcomm::Chord(rank, worldSize, elemenNum);
+  }else{
+	  asyncP2PAdv = new dlcomm::AsyncP2PAdv(rank, worldSize, elemenNum, extraLines);
+  }
 }
 
 void asyncp2padv_init_wbuf(float *wBufOnDevice) {
-  asyncP2PAdv->initWBuf(wBufOnDevice);
+	if(isChord){
+		chord->initWBuf(wBufOnDevice);
+	}else{
+		asyncP2PAdv->initWBuf(wBufOnDevice);
+	}
 }
-void asyncp2padv_push_gradients(float *gradients) { asyncP2PAdv->pushGradients(gradients); }
-void asyncp2padv_pull_weights(float *weights) { asyncP2PAdv->pullWeights(weights); }
-int asyncp2padv_get_epoch(){return asyncP2PAdv->getEpoch();}
-void asyncp2padv_set_minibatch_per_epoch(int mbpe){asyncP2PAdv->setMinibatchPerEpoch(mbpe);}
- void  asyncp2padv_set_total_epochs(int _t){asyncP2PAdv->set_total_epochs(_t);}
+void asyncp2padv_push_gradients(float *gradients) {
+	if(isChord){
+		chord->pushGradients(gradients);
+	}else{
+		asyncP2PAdv->pushGradients(gradients);
+	}
+
+}
+void asyncp2padv_pull_weights(float *weights) {
+	if(isChord){
+		chord->pullWeights(weights);
+	}else{
+		asyncP2PAdv->pullWeights(weights);
+	}
+}
+int asyncp2padv_get_epoch(){
+	if(isChord){
+		chord->getEpoch();
+	}else{
+		asyncP2PAdv->getEpoch();
+	}
+}
+void asyncp2padv_set_minibatch_per_epoch(int mbpe){
+	if(isChord){
+		chord->setMinibatchPerEpoch(mbpe);
+	}else{
+		asyncP2PAdv->setMinibatchPerEpoch(mbpe);
+	}
+}
+ void  asyncp2padv_set_total_epochs(int _t){
+	 if(isChord){
+		 chord->set_total_epochs(_t);
+	 }else{
+		 asyncP2PAdv->set_total_epochs(_t);
+	 }
+ }
 
 /////////////////
 // COMPRESSION //

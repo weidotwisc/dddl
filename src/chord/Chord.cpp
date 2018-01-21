@@ -250,6 +250,11 @@ void Chord::initMyChord(int rank, int sizeOfWorld){
 		chord.push_back(_right);
 		it2++;
 	}
+	std::cout<<"Chord of r"<<rank<<": ";
+	for(int i = 0; i < chord.size(); ++i){
+		std::cout<<"r"<<chord[i]<<" ";
+	}
+	std::cout<<std::endl;
 
 }
 

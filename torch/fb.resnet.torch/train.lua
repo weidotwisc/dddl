@@ -262,7 +262,7 @@ function Trainer:train(epoch, dataloader)
       timer:reset()
       dataTimer:reset()
    end
-   if(rank == 0 or true) then -- 2018-01-22, every rank prints the loss
+   if(rank == 0) then -- 2018-01-22, every rank prints the loss
       print( ('[Wei] r%d train_per_epoch: %.4f s, loss %.4f '):format(rank, trainTimer:time().real, _loss/_lossQuantity))
    end
    if(self.opt.test_mysgd) then

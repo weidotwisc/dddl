@@ -10,8 +10,9 @@
 #include "utils/MathUtils.h"
 #include <iostream>
 #include <unistd.h>
+#include <assert.h>
 #include <string.h>
-
+#include <unistd.h>
 #include "../cuda/CudaUtils.h"
 namespace dlcomm {
 
@@ -49,6 +50,7 @@ Chord::Chord(int _rank, int _worldSize, int _elemNum)
 	  startLogisticsThd();
   }
 
+  sleep(10); // added on 2018-01-23 so that all the threads are properly up-running, because the higher-up torch code does a bcast
   gossipy = true;
 }
 
@@ -63,7 +65,7 @@ void Chord::initWBuf(float *weightsOnDevice) {
 
 void Chord::initMPIRelated() {
 
-  int extraLineTag = 0;
+  int extraLineTag = worldSize; // changed on 2018-01-22 so that we use tag worldSize instead zero
   r3Request = &_r3Request;
   dType = MPI_FLOAT;
   s3Comm = MPI_COMM_WORLD;
@@ -214,20 +216,22 @@ void Chord::_senderSend(int idx) {
  * Init senders "chord", i.e., the recievers it should talk to
  */
 void Chord::initMyChord(int rank, int sizeOfWorld){
+	assert(sizeOfWorld > 3);
 	// step 1 create the template starting from the original point 0
 	std::vector<int> leftCircle;
 	std::vector<int> rightCircle;
 	int step = 1;
 	int orig = 0 ;
-	int left = sizeOfWorld-step;
-	int right = orig + step;
-	while(left > right){
+	int left = orig;
+	int right = orig;
+	do{
+		step = step * 2;
+		left = sizeOfWorld - (step-1); // note make sure the reciever is of even rank, when sender is odd rank
+		right = orig+ (step-1); // note make sure the reciever is of even rank, when sender is odd rank
 		leftCircle.push_back(left);
 		rightCircle.push_back(right);
-		step = step * 2;
-		left = sizeOfWorld - step-1; // note make sure the reciever is of even rank, when sender is odd rank
-		right = orig+ step+1; // note make sure the reciever is of even rank, when sender is odd rank
-	}
+
+	}while(left > right);
 	if(left == right) leftCircle.push_back(left);
 
 	// step 2 rotate the chord clockwise by rank

@@ -44,11 +44,7 @@ AsyncP2PAdv::AsyncP2PAdv(int _rank, int _worldSize, int _elemNum, int _extraLine
   }
   initMPIRelated();
   initPthreadRelated();
-  startCommThd();
 
-  if(rank == logisticsMasterRank){
-	  startLogisticsThd();
-  }
 
   gossipy = true;
 }
@@ -85,6 +81,11 @@ void AsyncP2PAdv::fillExtraLines(int _extraLineNumber){
 void AsyncP2PAdv::initWBuf(float *weightsOnDevice) {
   CudaUtils::memcpyDevice2Host(w, weightsOnDevice, elemSz);
   CudaUtils::memcpyDevice2Host(wPrime, weightsOnDevice, elemSz); // at beginning, w'=w
+  startCommThd(); // fix only start communication threads when bcast is properly done 2018-01-22
+
+   if(rank == logisticsMasterRank){
+ 	  startLogisticsThd();
+   }
 }
 
 

@@ -224,15 +224,16 @@ void Chord::initMyChord(int rank, int sizeOfWorld){
 	int orig = 0 ;
 	int left = orig;
 	int right = orig;
-	do{
+	while(left>=right){
 		step = step * 2;
 		left = sizeOfWorld - (step-1); // note make sure the reciever is of even rank, when sender is odd rank
 		right = orig+ (step-1); // note make sure the reciever is of even rank, when sender is odd rank
 		leftCircle.push_back(left);
-		rightCircle.push_back(right);
+		if(right != left){
+			rightCircle.push_back(right);
+		}
+	}
 
-	}while(left > right);
-	if(left == right) leftCircle.push_back(left);
 
 	// step 2 rotate the chord clockwise by rank
 

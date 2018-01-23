@@ -34,6 +34,7 @@ if(opt.solver ~="single") then
    torch.manualSeed(rank)
    cutorch.manualSeed(rank)
    math.randomseed(rank)
+   opt.manualSeed = rank -- 2018-01-22, dataloader is going to use opt.manualSeed
 else
    torch.manualSeed(opt.manualSeed)
    cutorch.manualSeedAll(opt.manualSeed)

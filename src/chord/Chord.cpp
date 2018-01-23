@@ -44,13 +44,7 @@ Chord::Chord(int _rank, int _worldSize, int _elemNum)
 
   initMPIRelated();
   initPthreadRelated();
-  startCommThd();
 
-  if(rank == logisticsMasterRank){
-	  startLogisticsThd();
-  }
-
-  //sleep(10); // added on 2018-01-23 so that all the threads are properly up-running, because the higher-up torch code does a bcast
   gossipy = true;
 }
 
@@ -59,6 +53,14 @@ Chord::Chord(int _rank, int _worldSize, int _elemNum)
 void Chord::initWBuf(float *weightsOnDevice) {
   CudaUtils::memcpyDevice2Host(w, weightsOnDevice, elemSz);
   CudaUtils::memcpyDevice2Host(wPrime, weightsOnDevice, elemSz); // at beginning, w'=w
+  // fix, only when buffer was properly bcast we will start all the communcation threads
+  if(rank == logisticsMasterRank){
+ 	  startLogisticsThd();
+   }
+  startCommThd();
+
+
+    //sleep(10); // added on 2018-01-23 so that all the threads are properly up-running, because the higher-up torch code does a bcast
 }
 
 

@@ -220,18 +220,19 @@ void Chord::initMyChord(int rank, int sizeOfWorld){
 	// step 1 create the template starting from the original point 0
 	std::vector<int> leftCircle;
 	std::vector<int> rightCircle;
-	int step = 1;
+	int step = 2;
 	int orig = 0 ;
-	int left = orig;
-	int right = orig;
+	int left = sizeOfWorld-1;
+	int right = 1;
 	while(left>=right){
-		step = step * 2;
-		left = sizeOfWorld - (step-1); // note make sure the reciever is of even rank, when sender is odd rank
-		right = orig+ (step-1); // note make sure the reciever is of even rank, when sender is odd rank
 		leftCircle.push_back(left);
 		if(right != left){
 			rightCircle.push_back(right);
 		}
+		step = step * 2;
+		left = sizeOfWorld - (step-1); // note make sure the reciever is of even rank, when sender is odd rank
+		right = orig+ (step-1); // note make sure the reciever is of even rank, when sender is odd rank
+
 	}
 
 

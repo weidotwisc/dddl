@@ -50,7 +50,7 @@ Chord::Chord(int _rank, int _worldSize, int _elemNum)
 	  startLogisticsThd();
   }
 
-  sleep(10); // added on 2018-01-23 so that all the threads are properly up-running, because the higher-up torch code does a bcast
+  //sleep(10); // added on 2018-01-23 so that all the threads are properly up-running, because the higher-up torch code does a bcast
   gossipy = true;
 }
 

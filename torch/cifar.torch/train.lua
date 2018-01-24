@@ -117,7 +117,12 @@ elseif(opt.solver == "asyncp2padv") then
    dlcomm.asyncp2padv_set_minibatch_per_epoch(opt.sample_num/opt.batchSize)
    dlcomm.asyncp2padv_set_total_epochs(opt.max_epoch) -- added on 2017-12-20, forgetting to add this one will hang the logMiniBatch() method
 end
-dlcomm.bcast(parameters, parameters:size()[1])
+
+if(opt.solver == "allreduce" or opt.solver == "syncp2p") then
+   dlcomm.bcast(parameters, parameters:size()[1]) -- 2018-01-23 async case, we dont start w/ the same weights, that seems to give better convergence.
+   --dlcomm.allreduce(parameters, parameters:size()[1])
+   --parameters:div(world_size)
+end
 if(opt.solver == "asyncp2p" ) then
    dlcomm.asyncp2p_init_wbuf(parameters)
 end

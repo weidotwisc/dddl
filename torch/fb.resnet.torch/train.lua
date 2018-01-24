@@ -70,7 +70,11 @@ function Trainer:__init(model, criterion, opt, optimState)
 	 dlcomm.asyncp2padv_set_minibatch_per_epoch(opt.sample_num/opt.batchSize)
 	 dlcomm.asyncp2padv_set_total_epochs(opt.nEpochs) -- added on 2017-09-20
       end
-      dlcomm.bcast(parameters, parameters:size()[1])
+      if(opt.solver == "allreduce" or opt.solver == "syncp2p") then
+	 --dlcomm.bcast(parameters, parameters:size()[1]) -- fix 2018-01-23 async case start with different weights seem to give better convergence.
+	 dlcomm.allreduce(parameters, parameters:size()[1])
+	 parameters:div(world_size)
+      end
       if(opt.solver == "asyncp2p" ) then
 	 dlcomm.asyncp2p_init_wbuf(parameters)
       end
@@ -263,7 +267,7 @@ function Trainer:train(epoch, dataloader)
       dataTimer:reset()
    end
    if(rank == 0) then -- 2018-01-22, every rank prints the loss
-      print( ('[Wei] r%d train_per_epoch: %.4f s, loss %.4f '):format(rank, trainTimer:time().real, _loss/_lossQuantity))
+      print( ('[Wei] train_per_epoch: %.4f s, loss %.4f '):format(trainTimer:time().real, _loss/_lossQuantity))
    end
    if(self.opt.test_mysgd) then
       print( ('[Wei] train_per_epoch cp : %.4f s, sgd %.4f '):format(self.cpyTotalTime, self.sgdTotalTime))

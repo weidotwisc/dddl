@@ -28,24 +28,23 @@ AsyncP2PAdv::AsyncP2PAdv(int _rank, int _worldSize, int _elemNum, int _extraLine
   logFreq = 1;
   // allocate memory
   elemSz = _elemNum * sizeof(float);
-  this->sendBuf1 = new float[_elemNum];
-  this->sendBuf2 = new float[_elemNum];
-  this->sendBuf3 = new float[_elemNum];
-  this->recvBuf1 = new float[_elemNum];
-  this->recvBuf2 = new float[_elemNum];
-  this->recvBuf3 = new float[_elemNum];
-  this->w = new float[_elemNum]; // the weights copy main thd
-  this->g = new float[_elemNum]; // the accumulated gradients, need be reset as 0
-  this->gBuf = new float[_elemNum]; // host buffer to copy g from gpu
-  this->gPrime = new float[_elemNum]; // a copy of gradients to call optim.sgd
-  this->wPrime = new float[_elemNum]; // a copy of weights to call optim.sgd
+  this->sendBuf1 = new float[_elemNum]();
+  this->sendBuf2 = new float[_elemNum]();
+  this->sendBuf3 = new float[_elemNum]();
+  this->recvBuf1 = new float[_elemNum]();
+  this->recvBuf2 = new float[_elemNum]();
+  this->recvBuf3 = new float[_elemNum]();
+  this->w = new float[_elemNum](); // the weights copy main thd
+  this->g = new float[_elemNum](); // the accumulated gradients, need be reset as 0
+  this->gBuf = new float[_elemNum](); // host buffer to copy g from gpu
+  this->gPrime = new float[_elemNum](); // a copy of gradients to call optim.sgd
+  this->wPrime = new float[_elemNum](); // a copy of weights to call optim.sgd
   if(_extraLines > 0){ // added on 2017-12-13, to make sure only fill extralines when it is needed
 	  fillExtraLines(_extraLines);
   }
   initMPIRelated();
   initPthreadRelated();
-
-
+  
   gossipy = true;
 }
 
@@ -81,11 +80,12 @@ void AsyncP2PAdv::fillExtraLines(int _extraLineNumber){
 void AsyncP2PAdv::initWBuf(float *weightsOnDevice) {
   CudaUtils::memcpyDevice2Host(w, weightsOnDevice, elemSz);
   CudaUtils::memcpyDevice2Host(wPrime, weightsOnDevice, elemSz); // at beginning, w'=w
-  startCommThd(); // fix only start communication threads when bcast is properly done 2018-01-22
-
-   if(rank == logisticsMasterRank){
+  if(rank == logisticsMasterRank){
  	  startLogisticsThd();
    }
+  startCommThd(); // fix only start communication threads when bcast is properly done 2018-01-22
+
+   
 }
 
 
@@ -519,6 +519,7 @@ void AsyncP2PAdv::pullWeights(float *weights) {
 
 void AsyncP2PAdv::pushGradients(float *gradients) {
 	if(sender){
+	  gossipy = true;
 		senderMainThdPushGradients(gradients);
 	}else{
 		recieverMainThdPushGradients(gradients);

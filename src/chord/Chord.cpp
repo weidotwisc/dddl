@@ -34,13 +34,13 @@ Chord::Chord(int _rank, int _worldSize, int _elemNum)
   // allocate memory
   elemSz = _elemNum * sizeof(float);
 
-  this->sendBuf3 = new float[_elemNum];
-  this->recvBuf3 = new float[_elemNum];
-  this->w = new float[_elemNum]; // the weights copy main thd
-  this->g = new float[_elemNum]; // the accumulated gradients, need be reset as 0
-  this->gBuf = new float[_elemNum]; // host buffer to copy g from gpu
-  this->gPrime = new float[_elemNum]; // a copy of gradients to call optim.sgd
-  this->wPrime = new float[_elemNum]; // a copy of weights to call optim.sgd
+  this->sendBuf3 = new float[_elemNum]();
+  this->recvBuf3 = new float[_elemNum]();
+  this->w = new float[_elemNum](); // the weights copy main thd
+  this->g = new float[_elemNum](); // the accumulated gradients, need be reset as 0
+  this->gBuf = new float[_elemNum](); // host buffer to copy g from gpu
+  this->gPrime = new float[_elemNum](); // a copy of gradients to call optim.sgd
+  this->wPrime = new float[_elemNum](); // a copy of weights to call optim.sgd
 
   initMPIRelated();
   initPthreadRelated();
@@ -59,6 +59,7 @@ void Chord::initWBuf(float *weightsOnDevice) {
    }
   startCommThd();
 
+  
 
     //sleep(10); // added on 2018-01-23 so that all the threads are properly up-running, because the higher-up torch code does a bcast
 }
@@ -228,12 +229,13 @@ void Chord::initMyChord(int rank, int sizeOfWorld){
 	int right = 1;
 	while(left>=right){
 		leftCircle.push_back(left);
-		if(right != left){
+		if(right != left && ((left - right) > (sizeOfWorld/2)) ){
 			rightCircle.push_back(right);
 		}
 		step = step * 2;
 		left = sizeOfWorld - (step-1); // note make sure the reciever is of even rank, when sender is odd rank
 		right = orig+ (step-1); // note make sure the reciever is of even rank, when sender is odd rank
+	      
 
 	}
 

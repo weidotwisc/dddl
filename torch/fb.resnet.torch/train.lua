@@ -14,27 +14,10 @@ local M = {}
 local Trainer = torch.class('resnet.Trainer', M)
 require 'wei_sgd'
 require 'sys'
-function Trainer:__init(model, criterion, opt, optimState)
-   self.model = model
-   self.criterion = criterion
-   self.optimState = optimState or {
-      learningRate = opt.LR,
-      learningRateDecay = 0.0,
-      momentum = opt.momentum,
-      nesterov = true,
-      dampening = 0.0,
-      weightDecay = opt.weightDecay,
-   }
-   opt.perf = (opt.perf~='false')
-   opt.test_mysgd = (opt.test_mysgd~='false')
-   self.opt = opt
-   
-   self.params, self.gradParams = model:getParameters()
-   parameters = self.params
-   gradParameters = self.gradParams
-   gradParameters:zero()
-   print(opt.dataset,'res-',opt.depth, ' params size: ', parameters:size()[1])
-   --- added by Wei 2017-08-12
+
+solver_type=''
+function init_dlcomm_related(opt, parameters)
+--- added by Wei 2017-08-12
 
    if(opt.test_mysgd or opt.solver == 'asyncp2padv') then -- dlcomm is required and optim_sgd will be used
       -- setup optim_sgd
@@ -70,10 +53,11 @@ function Trainer:__init(model, criterion, opt, optimState)
 	 dlcomm.asyncp2padv_set_minibatch_per_epoch(opt.sample_num/opt.batchSize)
 	 dlcomm.asyncp2padv_set_total_epochs(opt.nEpochs) -- added on 2017-09-20
       end
-      if(opt.solver == "allreduce" or opt.solver == "syncp2p") then
-	 --dlcomm.bcast(parameters, parameters:size()[1]) -- fix 2018-01-23 async case start with different weights seem to give better convergence.
-	 dlcomm.allreduce(parameters, parameters:size()[1])
-	 parameters:div(world_size)
+      if(true or opt.solver == "allreduce" or opt.solver == "syncp2p") then
+	 parameters:div(4)
+	 dlcomm.bcast(parameters, parameters:size()[1]) -- fix 2018-01-23 async case start with different weights seem to give better convergence.
+	 --dlcomm.allreduce(parameters, parameters:size()[1])
+	 --parameters:div(world_size)
       end
       if(opt.solver == "asyncp2p" ) then
 	 dlcomm.asyncp2p_init_wbuf(parameters)
@@ -84,6 +68,35 @@ function Trainer:__init(model, criterion, opt, optimState)
    end
    --- added by Wei 2017-08-12
 
+
+end
+
+
+function Trainer:__init(model, criterion, opt, optimState)
+   self.model = model
+   self.criterion = criterion
+   self.optimState = optimState or {
+      learningRate = opt.LR,
+      learningRateDecay = 0.0,
+      momentum = opt.momentum,
+      nesterov = true,
+      dampening = 0.0,
+      weightDecay = opt.weightDecay,
+   }
+   opt.perf = (opt.perf~='false')
+   opt.test_mysgd = (opt.test_mysgd~='false')
+   self.opt = opt
+   
+   self.params, self.gradParams = model:getParameters()
+   parameters = self.params
+   gradParameters = self.gradParams
+   gradParameters:zero()
+   print(opt.dataset,'res-',opt.depth, ' params size: ', parameters:size()[1])
+   if(opt.s2a > 0) then
+      solver_type = opt.solver
+      opt.solver = 'allreduce'
+   end
+   init_dlcomm_related(opt, parameters) -- the dlcomm code is seperated on 2018-01-24
 end
 
 
@@ -108,6 +121,7 @@ _loss=0
 _lossQuantity=0
 _batchesProcessed = -1
 -- Wei's addition
+
 
 function Trainer:train(epoch, dataloader)
    -- Wei's addition
@@ -141,6 +155,7 @@ function Trainer:train(epoch, dataloader)
    local N = 0
 
    print('=> Training epoch # ' .. epoch)
+   print('train size ' .. trainSize)
    -- set the batch norm to training mode
    self.model:training()
    for n, sample in dataloader:run() do
@@ -156,18 +171,28 @@ function Trainer:train(epoch, dataloader)
          self.opt.solver ==  'syncp2padv') then
 	 if(_batchesProcessed > (self.opt.sample_num/self.opt.batchSize/world_size) ) then
 	    dataloader:synchronize()
+	  
+	    if(self.opt.s2a > 0 and self.opt.s2a == epoch) then
+	       print('s2a occurred')
+	       --self.opt.s2a = 0 -- a hack that makes sure the s2a won't pick up again
+	       self.opt.solver = solver_type -- a hack that rollsback the original solver type
+	       init_dlcomm_related(self.opt, self.params)
+	    end
 	    break
 	 end
       elseif(self.opt.solver == 'asyncp2p') then
-	 if(dlcomm.asyncp2p_get_epoch() ~= epoch) then
+	 if(dlcomm.asyncp2p_get_epoch()+self.opt.s2a ~= epoch) then
 	    dataloader:synchronize()
 	   break   
 	end
       elseif(self.opt.solver =="asyncp2padv") then
-	 if(dlcomm.asyncp2padv_get_epoch() ~= epoch) then
+	 if(dlcomm.asyncp2padv_get_epoch()+self.opt.s2a ~= epoch) then
 	    dataloader:synchronize()
 	    break
 	 end
+      else
+	 print('solver type is ', self.opt.solver)
+	 assert(false)
       end
       -- end of Wei's addition --
 

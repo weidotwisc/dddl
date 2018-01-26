@@ -62,17 +62,20 @@ function M.parse(arg)
    cmd:option('-synccnt', 1, 'syncp2p number of average weights')
    cmd:option('-sleep', 0, 'the sec to sleep when simulating a slow learner')
    cmd:option('-extraLines', 0, 'the extra number of lines used in AsyncP2PAdv')
+   cmd:option('-s2a', 0, 'the epoch where we switch from sync to async')
    --cmd:option('')
    cmd:text()
 
    local opt = cmd:parse(arg or {})
-
+   
    opt.testOnly = opt.testOnly ~= 'false'
    opt.tenCrop = opt.tenCrop ~= 'false'
    opt.shareGradInput = opt.shareGradInput ~= 'false'
    opt.optnet = opt.optnet ~= 'false'
    opt.resetClassifier = opt.resetClassifier ~= 'false'
-
+   if(opt.s2a > 0) then
+      assert(opt.solver == 'asyncp2padv' or opt.solver == 'asyncp2p') -- when we use s2a, we need to make sure it is an async solver, Wei, 2018-01-24
+   end
    --if not paths.dirp(opt.save) and not paths.mkdir(opt.save) then
      -- cmd:error('error: unable to create checkpoint directory: ' .. opt.save .. '\n')
    --end

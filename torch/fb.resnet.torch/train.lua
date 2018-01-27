@@ -132,7 +132,11 @@ function Trainer:train(epoch, dataloader)
    -- Wei's addition 
 
    -- Trains the model for a single epoch
-   self.optimState.learningRate = self:learningRate(epoch)
+   _lr = self:learningRate(epoch)
+   if(rank == 0) then
+      print('Epoch ' .. epoch .. ' using lr ' .. _lr)
+   end
+   self.optimState.learningRate = _lr
 
    -- Wei's addition
    if(self.opt.test_mysgd or self.opt.solver =='asyncp2padv') then
@@ -399,7 +403,17 @@ function Trainer:learningRate(epoch)
    elseif self.opt.dataset == 'cifar100' then
       decay = epoch >= 122 and 2 or epoch >= 81 and 1 or 0
    end
-   return self.opt.LR * math.pow(0.1, decay)
+   lr_scaling = 1.0
+   if(self.opt.dataset == 'imagenet') then
+      k = math.ceil(world_size / 8)
+      if(epoch > 5) then
+	 lr_scaling = k
+      else
+	 lr_scaling = 1+(k-1)/5*(epoch-1)
+      end
+
+   end
+   return self.opt.LR * math.pow(0.1, decay)*lr_scaling
 end
 
 return M.Trainer

@@ -110,32 +110,38 @@ void AsyncP2PAtom::recieverThdBody() {
   // all the time.
   MPI_Irecv(recvBuf1, elemNum, dType, leftRank, r1Tag, r1Comm, r1Request);
   MPI_Irecv(recvBuf2, elemNum, dType, rightRank, r2Tag, r2Comm, r2Request);
-  int idx;
+  int idx=0;
   MPI_Status status;
+  int flag = 0;
   int toAckNum = 2;
   while (true) {
-	  int err = MPI_Waitany(toAckNum, array_of_requests, &idx, &status);
-	  int srcRank = status.MPI_SOURCE;
-    int recvTag = status.MPI_TAG;
-    MPI_Comm recvComm = (idx == 0) ? r1Comm : r2Comm;
-    float *recvBuf = (idx == 0) ? recvBuf1 : recvBuf2;
-    float *sendBuf = (idx == 0) ? sendBuf1 : sendBuf2;
-    int sTag = (idx == 0) ? s1Tag : s2Tag;
-    MPI_Comm sComm = (idx == 0) ? s1Comm : s2Comm;
-    pthread_mutex_lock(&recieverAtomMtx);
-    memcpy(sendBuf, wBuf, elemSz);
-    MPI_Send(sendBuf, elemNum, dType, srcRank, sTag, sComm);
-    avgWeights(sendBuf, recvBuf);
-    pthread_mutex_unlock(&recieverAtomMtx);
-    MPI_Irecv(recvBuf, elemNum, dType, srcRank, recvTag, recvComm,
-                &array_of_requests[idx]);
- 	pthread_mutex_lock(&recieverExitFlagMtx);
-    	if(recieverExitFlag){
+
+	  //int err = MPI_Waitany(toAckNum, array_of_requests, &idx, &status);
+	  int err = MPI_Testany(toAckNum, array_of_requests, &idx, &flag, &status);
+	  if(flag){
+		  int srcRank = status.MPI_SOURCE;
+		  int recvTag = status.MPI_TAG;
+		  MPI_Comm recvComm = (idx == 0) ? r1Comm : r2Comm;
+		  float *recvBuf = (idx == 0) ? recvBuf1 : recvBuf2;
+		  float *sendBuf = (idx == 0) ? sendBuf1 : sendBuf2;
+		  int sTag = (idx == 0) ? s1Tag : s2Tag;
+		  MPI_Comm sComm = (idx == 0) ? s1Comm : s2Comm;
+		  pthread_mutex_lock(&recieverAtomMtx);
+		  memcpy(sendBuf, wBuf, elemSz);
+		  MPI_Send(sendBuf, elemNum, dType, srcRank, sTag, sComm);
+		  avgWeights(sendBuf, recvBuf);
+		  pthread_mutex_unlock(&recieverAtomMtx);
+		  MPI_Irecv(recvBuf, elemNum, dType, srcRank, recvTag, recvComm,
+				  &array_of_requests[idx]);
+		  flag = 0;
+	  }
+	  pthread_mutex_lock(&recieverExitFlagMtx);
+	  if(recieverExitFlag){
+		  pthread_mutex_unlock(&recieverExitFlagMtx);
+		  return;
+	  }
     		pthread_mutex_unlock(&recieverExitFlagMtx);
-		return;
-    	}
-    	pthread_mutex_unlock(&recieverExitFlagMtx);
-  }
+  }//while(true)
 
 }
 

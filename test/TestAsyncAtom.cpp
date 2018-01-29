@@ -54,7 +54,7 @@ void testAsyncAtom(){
 
 	// step 1 initialize elemNum
 	int elemNum = 100000;
-	int mbpe = 1;
+	int mbpe = 100;
 	int nEpochs = 10;
 	asyncp2p_init(elemNum);
 	asyncp2p_set_minibatch_per_epoch(mbpe);
@@ -75,19 +75,17 @@ void testAsyncAtom(){
 	while(i <= nEpochs){
 		calculateGradients();
 		cnt++;
-		std::cout<<"rank "<<rank<<" i"<<i<<" cnt"<<cnt<<std::endl;
+		//std::cout<<"rank "<<rank<<" i"<<i<<" cnt"<<cnt<<std::endl;
 		asyncp2p_pull_weights(weights);
 		applyGradients();
 		asyncp2p_push_weights(weights);
-		//sleep(1);
 		i = asyncp2p_get_epoch();
-		std::cout<<"asyncp2p_get_epoch "<<i<<std::endl;
-		//if(rank == 1){
+		if(rank == 0){
 		  if(i != preEpoch){
 		    preEpoch = i;
 		    std::cout<<"Rank"<<rank<<" finished epoch# "<<(i-1)<<" after "<<cnt<<" batches"<<std::endl;
 		  }
-		  //}
+		}
 	
 	}
 

@@ -48,6 +48,7 @@ void asyncp2p_push_weights(float *weights);
 void asyncp2p_pull_weights(float *weights);
 int asyncp2p_get_epoch();
 void asyncp2p_set_minibatch_per_epoch(int mbpe);
+void asyncp2p_set_total_epochs(int _t);
 
   /*******************/
 /* ASYNC D-PSGD ADV*/

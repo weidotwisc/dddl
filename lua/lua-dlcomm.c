@@ -227,6 +227,20 @@ static int ldlcomm_asyncp2p_set_minibatch_per_epoch(lua_State *L)
 	return 0;
 }
 
+static int ldlcomm_asyncp2p_set_total_epochs(lua_State *L)
+{
+
+	int         e;
+
+	/* Check the arguments are valid. */
+
+	e =  luaL_checkint(L, 1);
+
+	asyncp2p_set_total_epochs(e);
+
+
+	return 0;
+}
 
 static int ldlcomm_asyncp2padv_init(lua_State *L)
 {
@@ -473,6 +487,7 @@ static const struct luaL_Reg ldlcomm_functions[] = {
 	{"asyncp2p_pull_weights", ldlcomm_asyncp2p_pull_weights},
 	{"asyncp2p_get_epoch", ldlcomm_asyncp2p_get_epoch},
 	{"asyncp2p_set_minibatch_per_epoch", ldlcomm_asyncp2p_set_minibatch_per_epoch},
+	{"asyncp2p_set_total_epochs",  ldlcomm_asyncp2p_set_total_epochs},
 	{"asyncp2padv_init", ldlcomm_asyncp2padv_init},
 	{"asyncp2padv_init_wbuf", ldlcomm_asyncp2padv_init_wbuf},
 	{"asyncp2padv_push_gradients", ldlcomm_asyncp2padv_push_gradients},

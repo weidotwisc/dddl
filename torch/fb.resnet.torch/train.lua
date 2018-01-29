@@ -48,6 +48,7 @@ function init_dlcomm_related(opt, parameters)
       elseif(opt.solver == "asyncp2p") then
 	 dlcomm.asyncp2p_init(parameters:size()[1])
 	 dlcomm.asyncp2p_set_minibatch_per_epoch(opt.sample_num/opt.batchSize)
+	 dlcomm.asyncp2p_set_total_epochs(opt.nEpochs)
       elseif(opt.solver == "asyncp2padv") then
 	 dlcomm.asyncp2padv_init(parameters:size()[1], opt.extraLines)
 	 dlcomm.asyncp2padv_set_minibatch_per_epoch(opt.sample_num/opt.batchSize)

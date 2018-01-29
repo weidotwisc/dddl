@@ -112,7 +112,7 @@ void asyncp2p_push_weights(float *weights) { asyncP2P->pushWeights(weights); }
 void asyncp2p_pull_weights(float *weights) { asyncP2P->pullWeights(weights); }
 int asyncp2p_get_epoch(){return asyncP2P->getEpoch();}
 void asyncp2p_set_minibatch_per_epoch(int mbpe){asyncP2P->setMinibatchPerEpoch(mbpe);}
-
+void  asyncp2p_set_total_epochs(int _t){asyncP2P->set_total_epochs(_t);}
 //////////////////
 // ASYNC D-PSGD decentralized  adv//
 //////////////////

@@ -403,16 +403,49 @@ function Trainer:learningRate(epoch)
    elseif self.opt.dataset == 'cifar100' then
       decay = epoch >= 122 and 2 or epoch >= 81 and 1 or 0
    end
+   -- Wei's additino 2018-01-26
    lr_scaling = 1.0
+   -- if(self.opt.dataset == 'imagenet') then
+   --    k = math.ceil(world_size / 8)
+   --    if(epoch > 5) then
+   -- 	 lr_scaling = k
+   -- 	 if(epoch >=91) then
+   -- 	    decay = 2 -- fix decay to be 2
+   -- 	    if(epoch <= 100) then
+   -- 	       lr_scaling = lr_scaling / 2
+   -- 	    elseif(epoch <=110) then
+   -- 	       lr_scaling = lr_scaling / 4
+   -- 	    else
+   -- 	       lr_scaling = lr_scaling / 8
+   -- 	    end
+   -- 	 end
+   --    else
+   -- 	 lr_scaling = 1+(k-1)/5*(epoch-1)
+   --    end
+	 
+   -- end
+   decay = math.floor((epoch - 1) / 25)
    if(self.opt.dataset == 'imagenet') then
       k = math.ceil(world_size / 8)
       if(epoch > 5) then
 	 lr_scaling = k
+	 
+	 if(epoch >=71) then
+	    decay = 2 -- fix decay to be 2
+	    if(epoch <= 85) then
+	       lr_scaling = lr_scaling / 4
+	    elseif(epoch <=100) then
+	       lr_scaling = lr_scaling / 10
+	    else
+	       lr_scaling = lr_scaling / 10
+	    end
+	 end
       else
 	 lr_scaling = 1+(k-1)/5*(epoch-1)
       end
-
+	 
    end
+   -- Wei's addition 2018-01-26
    return self.opt.LR * math.pow(0.1, decay)*lr_scaling
 end
 

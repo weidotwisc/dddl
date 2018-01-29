@@ -25,6 +25,7 @@ public:
   /* get epoch */
   int getEpoch();
   void setMinibatchPerEpoch(int mbpe);
+  void set_total_epochs(int _t){totalEpochs = _t;}
   virtual ~AsyncP2PAtom();
 
 private:
@@ -68,11 +69,19 @@ private:
   int epochTag; //  recv epoch
   int logisticsMasterRank; // rank of the logistics server
   int minibatchPerEpoch;
-
+  int totalEpochs;
   void logisticsThdBody();
   static void *staticLogisticsThdHelper(void *voidArgs);
   void startLogisticsThd();
   pthread_t logisticsTid;
+  void senderExit();
+  void recieverExit();
+  void gracefullyExit();
+
+  pthread_mutex_t senderExitFlagMtx;
+    bool senderExitFlag;
+    pthread_mutex_t recieverExitFlagMtx;
+    bool recieverExitFlag;
   /* end of logistics */
 
   // pthread related

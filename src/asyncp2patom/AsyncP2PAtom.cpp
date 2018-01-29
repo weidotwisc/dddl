@@ -14,7 +14,7 @@ namespace dlcomm {
 
 AsyncP2PAtom::AsyncP2PAtom(int _rank, int _worldSize, int _elemNum)
     : rank(_rank), worldSize(_worldSize), elemNum(_elemNum), outstanding(0),
-	  sendMsgCnt(0) , epoch(1), miniBatch(0){
+	  sendMsgCnt(0) , epoch(1), miniBatch(0),senderExitFlag(false), recieverExitFlag(false){
   leftRank = (_rank + _worldSize - 1) % _worldSize;
   rightRank = (_rank + 1) % _worldSize;
   sender = ((rank % 2 == 1) ? true : false); // odd  rank is sender, even rank is reciever
@@ -71,6 +71,11 @@ void AsyncP2PAtom::initPthreadRelated() {
   pthread_mutex_init(&(senderPCMtx), NULL);
   pthread_cond_init(&(senderPCEmpty), NULL);
   pthread_cond_init(&(senderPCFill), NULL);
+	if(sender){
+		pthread_mutex_init(&senderExitFlagMtx, NULL);
+	}else{
+		pthread_mutex_init(&recieverExitFlagMtx, NULL);
+	}
 
 }
 
@@ -109,8 +114,8 @@ void AsyncP2PAtom::recieverThdBody() {
   MPI_Status status;
   int toAckNum = 2;
   while (true) {
-    int err = MPI_Waitany(toAckNum, array_of_requests, &idx, &status);
-    int srcRank = status.MPI_SOURCE;
+	  int err = MPI_Waitany(toAckNum, array_of_requests, &idx, &status);
+	  int srcRank = status.MPI_SOURCE;
     int recvTag = status.MPI_TAG;
     MPI_Comm recvComm = (idx == 0) ? r1Comm : r2Comm;
     float *recvBuf = (idx == 0) ? recvBuf1 : recvBuf2;
@@ -124,7 +129,14 @@ void AsyncP2PAtom::recieverThdBody() {
     pthread_mutex_unlock(&recieverAtomMtx);
     MPI_Irecv(recvBuf, elemNum, dType, srcRank, recvTag, recvComm,
                 &array_of_requests[idx]);
+ 	pthread_mutex_lock(&recieverExitFlagMtx);
+    	if(recieverExitFlag){
+    		pthread_mutex_unlock(&recieverExitFlagMtx);
+		return;
+    	}
+    	pthread_mutex_unlock(&recieverExitFlagMtx);
   }
+
 }
 
 void AsyncP2PAtom::_senderSend(int idx) {
@@ -189,6 +201,14 @@ void AsyncP2PAtom::senderThdBody() {
     outstanding--;
     pthread_cond_signal(&outstandingCV);
     pthread_mutex_unlock(&outstandingMtx);
+
+    pthread_mutex_lock(&senderExitFlagMtx);
+    	if(senderExitFlag){
+    		pthread_mutex_unlock(&senderExitFlagMtx);
+    		//pthread_exit(NULL);
+    		return;
+    	}
+    	pthread_mutex_unlock(&senderExitFlagMtx);
   }
 }
 
@@ -321,6 +341,56 @@ void AsyncP2PAtom::pushWeights(float *weights) {
 	logMiniBatch(); // added on 2017-07-18
 }
 
+
+void AsyncP2PAtom::senderExit(){
+	// step 1: set senderExitFlag to be true
+  //std::cout<<"rank "<<rank<<" sender exiting step 1"<<std::endl;
+	pthread_mutex_lock(&senderExitFlagMtx);
+	senderExitFlag = true;
+	pthread_mutex_unlock(&senderExitFlagMtx);
+	pthread_join(commTid, NULL);
+	// step 2: barrier on the world, so that recievers will know senders won't trigger communication anymore
+	//std::cout<<"rank "<<rank<<" sender exiting step 2"<<std::endl;
+	MPI_Barrier(MPI_COMM_WORLD);
+	//std::cout<<"rank "<<rank<<" sender exiting step 3"<<std::endl;
+	// step3: barrier on the world, so that senders and recievers both agree that they are going to exit
+	MPI_Barrier(MPI_COMM_WORLD);
+	//std::cout<<"rank "<<rank<<" sender exiting finished"<<std::endl;
+
+}
+
+void AsyncP2PAtom::recieverExit(){
+	// step1 barrier on the world, so recievers know that senders won't trigger communication anymore
+  //std::cout<<"rank "<<rank<<" reciever exiting step 1"<<std::endl;
+	MPI_Barrier(MPI_COMM_WORLD);
+	// step 2 set recieverExitFlag to be true and join the communication thread
+	//std::cout<<"rank "<<rank<<" reciever exiting step 2"<<std::endl;
+	pthread_mutex_lock(&recieverExitFlagMtx);
+	recieverExitFlag = true;
+	pthread_mutex_unlock(&recieverExitFlagMtx);
+	pthread_join(commTid, NULL);
+	if(rank == logisticsMasterRank){
+		pthread_join(logisticsTid, NULL);
+	}
+	//std::cout<<"rank "<<rank<<" reciever exiting step 3"<<std::endl;
+	// step 3 whole world does a barrier
+	MPI_Barrier(MPI_COMM_WORLD);
+	//std::cout<<"rank "<<rank<<" reciever exiting finished"<<std::endl;
+
+}
+
+/**
+ * added on 2017-09-18
+ * (1) senders:
+ */
+void AsyncP2PAtom::gracefullyExit(){
+	if(sender){
+		senderExit();
+	}else{
+		recieverExit();
+	}
+}
+
 void AsyncP2PAtom::logMiniBatch(){
 	miniBatch++;
 	if(miniBatch%logFreq==0){
@@ -330,6 +400,9 @@ void AsyncP2PAtom::logMiniBatch(){
 		MPI_Status epochStatus;
 		MPI_Recv(&_epoch, 1, MPI_INT, logisticsMasterRank, epochTag ,logisticsComm,  &epochStatus);
 		epoch = _epoch;
+		if(epoch> totalEpochs){
+			this->gracefullyExit();
+		}
 	}
 }
 

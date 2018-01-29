@@ -54,7 +54,7 @@ void testAsyncAtom(){
 
 	// step 1 initialize elemNum
 	int elemNum = 100000;
-	int mbpe = 1000;
+	int mbpe = 1;
 	int nEpochs = 10;
 	asyncp2p_init(elemNum);
 	asyncp2p_set_minibatch_per_epoch(mbpe);
@@ -75,10 +75,13 @@ void testAsyncAtom(){
 	while(i <= nEpochs){
 		calculateGradients();
 		cnt++;
+		std::cout<<"rank "<<rank<<" i"<<i<<" cnt"<<cnt<<std::endl;
 		asyncp2p_pull_weights(weights);
 		applyGradients();
 		asyncp2p_push_weights(weights);
+		//sleep(1);
 		i = asyncp2p_get_epoch();
+		std::cout<<"asyncp2p_get_epoch "<<i<<std::endl;
 		//if(rank == 1){
 		  if(i != preEpoch){
 		    preEpoch = i;
@@ -93,11 +96,16 @@ void testAsyncAtom(){
 
 	// step 5 examine what are in the weights
 	if(rank == 0){
+	  float *data = (float* )malloc(sizeof(float) * elemNum);
+	  dlcomm::CudaUtils::memcpyDevice2Host(data, weights, sizeof(float)*elemNum);
 		for(int i = 0; i < 10; ++i){
-			std::cout<<weights[i]<<" ";
+			std::cout<<data[i]<<" ";
 		}
+		free(data);
 		std::cout<<std::endl;
 	}
+
+	
 }
 
 void testAsyncP2PAdv(){
@@ -164,10 +172,10 @@ void testAsyncP2PAdv(){
  * Test Asyncp2pAtom protocol
  */
 int main(int argc , char **argv){
-  //std::cout<<"Test Asyncp2p Atom protocol"<<std::endl;
-  //	testAsyncAtom();
-	std::cout<<"Test Asyncp2pAdv protocol"<<std::endl;
-	testAsyncP2PAdv();
+  std::cout<<"Test Asyncp2p Atom protocol"<<std::endl;
+  testAsyncAtom();
+  //	std::cout<<"Test Asyncp2pAdv protocol"<<std::endl;
+  //	testAsyncP2PAdv();
 }
 
 

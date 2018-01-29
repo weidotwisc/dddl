@@ -266,6 +266,7 @@ void AsyncP2PAtom::logisticsThdBody(){
 	    if(_epoch > totalEpochs){
 	      notifyJobsDoneNum++;
 	      if(notifyJobsDoneNum == worldSize){
+		std::cout<<"[AsyncP2PAtom] logisticsThdBody() exit"<<std::endl;
 		return;
 	      }	
 	    }
@@ -284,7 +285,7 @@ void *AsyncP2PAtom::staticLogisticsThdHelper(void *voidArgs){
 
 void AsyncP2PAtom::startLogisticsThd(){
 	logistics_thd_args *lta = new logistics_thd_args(this);
-	  int pcerr = pthread_create(&commTid, NULL, &(AsyncP2PAtom::staticLogisticsThdHelper),
+	  int pcerr = pthread_create(&logisticsTid, NULL, &(AsyncP2PAtom::staticLogisticsThdHelper),
 	                             (void *)lta);
 	  if (!pcerr) {
 	    // successfully create the thread
@@ -367,9 +368,11 @@ void AsyncP2PAtom::senderExit(){
 }
 
 void AsyncP2PAtom::recieverExit(){
+  std::cout<<"[AsynP2PAtom]"<<" recieverExit() beginning"<<std::endl;
 	// step1 barrier on the world, so recievers know that senders won't trigger communication anymore
   //std::cout<<"rank "<<rank<<" reciever exiting step 1"<<std::endl;
 	MPI_Barrier(MPI_COMM_WORLD);
+	std::cout<<"[AsyncP2PAtom]" <<"recieverExit() after first barrier"<<std::endl;
 	// step 2 set recieverExitFlag to be true and join the communication thread
 	//std::cout<<"rank "<<rank<<" reciever exiting step 2"<<std::endl;
 	pthread_mutex_lock(&recieverExitFlagMtx);
@@ -408,8 +411,9 @@ void AsyncP2PAtom::logMiniBatch(){
 		MPI_Status epochStatus;
 		MPI_Recv(&_epoch, 1, MPI_INT, logisticsMasterRank, epochTag ,logisticsComm,  &epochStatus);
 		epoch = _epoch;
+		std::cout<<"[AsyncP2PAtom] epoch"<<epoch<<" totalEpochs"<<totalEpochs<<std::endl;
 		if(epoch> totalEpochs){
-		  std::cout<<"rank "<<rank<<" about to gracefully exit"<<std::endl;
+		  std::cout<<"[AsyncP2PAtom]rank "<<rank<<" about to gracefully exit"<<std::endl;
 			this->gracefullyExit();
 		}
 	}

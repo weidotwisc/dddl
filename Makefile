@@ -31,6 +31,9 @@ CUDA_OBJS := $(CUDA_SRC:%.cu=%.o)
 TEST_SRC := ./test/test.cpp
 TEST_OBJS := $(TEST_SRC:%.cpp=%.o)
 
+TEST_ASYNC_ATOM_SRC := ./test/TestAsyncAtom.cpp
+TEST_ASYNC_ATOM_OBJS := $(TEST_ASYNC_ATOM_SRC:%.cpp=%.o)
+
 NVCC ?= nvcc
 
 DLCOMM_CXXFLAGS := $(CXXFLAGS) -std=c++11 -O3 -I$(CUDA_HOME)/include/ -I$(DLCOMM_HOME)/src   -fpic -shared 
@@ -92,6 +95,8 @@ DLCOMMLIB := $(LIBDIR)/libdlcomm.so
 
 ./test/%.o: ./test/%.cpp	
 	$(CXX) -O3 -c -I$(CUDA_HOME)/include/ -I${DLCOMM_HOME} -I${DLCOMM_HOME}/include $< -o $@
+	
+
 all:libdlcomm
 
 $(DLCOMMLIB):	$(DLCOMM_OBJS)  $(DLCOMM_SYNCP2P_OBJS) $(DLCOMM_SYNCP2PADV_OBJS) $(DLCOMM_ASYNCP2P_OBJS) $(DLCOMM_ASYNCP2PADV_OBJS) $(DLCOMM_CHORD_OBJS)  $(DLCOMM_ASYNCP2PATOM_OBJS) $(DLCOMM_COMPRESSION_OBJS) $(CUDA_OBJS) $(UTILS_OBJS)	$(LIBDIR) 
@@ -110,5 +115,7 @@ libdlcomm: $(DLCOMMLIB)
 dlcommtest: $(DLCOMMLIB) $(TEST_OBJS)
 	$(CXX)  $(TEST_OBJS) -o "$@" -L${DLCOMM_HOME}/lib -ldlcomm
 
+testasync: $(DLCOMMLIB) $(TEST_ASYNC_ATOM_OBJS)
+	$(CXX)  $(TEST_ASYNC_ATOM_OBJS) -o "$@" -L${DLCOMM_HOME}/lib -ldlcomm
 clean:
 	$(RM) -fr dlcommtest ./lib ./include *.o ./src/*.o ./src/syncp2p/*.o ./src/syncp2padv/*.o ./src/asyncp2p/*.o ./src/asyncp2padv/*.o ./src/chord/*.o ./src/asyncp2patom/*.o  ./src/compression/*.o ./test/*.o ./cuda/*.o ./utils/*.o

@@ -31,15 +31,15 @@ AsyncP2PAtom::AsyncP2PAtom(int _rank, int _worldSize, int _elemNum)
   }
   initMPIRelated();
   initPthreadRelated();
-  startCommThd();
-
-  if(rank == logisticsMasterRank){
-	  startLogisticsThd();
-  }
+  
 }
 
 void AsyncP2PAtom::initWBuf(float *weightsOnDevice) {
   CudaUtils::memcpyDevice2Host(wBuf, weightsOnDevice, elemSz);
+  startCommThd(); // bug fix on 2018-01-29, makes sure that comm threads are started after the weights are properly initialized
+  if(rank == logisticsMasterRank){
+	  startLogisticsThd();
+  }
 }
 
 void AsyncP2PAtom::initMPIRelated() {
@@ -255,13 +255,20 @@ void AsyncP2PAtom::logisticsThdBody(){
 	  MPI_Request minibatchRequest;
 	  MPI_Irecv(&miniBatchBuf, 1, MPI_INT, MPI_ANY_SOURCE, minibatchTag, logisticsComm, &minibatchRequest);
 	  MPI_Status minibatchStatus;
-
+	  int notifyJobsDoneNum = 0;
+	  int _epoch = 1;
 	  while (true) {
 		int err=  MPI_Wait(&minibatchRequest, &minibatchStatus);
 		int srcRank = minibatchStatus.MPI_SOURCE;
 	    totalMinibatch += miniBatchBuf;
-	    int _epoch = totalMinibatch / minibatchPerEpoch + 1; // epoch starts from 1
+	    _epoch = totalMinibatch / minibatchPerEpoch + 1; // epoch starts from 1
 	    MPI_Send(&_epoch, 1, MPI_INT, srcRank, epochTag, logisticsComm);
+	    if(_epoch > totalEpochs){
+	      notifyJobsDoneNum++;
+	      if(notifyJobsDoneNum == worldSize){
+		return;
+	      }	
+	    }
 	    MPI_Irecv(&miniBatchBuf, 1, MPI_INT, MPI_ANY_SOURCE, minibatchTag, logisticsComm, &minibatchRequest);
 	  }
 
@@ -369,6 +376,7 @@ void AsyncP2PAtom::recieverExit(){
 	recieverExitFlag = true;
 	pthread_mutex_unlock(&recieverExitFlagMtx);
 	pthread_join(commTid, NULL);
+	std::cout<<"rank "<<rank<<" commTid joined"<<std::endl;
 	if(rank == logisticsMasterRank){
 		pthread_join(logisticsTid, NULL);
 	}
@@ -401,6 +409,7 @@ void AsyncP2PAtom::logMiniBatch(){
 		MPI_Recv(&_epoch, 1, MPI_INT, logisticsMasterRank, epochTag ,logisticsComm,  &epochStatus);
 		epoch = _epoch;
 		if(epoch> totalEpochs){
+		  std::cout<<"rank "<<rank<<" about to gracefully exit"<<std::endl;
 			this->gracefullyExit();
 		}
 	}

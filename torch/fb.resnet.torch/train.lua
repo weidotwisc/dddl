@@ -49,6 +49,7 @@ function init_dlcomm_related(opt, parameters)
 	 dlcomm.asyncp2p_init(parameters:size()[1])
 	 dlcomm.asyncp2p_set_minibatch_per_epoch(opt.sample_num/opt.batchSize)
 	 dlcomm.asyncp2p_set_total_epochs(opt.nEpochs)
+	 print('asyncp2p set total_epochs ', opt.nEpochs)
       elseif(opt.solver == "asyncp2padv") then
 	 dlcomm.asyncp2padv_init(parameters:size()[1], opt.extraLines)
 	 dlcomm.asyncp2padv_set_minibatch_per_epoch(opt.sample_num/opt.batchSize)
@@ -61,7 +62,9 @@ function init_dlcomm_related(opt, parameters)
 	 --parameters:div(world_size)
       end
       if(opt.solver == "asyncp2p" ) then
+	 
 	 dlcomm.asyncp2p_init_wbuf(parameters)
+	 
       end
       if(opt.solver == "asyncp2padv") then
 	 dlcomm.asyncp2padv_init_wbuf(parameters)
@@ -237,8 +240,10 @@ function Trainer:train(epoch, dataloader)
       elseif(self.opt.solver == 'syncp2padv') then
 	 dlcomm.syncp2padv_pull_weights(self.params)
 	 self.params:div(3)
-      elseif(self.opt.solver == 'asyncp2p') then 
+      elseif(self.opt.solver == 'asyncp2p') then
+	 
 	 dlcomm.asyncp2p_pull_weights(self.params)
+	 
       elseif(self.opt.solver == 'asyncp2padv') then
 	 --dlcomm.asyncp2padv_push_gradients(self.gradParams)
       elseif(self.opt.test_mysgd) then
@@ -268,7 +273,9 @@ function Trainer:train(epoch, dataloader)
 	 -- do nothing
 	 
       elseif(self.opt.solver == 'asyncp2p') then
+	 
 	 dlcomm.asyncp2p_push_weights(self.params)
+	 
       elseif(self.opt.solver == 'asyncp2padv') then
 	 cutorch.synchronize()
 	 dlcomm.asyncp2padv_push_gradients(self.gradParams)

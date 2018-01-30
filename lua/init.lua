@@ -75,7 +75,7 @@ function dlcomm.asyncp2p_init(cnt)
 end
 
 function dlcomm.asyncp2p_init_wbuf(t)
-   _ldlcomm.asyncp2p_push_weights(t:storage())
+   _ldlcomm.asyncp2p_init_wbuf(t:storage())
 end
 
 function dlcomm.asyncp2p_push_weights(t)

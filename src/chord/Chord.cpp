@@ -194,6 +194,9 @@ void Chord::recieverThdBody() {
 }
 
 void Chord::_senderSend(int idx) {
+  /*std::clock_t start;
+  double duration;
+  start = std::clock();*/
   // step 1 send to my target
   float *sBuf = sendBuf3;
   int dest = chord.at(idx);
@@ -207,7 +210,13 @@ void Chord::_senderSend(int idx) {
   MPI_Status status;
   comm = r3Comm;
   MPI_Recv(rBuf, elemNum, dType, source, tag, comm, &status);
-
+  //duration = ( std::clock() - start ) / (double) CLOCKS_PER_SEC;
+  //std::cout<<"rank"<<rank<<"_sendSend "<<elemSz<<" bytes in "<<duration<<"seconds"<<std::endl;
+  /*(if(rank == 1){
+      double _s = 200000;
+      
+      usleep(_s);
+      }*/
   // step 3 average weights
   pthread_mutex_lock(&pullWeightsMtx);
   avgWeights(sBuf, rBuf);

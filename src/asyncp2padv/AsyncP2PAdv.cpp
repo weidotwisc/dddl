@@ -582,7 +582,7 @@ void AsyncP2PAdv::gracefullyExit(){
 /*end of main thread */
 
 
-/* logistics logic*/
+/* logistics logic, in main thread*/
 void AsyncP2PAdv::logMiniBatch(){
 	miniBatch++;
 	if(miniBatch%logFreq==0){

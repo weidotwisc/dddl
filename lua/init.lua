@@ -75,7 +75,7 @@ function dlcomm.asyncp2p_init(cnt)
 end
 
 function dlcomm.asyncp2p_init_wbuf(t)
-   _ldlcomm.asyncp2p_push_weights(t:storage())
+   _ldlcomm.asyncp2p_init_wbuf(t:storage())
 end
 
 function dlcomm.asyncp2p_push_weights(t)
@@ -92,6 +92,10 @@ end
 
 function dlcomm.asyncp2p_set_minibatch_per_epoch(mbpe)
    _ldlcomm.asyncp2p_set_minibatch_per_epoch(mbpe)
+end
+
+function dlcomm.asyncp2p_set_total_epochs(e)
+   return _ldlcomm.asyncp2p_set_total_epochs(e)
 end
 
 ---- asyncp2padv ---

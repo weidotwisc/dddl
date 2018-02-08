@@ -436,18 +436,21 @@ function Trainer:learningRate(epoch)
    
    if(self.opt.dataset == 'imagenet') then
       decay = math.floor((epoch - 1) / 25)
+      --decay = math.floor((epoch - 1) / 30)
       k = math.ceil(world_size / 8)
       if(epoch > 5) then
 	 lr_scaling = k
 	 
-	 if(epoch >=71) then
+	 if(epoch >=51) then
 	    decay = 2 -- fix decay to be 2
-	    if(epoch <= 85) then
+	    if(epoch <= 70) then -- e51-e70
+	       lr_scaling = lr_scaling / 1
+	    elseif(epoch <=80) then -- e71-e80
+	       lr_scaling = lr_scaling / 2
+	    elseif(epoch <=88) then -- e81-e88
 	       lr_scaling = lr_scaling / 4
-	    elseif(epoch <=100) then
-	       lr_scaling = lr_scaling / 10
-	    else
-	       lr_scaling = lr_scaling / 10
+	    else  -- e89-e90
+	       lr_scaling = lr_scaling / 8
 	    end
 	 end
       else

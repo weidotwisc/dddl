@@ -57,6 +57,17 @@ then
      export NVCC=${CUDA_HOME}/bin/nvcc
      export CXX=g++
      source /u/hzhang1/torch/install/bin/torch-activate
+elif [ x$DLCOMM_PLATFORM == "xf48" ]
+then
+     echo "f48 machines"
+     export MPI_HOME=/mnt/glusterfs/GVolStrp1/MPI/OMPI311_cu92
+     export MPICXX=${MPI_HOME}/bin/mpicxx
+     export MPI_INCL_DIR=${MPI_HOME}/include
+     export MPI_LIB_DIR=${MPI_HOME}/lib
+     export CUDA_HOME=/usr/local/cuda-9.2/
+     export NVCC=${CUDA_HOME}/bin/nvcc
+     export CXX=g++
+     
 else
      echo "Default"
      export MPI_HOME=/usr

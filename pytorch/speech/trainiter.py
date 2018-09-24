@@ -1,0 +1,473 @@
+"""Bidirectional RNN acoustic model SGD training"""
+
+# ULI
+import pyblc                                                                   
+import os
+import torch
+import numpy as np
+pyblc.sncInitMPI("dummystring")
+rank = pyblc.sncQRank()
+Nranks = pyblc.sncQNranks()
+print('rank:'+str(rank)+' Nranks:'+str(Nranks))
+_rank=rank
+_world_size=Nranks
+if "OMPI_COMM_WORLD_LOCAL_RANK" in os.environ:
+    locrank = int(os.environ["OMPI_COMM_WORLD_LOCAL_RANK"])
+    print("Setting device to "+str(locrank))
+    gpuid = locrank
+    # print("setting cuda visible devices to "+str(gpuid))
+    # os.environ["CUDA_VISIBLE_DEVICES"] = str(gpuid)
+    torch.cuda.set_device(gpuid)
+    print("torch device set to: "+str(torch.cuda.current_device()))
+else:
+    gpuid = 0
+# ULI
+import argparse
+import cfg
+import h5py
+import logging
+import math
+import os
+import pickle
+import sys
+import tmpcache
+import time
+import torch
+import torch.nn as nn
+import torch.optim as optim
+from torch.utils.data import DataLoader
+from speechdata import scramble
+from speechdata import SubsetSequentialSampler
+from speechdata import SpeechHDF5Dataset
+import model
+from torch.autograd import Variable
+from get_para import get_parameters
+
+# To replace w/ PYBLC
+#from python_cpp.python._ext import c_side
+# To replace w/ PYBLC
+
+# ULI
+sync_mode=5
+# ULI
+
+# WEI  2018-09-17 decentralized sgd
+sync_mode=6 # syncp2p
+sync_mode=7 # syncp2padv
+sync_mode=8 # asyncp2p
+sync_mode=9 # asyncp2padv (gossip, chord)
+# WEI 2018-09-17 decentralized sgd
+
+def count_parameters(model):
+    return sum(p.numel() for p in model.parameters() if p.requires_grad)
+
+# move the epoch method from model.py to here
+iter = 0
+_gParams=None
+_gGrad=None
+
+# ULI
+def bld_descr(model):
+    L = []
+    sz = 0
+    print(">>>>>>>>>>>>>>>>>>>>")
+    # for name, param in model.state_dict().items():
+    for param in model.parameters():
+        # print("  ~ "+name)
+        if param.requires_grad:
+            L.append(4*torch.numel(param))
+            L.append(param.data_ptr())
+            sz += 4*torch.numel(param)
+    L = np.asarray(L,dtype=np.uint64)
+    print(type(L))
+    print(L)
+    print("<<<<<<<<<<<<<<<<<<<<<")
+    return L,sz
+# ULI
+
+def epoch(net,optimizer,criterion,source):
+    rhdl = 0
+    global iter
+    net.train()
+    global logger
+    global _world_size
+    totLoss = 0.0
+    count = 0.0
+    wei_cnt = 0
+    start = time.perf_counter()
+    # ld_cnt = 0
+    # _fea=torch.FloatTensor()
+    # _lab=torch.FloatTensor()
+    
+    # for _fea, _lab in source:
+    #     ld_cnt = ld_cnt + 1
+        #     if(ld_cnt == 1):
+    #         break
+    #print("fea size:", _fea.size())
+    #print("lab size:", _lab.size())
+
+    # ULI
+    if sync_mode==1 or sync_mode==2 or sync_mode==4:
+        wdscr,bsize = bld_descr(net)
+        print("Prep buf for number of bytes in parameters "+str(bsize))
+        bhdl = pyblc.sncPrepareCudaHostBuffer(bsize)
+        print("prepared host buffer")
+        pyblc.sncBroadcastmulti(wdscr,bhdl,1.0)
+    elif sync_mode==3 or sync_mode==5:
+        import pyddl
+        if "DDL_OPTIONS" in os.environ:
+            ddl_opts = os.environ["DDL_OPTIONS"]
+            pyddl.ddl_init(ddl_opts)
+        else:
+            print("ERROR: Mode 3 requires DDL_OPTIONS to be set!\n")
+            exit()
+        wdscr,bsize = bld_descr(net)
+        print("Prep buf for number of bytes in parameters "+str(bsize))
+        bhdlh = pyblc.sncPrepareCudaHostBuffer(bsize)
+        bhdld = pyblc.sncPrepareCudaDevBuffer(bsize)
+        print("prepared dev buffer")
+        pyblc.sncBroadcastmulti(wdscr,bhdld,1.0)
+    elif sync_mode==6: # syncp2p Wei 2018-09-18
+        wdscr,bsize = bld_descr(net)
+        print("Prep buf for number of bytes in parameters "+str(bsize))
+        bhdld = pyblc.sncPrepareCudaDevBuffer(bsize)
+        print("prepared dev buffer")
+        pyblc.sncBroadcastmulti(wdscr,bhdld,1.0)
+        
+    # ULI
+
+    for fea, lab in source:
+        ss = time.perf_counter()
+        ##        while True:
+        #s = time.perf_counter()
+        fea = Variable(fea.cuda())
+        #fea = Variable(_fea.cuda())
+        #e = time.perf_counter()
+        #logger.debug("fea time = {:.12f}s".format(e-s))
+        
+        #s = time.perf_counter()
+        #lab = Variable(_lab.long().view(-1).cuda())
+        lab = Variable(lab.long().view(-1).cuda())
+        #e = time.perf_counter()
+        #logger.debug("lab time = {:.12f}s".format(e-s))
+        
+        #s = time.perf_counter()
+        optimizer.zero_grad()
+        #e = time.perf_counter()
+        #logger.debug("zero time = {:.12f}s".format(e-s))
+        
+        #s = time.perf_counter()
+        out = net(fea)
+        #logger.debug("forward time = {:.12f}s".format(e-s))
+            
+        #s = time.perf_counter()
+        loss = criterion(out,lab)
+        #e = time.perf_counter()
+        #logger.debug("crit time = {:.12f}s".format(e-s))
+        
+        #s = time.perf_counter()
+        loss.backward()
+        #e = time.perf_counter()
+        #logger.debug("backward time = {:.12f}s".format(e-s))
+        
+        #s = time.perf_counter()
+        total_norm = nn.utils.clip_grad_norm(net.parameters(), net.clip)
+        if net.clip / (total_norm + 1e-6) < 1:
+            net.clipN += 1
+        #e = time.perf_counter()
+        #logger.debug("clip time = {:.12f}s".format(e-s))
+            
+        # ULI
+        if sync_mode==2 and rhdl!=0:
+            pyblc.sncWaitreducemulti(rhdl)                                   # make sure background comp finished 
+            pyblc.sncRetrievereducemulti(wdscr,bhdl,1.0/Nranks)
+            rhdl=0
+        if sync_mode==5 and rhdl!=0:
+            pyddl.ddl_retrievereduce(rhdl)
+            pyblc.sncDistribFloatBuffers(wdscr,bhdld,1.0/Nranks) 
+        # ULI
+
+        #s= time.perf_counter()        
+        optimizer.step()
+        
+        if sync_mode==1:
+            pyblc.sncAllreducemulti(wdscr,bhdl,1.0/Nranks)
+        elif sync_mode==2:
+            rhdl = pyblc.sncSubmitreducemulti(wdscr,bhdl,1.0)
+        elif sync_mode==3:
+            pyblc.sncGatherFloatBuffers(wdscr,bhdld)
+            rv = pyddl.ddl_allreduce_sum(bhdld,int(bsize/4))
+            if rv != 0:
+                print(" PyDDL return code not 0! "+str(rv))
+            pyblc.sncDistribFloatBuffers(wdscr,bhdld,1.0/Nranks)
+        elif sync_mode==5:
+            pyblc.sncGatherFloatBuffers(wdscr,bhdld)  
+            rhdl = pyddl.ddl_submitreduce(bhdld,int(bsize/4))
+        elif sync_mode==6:
+            pyblc.p2pSyncPushPullWeights(wdscr,bhdl) ## followed sncBroadcastmulti
+        #e = time.perf_counter()
+        #logger.debug("apply time = {:.12f}s".format(e-s))
+        
+        #s = time.perf_counter()
+        totLoss += loss.data[0] * fea.data.size()[0]
+        count += fea.data.size()[0]
+        #e = time.perf_counter()
+        if(_rank == 0):
+            logger.debug("loss = {:.12f}".format(totLoss/count))
+        #logger.debug("cnt time = {:.12f}s".format(e-s))
+        ee = time.perf_counter()
+        if(_rank == 0):
+            logger.debug("one iter time = {:.12f}s".format(ee-ss))
+        wei_cnt = wei_cnt + 1
+        iter = iter + 1
+            
+    # ULI
+    if sync_mode==2 and rhdl==0 and iter!=0:
+        print("ERROR in retrieval!, no rhdl")
+    if sync_mode==2 and rhdl!=0:
+        pyblc.sncWaitreducemulti(rhdl)                                   # make sure background comp finished 
+        pyblc.sncRetrievereducemulti(wdscr,bhdl,1.0/Nranks)
+        rhdl=0   
+    if sync_mode==5 and rhdl!=0: # bug fix 2018-09-12, Wei: so that every learner gets the same weight in the end
+        pyddl.ddl_retrievereduce(rhdl)
+        pyblc.sncDistribFloatBuffers(wdscr,bhdld,1.0/Nranks) 
+        
+    # ULI
+
+    end = time.perf_counter()  
+    #logger.debug("total time = {:.12f}s cnt {}".format(end-start, wei_cnt))
+    logger.debug("total time = {:.12f}s cnt {}".format(end-start, wei_cnt))
+    return totLoss/count
+
+def loss(net,criterion,source):
+    net.eval()
+    loss = 0.0
+    count = 0.0
+    for fea, lab in source:
+        fea = Variable(fea.cuda(),volatile=True)
+        lab = Variable(lab.long().view(-1).cuda())
+        out = net(fea)
+        loss += criterion(out,lab).data[0] * fea.data.size()[0]
+        count += fea.data.size()[0]
+    return loss/count
+
+
+#import importlib # Wei 2018-02-15
+#importlib.reload(sys) ## Wei 2018-02-15
+#sys.setdefaultencoding("utf-8") ## Wei 2018-02-15
+# handle command-line arguments
+parser = argparse.ArgumentParser(__doc__)
+parser.add_argument('--itr',default=0,type=int,help='iteration')
+parser.add_argument('--part',default=0,type=int,help='subiteration')
+parser.add_argument('--partN',default=1,type=int,help='# subiterations')
+parser.add_argument('--batch',default=cfg.batchN,type=int,help='batch size')
+parser.add_argument('--lr',default=cfg.lr,type=float,help='initial learning rate')
+parser.add_argument('--dropout',default=cfg.dropout,type=float,help='dropout rate')
+parser.add_argument('--momentum',default=cfg.momentum,type=float,help='momentum')
+parser.add_argument('--log',default='INFO',type=str,help='logging level')
+parser.add_argument('--anneal',default=10,type=int,
+                    help='Iteration to begin annealing')
+parser.add_argument('--factor',default=math.sqrt(0.5),type=float,
+                    help='annealing factor')
+
+parser.add_argument('--solver', default='single', type=str, help='solver type single|multi|...')
+parser.add_argument('--gpuID', default=0, type=int, help='gpu id in the single solver case')
+args = parser.parse_args()
+
+
+# configuration modifier
+cfg.batchN   = args.batch
+cfg.dropout  = args.dropout
+cfg.momentum = args.momentum
+if cfg.momentum == 0.0:
+    cfg.nesterov = False
+# scale down learning rate based on momentum (aim for same steady-state)
+cfg.lr       = args.lr * (1.0 - cfg.momentum)
+if(args.itr == 0):
+    cfg.lr = cfg.lr / 2 # Wei's hack 2018-4-14, use half learning rate to warmup
+cfg.paramDir = os.path.join(cfg.paramDir,str(cfg.batchN),str(args.lr),
+                            str(cfg.dropout),str(args.momentum),
+                            str(args.anneal))
+
+# output directory
+try:
+    if(_rank == 0): ## Wei 2018-04-11 only one guy does this
+        os.makedirs(cfg.paramDir)
+except:
+    if not os.path.isdir(cfg.paramDir):
+        raise
+# configure event logging
+fmt = '%(asctime)s - %(levelname)-8s - %(name)-8s - %(message)s'
+numeric_level = getattr(logging, args.log.upper(), None)
+if not isinstance(numeric_level, int):
+    raise ValueError('Invalid log level: %s' % args.log)
+logging.basicConfig(format=fmt,level=numeric_level,stream=sys.stdout)
+logger = logging.getLogger('trainiter.py')
+
+
+# set the seed for reproducibility
+if args.itr == 0 and args.part == 0:
+    # torch.manual_seed(cfg.seed)
+    # if torch.cuda.is_available():
+    #     torch.cuda.manual_seed(cfg.seed)
+    torch.manual_seed(cfg.seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed(cfg.seed)
+else:
+    ckpt = args.itr if args.part == 0 else args.itr + 1
+    logger.info('Loading %s'%(os.path.join(cfg.paramDir,'%d.rng'%(ckpt))))
+    rng_state = torch.load(os.path.join(cfg.paramDir,'%d.rank%d.rng'%(ckpt, _rank)))
+    torch.set_rng_state(rng_state)
+    if torch.cuda.is_available():
+        logger.info('Loading %s'%(os.path.join(cfg.paramDir,'%d.curng'%(ckpt))))
+        rng_state = torch.load(os.path.join(cfg.paramDir,'%d.rank%d.curng'%(ckpt, _rank)))
+        torch.cuda.set_rng_state(rng_state)
+    
+# cache data in /tmp for speed -- class cleans up on exit
+# cache = tmpcache.TmpCache()
+# trainData = cache.cache(cfg.trainData)
+# heldData = cache.cache(cfg.heldData)
+trainData = cfg.trainData
+heldData = cfg.heldData
+# training data
+logger.debug('Setting up training data access')
+trnF = h5py.File(trainData,'r')
+# assume index file is generated separately
+trnD = SpeechHDF5Dataset(trnF,cfg.seqN,cfg.indexFile)
+# if args.part == 0:
+#     step = scramble(cfg.seqN)[args.itr]
+#     indexL = [i for i in range(step,len(trnD),cfg.seqN)]
+#     randL  = [indexL[j] for j in torch.randperm(len(indexL))]
+#     inc = float(len(indexL)) / args.partN
+#     for i in range(args.partN):
+#         beg = int(i * inc)
+#         end = len(indexL) if i == args.partN - 1 else int((i+1)*inc)
+#         partFile = os.path.join(cfg.paramDir,'part.%d'%(i))
+#         with open(partFile,'wb') as partF:
+#             pickle.dump(randL[beg:end],partF,pickle.HIGHEST_PROTOCOL)
+# partFile = os.path.join(cfg.paramDir,'part.%d'%(args.part))
+# with open(partFile,'rb') as partF:
+#     partL = pickle.load(partF)
+
+# note below is Wei's hack so that we dont write into the same file
+step = scramble(cfg.seqN)[args.itr]
+indexL = [i for i in range(step,len(trnD),cfg.seqN)]
+randL  = [indexL[j] for j in torch.randperm(len(indexL))]
+inc = float(len(indexL)) / args.partN
+beg = int(args.part * inc) # Wei instead of i, we put args.part here
+end = len(indexL) if args.part == args.partN - 1 else int((args.part+1)*inc)
+partL=randL[beg:end]
+##if(args.solver != 'single'):
+if sync_mode==1 or sync_mode==2 or sync_mode==4 or sync_mode==3 or sync_mode==5:
+    partFile = os.path.join(cfg.paramDir,'part.epoch%d'%(args.itr))
+    if(_rank == 0):
+        with open(partFile,'wb') as partF:
+            pickle.dump(randL[beg:end],partF,pickle.HIGHEST_PROTOCOL)
+    pyblc.sncBarrier()
+    # PY_BLC
+    #c_side.py_mpi_barrier()
+    # end of PY_BLC
+    with open(partFile,'rb') as partF:
+        partL = pickle.load(partF)
+        totalSz = len(partL)
+        _sz = (totalSz//_world_size)+1 # sz per learner
+        szDiff = _sz*_world_size - totalSz
+        partL = partL + [partL[i] for i in range(szDiff)]
+        partLs = [partL[i*_sz:(i+1)*_sz] for i in range(_world_size)]
+        partL = partLs[_rank]
+
+# end of Wei's hack
+trnS = SubsetSequentialSampler(partL)
+quota_per_learner=math.ceil(float(len(partL))/float(cfg.batchN))
+logger.info('trnD len: %d, partL len: %d, quota_per_learner: %d', len(trnD), len(partL), quota_per_learner)
+
+trnLoader = DataLoader(trnD,batch_size=cfg.batchN,sampler=trnS,num_workers=1,pin_memory=True)
+
+# held-out data
+logger.debug('Setting up held-out data access')
+hldF = h5py.File(heldData,'r')
+hldD = SpeechHDF5Dataset(hldF,cfg.seqN)
+hldS = SubsetSequentialSampler(hldD.nonoverlapping())
+hldLoader = DataLoader(hldD,batch_size=cfg.batchN,sampler=hldS,num_workers=1,pin_memory=True)
+
+# initialize the model
+logger.debug('Initializing model')
+logger.debug('CUDNN OK? %s' % (torch.backends.cudnn.is_acceptable(torch.cuda.FloatTensor(1))))
+logger.debug('CUDNN-VERSION= %d' % (torch.backends.cudnn.version()))
+rnn  = model.RNNModel(cfg.type_,cfg.inN,cfg.hidN,cfg.layerN,cfg.projN,
+                      cfg.outN,clip=cfg.clip,dropout=cfg.dropout)
+if args.itr == 0 and args.part == 0:
+    if(_rank == 0): # Wei's hack
+        torch.save(rnn.state_dict(), os.path.join(cfg.paramDir,'%d.rnn'%(args.itr)))
+else:
+    ckpt = args.itr if args.part == 0 else args.itr + 1
+    logger.info('Loading %s'%(os.path.join(cfg.paramDir,'%d.rnn'%(ckpt))))
+    rnn.load_state_dict(torch.load(os.path.join(cfg.paramDir,'%d.rnn'%(ckpt))))
+
+# added by Wei 2018-03-05 data parallel 
+##rnn = nn.DataParallel(rnn)
+
+
+rnn.cuda()
+
+
+# initialize the optimizer and loss, with annealing
+logger.debug('Initializing optimizer')
+
+optimizer = optim.SGD(rnn.parameters(),cfg.lr,cfg.momentum,
+                      cfg.dampening,cfg.weight_decay,cfg.nesterov)
+if args.itr != 0 or args.part != 0:
+    ckpt = args.itr if args.part == 0 else args.itr + 1
+    logger.info('Loading %s'%(os.path.join(cfg.paramDir,'%d.opt'%(ckpt))))
+    optimizer.load_state_dict(torch.load(os.path.join(cfg.paramDir,'%d.opt'%(ckpt))))
+
+if args.itr < args.anneal:
+    _lr_scaling = float(_world_size * cfg.batchN) / 256.0 # TODO TOCHECK: Wei 2018-09-12 
+    last_lr = optimizer.param_groups[0]['lr']
+    orig_lr = args.lr * (1.0 - cfg.momentum)
+    logger.debug('last_lr %f orig_lr %f at epoch %d' %(last_lr, orig_lr, args.itr))
+    optimizer.param_groups[0]['lr'] = last_lr + (orig_lr*(_lr_scaling-1)/(args.anneal))
+    logger.debug('real_lr %f at epoch %d' %(optimizer.param_groups[0]['lr'], args.itr))
+
+if args.itr >= args.anneal and args.part == 0:
+    optimizer.param_groups[0]['lr'] *= args.factor
+
+xent = nn.CrossEntropyLoss()
+xent.cuda()
+n_elems = count_parameters(rnn)
+logger.info("RNN #elems {}".format(n_elems))
+# train model
+logger.debug('Starting epoch %d part %d' % (args.itr, args.part))
+trnLoss = epoch(rnn, optimizer,xent,trnLoader) # Wei added on 2018-03-08
+logger.debug('Total # clipping events= %d' % (rnn.clipN))
+logger.info('train loss = %f'%(trnLoss))
+#sys.exit(0) # hacks added by Wei, added on 2018-02-27
+# compute held-out loss
+logger.debug('Computing held-out loss')
+hldLoss = loss(rnn, xent,hldLoader) # Wei added on 2018-03-08
+print('Loss=',hldLoss)
+logger.info('epoch= %d part= %d train= %f held: %f lr: %f' % 
+            (args.itr, args.part, trnLoss, hldLoss,
+             optimizer.param_groups[0]['lr']))
+
+# save parameters
+
+if(_rank == 0):
+    logger.info('Saving %s'%(os.path.join(cfg.paramDir,'%d.rnn'%(args.itr+1))))
+    
+    torch.save(rnn.state_dict(), os.path.join(cfg.paramDir,'%d.rnn'%(args.itr+1)))
+    logger.info('Saving %s'%(os.path.join(cfg.paramDir,'%d.opt'%(args.itr+1))))
+    torch.save(optimizer.state_dict(), os.path.join(cfg.paramDir,'%d.opt'%(args.itr+1)))
+
+logger.info('Saving %s'%(os.path.join(cfg.paramDir,'%d.rank%d.rng'%(args.itr+1,_rank))))
+torch.save(torch.get_rng_state(),os.path.join(cfg.paramDir,'%d.rank%d.rng'%(args.itr+1,_rank)))
+if torch.cuda.is_available():
+    logger.info('Saving %s'%(os.path.join(cfg.paramDir,'%d.rank%d.curng'%(args.itr+1,_rank))))
+    torch.save(torch.cuda.get_rng_state(),os.path.join(cfg.paramDir,'%d.rank%d.curng'%(args.itr+1, _rank)))
+    
+
+# clean up gracefully
+trnF.close()
+hldF.close()
+pyblc.sncBarrier()
+pyblc.sncFinalizeMPI()

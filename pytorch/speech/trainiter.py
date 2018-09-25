@@ -210,11 +210,11 @@ def epoch(net,optimizer,criterion,source):
             pyblc.sncGatherFloatBuffers(wdscr,bhdld)  
             rhdl = pyddl.ddl_submitreduce(bhdld,int(bsize/4))
         elif sync_mode==6:
-            pyblc.p2pSyncPushPullWeights(wdscr,bhdld) ## followed sncBroadcastmulti
+            pyblc.p2p_syncPushPullWeights(wdscr,bhdld) ## followed sncBroadcastmulti
         #e = time.perf_counter()
         #logger.debug("apply time = {:.12f}s".format(e-s))
         
-        #s = time.perf_counter()
+        #s = time.perx f_counter()
         totLoss += loss.data[0] * fea.data.size()[0]
         count += fea.data.size()[0]
         #e = time.perf_counter()
@@ -364,7 +364,7 @@ beg = int(args.part * inc) # Wei instead of i, we put args.part here
 end = len(indexL) if args.part == args.partN - 1 else int((args.part+1)*inc)
 partL=randL[beg:end]
 ##if(args.solver != 'single'):
-if sync_mode==1 or sync_mode==2 or sync_mode==4 or sync_mode==3 or sync_mode==5:
+if sync_mode==1 or sync_mode==2 or sync_mode==4 or sync_mode==3 or sync_mode==5 or sync_mode==6:
     partFile = os.path.join(cfg.paramDir,'part.epoch%d'%(args.itr))
     if(_rank == 0):
         with open(partFile,'wb') as partF:

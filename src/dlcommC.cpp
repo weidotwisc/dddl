@@ -70,6 +70,7 @@ void allreduce(float *buf, int count) {
 // SYNC D-PSGD //
 /////////////////
 dlcomm::SyncP2P *syncP2P;
+int syncp2p_init_flag = 0;
 void syncp2p_init(int elemenNum) {
   int rank = getRank();
   int worldSize = getWorldSize();
@@ -77,6 +78,13 @@ void syncp2p_init(int elemenNum) {
 }
 void syncp2p_push_pull_weights(float *weights) {
   syncP2P->pushAndPullWeights(weights);
+}
+void syncp2p_blc_push_pull_weights(float *weights, int elemNum){
+	if(syncp2p_init_flag == 0){
+		syncp2p_init_flag = 1;
+		syncp2p_init(elemNum);
+	}
+	syncp2p_push_pull_weights(weights);
 }
 
 ///////////////////////////////////////////////////

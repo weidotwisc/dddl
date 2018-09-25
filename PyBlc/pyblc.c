@@ -4,7 +4,7 @@
 #include <numpy/arrayobject.h>
 #include "blc_loader_interf.h"
 #include "blc_sync_interf.h"
-
+#include "dlcommC.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 static PyObject *
@@ -593,6 +593,45 @@ pyblc_auxCuMemCopy(PyObject *self, PyObject *args) {
   blcsnc_CuMemCopy(pTgt,pSrc,sz);
   return Py_BuildValue("K",0);                                                  /* return address of buffer */
 }
+
+/*******************************************************************************
+ * Takes a list of size, address, size, address, ... int64 numbers for buffers
+ * on GPU, averages with 2 neighbours nearby (left and right), copies the results
+ * from the supplied buffer into the fractured GPU locations supplied by the list.
+ *******************************************************************************/
+static PyObject *
+pyblc_p2pSyncPushPullWeights(PyObject *self, PyObject *args){
+  PyArrayObject *vec;
+  uint64_t *cvec;
+  unsigned long bhdl;
+  if (!PyArg_ParseTuple(args, "O!l",&PyArray_Type,  &vec, &bhdl))
+    return NULL;
+  if (NULL == vec)  return NULL;
+  if (vec->descr->type_num != NPY_UINT64) {
+    fprintf(stderr, "sync p2p descr type check failed \n");
+    return NULL;                           /* needs to be float */
+  }
+  if (vec->nd!=1) {
+    fprintf(stderr, "syncp2p array not dimension 1\n");
+    return NULL;
+  }
+  long L = vec->dimensions[0]; // L/2 is number of layers
+  cvec = (uint64_t *)vec->data; // get the nparray that holds pairs of len, ptr
+  //  fprintf(stderr, "Received vector for allreducemulti\n");
+
+  float *pBuf = (float *) bhdl;
+  long j,numW=0;
+  for (j=0;j<L;j+=2)
+    numW += cvec[j];                                                     /* compute number of floats to reduce */
+  numW /= sizeof(float);
+  //blcsnc_DeviceSync();
+  float scl_factor = 1.0f/3.0f;
+  blscsnc_FloatGatherGPUTensors(pBuf, cvec, L); // gather weights buffer from gpu to gpu pBuf, which is a flattened buffer
+  syncp2p_blc_push_pull_weights(pBuf, numW); // Wei 2018-09-25, use *blc* interface, which is a unified interface
+  blcsnc_FloatDistribGPUTensors(pBuf,cvec,L,scl_factor);
+  return Py_BuildValue("l", 1);
+}
+
 /*******************************************************************************
  * Set up the method table
  *******************************************************************************/
@@ -624,6 +663,8 @@ static PyMethodDef PyblcMethods[] = {
   {"sncRetrievereducemulti", pyblc_sncRetrieveallreducemulti, METH_VARARGS," collect result after wait back into weight buffers"},
   {"auxGetNPAptr", pyblc_auxGetNPAptr, METH_VARARGS," extract buffer address from numpy array "},
   {"auxCuMemCopy", pyblc_auxCuMemCopy, METH_VARARGS," wrapper around UVM cuda memcpy "},
+  {"p2p_syncPushPullWeights", pyblc_p2pSyncPushPullWeights, METH_VARARGS, " decentralized synchronous push and pull we\
+  ights"},
   {NULL,NULL,0,NULL}
 };
 

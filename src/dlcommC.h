@@ -31,6 +31,7 @@ void allreduce(float *buf, int cnt);
 /***************/
 void syncp2p_init(int elementNum);
 void syncp2p_push_pull_weights(float *weights);
+void syncp2p_blc_push_pull_weights(float *weights, int elemNum);
 
 /*************************************************/
 /* SYNC D-PSGD COMMUNICATION/COMPUTATION OVERLAP */

@@ -5,22 +5,6 @@ import pyblc
 import os
 import torch
 import numpy as np
-pyblc.sncInitMPI("dummystring")
-rank = pyblc.sncQRank()
-Nranks = pyblc.sncQNranks()
-print('rank:'+str(rank)+' Nranks:'+str(Nranks))
-_rank=rank
-_world_size=Nranks
-if "OMPI_COMM_WORLD_LOCAL_RANK" in os.environ:
-    locrank = int(os.environ["OMPI_COMM_WORLD_LOCAL_RANK"])
-    print("Setting device to "+str(locrank))
-    gpuid = locrank
-    # print("setting cuda visible devices to "+str(gpuid))
-    # os.environ["CUDA_VISIBLE_DEVICES"] = str(gpuid)
-    torch.cuda.set_device(gpuid)
-    print("torch device set to: "+str(torch.cuda.current_device()))
-else:
-    gpuid = 0
 # ULI
 import argparse
 import cfg
@@ -56,7 +40,29 @@ sync_mode=6 # syncp2p
 sync_mode=7 # syncp2padv
 sync_mode=8 # asyncp2p
 sync_mode=9 # asyncp2padv (gossip, chord)
+sync_mode=6
 # WEI 2018-09-17 decentralized sgd
+
+
+## set up mpi rank and gpuid
+pyblc.sncInitMPI("dummystring")
+rank = pyblc.sncQRank()
+Nranks = pyblc.sncQNranks()
+print('rank:'+str(rank)+' Nranks:'+str(Nranks))
+_rank=rank
+_world_size=Nranks
+if "OMPI_COMM_WORLD_LOCAL_RANK" in os.environ:
+    locrank = int(os.environ["OMPI_COMM_WORLD_LOCAL_RANK"])
+    print("Setting device to "+str(locrank))
+    gpuid = locrank
+    # print("setting cuda visible devices to "+str(gpuid))
+    # os.environ["CUDA_VISIBLE_DEVICES"] = str(gpuid)
+    torch.cuda.set_device(gpuid)
+    print("torch device set to: "+str(torch.cuda.current_device()))
+else:
+    gpuid = 0
+
+    
 
 def count_parameters(model):
     return sum(p.numel() for p in model.parameters() if p.requires_grad)
@@ -204,7 +210,7 @@ def epoch(net,optimizer,criterion,source):
             pyblc.sncGatherFloatBuffers(wdscr,bhdld)  
             rhdl = pyddl.ddl_submitreduce(bhdld,int(bsize/4))
         elif sync_mode==6:
-            pyblc.p2pSyncPushPullWeights(wdscr,bhdl) ## followed sncBroadcastmulti
+            pyblc.p2pSyncPushPullWeights(wdscr,bhdld) ## followed sncBroadcastmulti
         #e = time.perf_counter()
         #logger.debug("apply time = {:.12f}s".format(e-s))
         

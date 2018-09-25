@@ -626,7 +626,7 @@ pyblc_p2pSyncPushPullWeights(PyObject *self, PyObject *args){
   numW /= sizeof(float);
   //blcsnc_DeviceSync();
   float scl_factor = 1.0f/3.0f;
-  blscsnc_FloatGatherGPUTensors(pBuf, cvec, L); // gather weights buffer from gpu to gpu pBuf, which is a flattened buffer
+  blcsnc_FloatGatherGPUTensors(pBuf, cvec, L); // gather weights buffer from gpu to gpu pBuf, which is a flattened buffer
   syncp2p_blc_push_pull_weights(pBuf, numW); // Wei 2018-09-25, use *blc* interface, which is a unified interface
   blcsnc_FloatDistribGPUTensors(pBuf,cvec,L,scl_factor);
   return Py_BuildValue("l", 1);

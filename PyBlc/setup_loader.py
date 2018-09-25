@@ -2,11 +2,14 @@ from distutils.core import setup, Extension
 import os
 
 LocDir = os.environ['PWD']
-
+dlcommDir = os.environ['DLCOMM_HOME']
+dlcommInclDir = dlcommDir +'/include'
+dlcommLibDir = dlcommDir + '/lib'
 module1 = Extension('pyblc',
                     sources = ['pyblc.c'],
-                    library_dirs=[LocDir],
-                    libraries=['pyblc'])
+                    include_dirs=[dlcommInclDir],
+                    library_dirs=[LocDir, dlcommLibDir],
+                    libraries=['pyblc', 'dlcomm'])
 
 setup (name = 'pyblc',
        version = '0.1',

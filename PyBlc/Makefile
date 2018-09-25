@@ -2,17 +2,18 @@
 
 CUDA_HOME?=/usr/local/cuda-9.1
 BLC_PY_OPENMPI?=/usr/local/OpenMPI3.0.0_cuda9.1/
+DLCOMM_HOME?=/mnt/glusterfs/GVolStrp1/userhomes/weiz/dddl
 CFLAGS=-O3
 
 all:
 	g++ -fPIC ${CFLAGS}  -c customdataloader.cpp
 	g++ -fPIC ${CFLAGS}  -c blc_loader_interf.cpp
-	mpic++ -fPIC ${CFLAGS}  -I ${CUDA_HOME}/include -c blc_sync_interf.cpp
+	mpic++ -fPIC ${CFLAGS}  -I ${CUDA_HOME}/include -I ${DLCOMM_HOME}/include -c blc_sync_interf.cpp
 
 	g++ -o blcldr_cppinterf_t -fPIC ${CFLAGS}  blcldr_cppinterf_t.C -L . customdataloader.o -lpthread -lopencv_core -lopencv_highgui -lopencv_imgproc
 	g++ -o cvlt -fPIC ${CFLAGS}  cvlt.C -L . customdataloader.o -lopencv_core -lopencv_highgui -lopencv_imgproc
 
-	mpic++ -shared -o libpyblc.so customdataloader.o blc_loader_interf.o blc_sync_interf.o -lpthread -lopencv_core -lopencv_highgui -lopencv_imgproc -L ${BLC_PY_OPENMPI}/lib  -lmpi -L ${CUDA_HOME}/lib64 -lcuda -lcudart -lcublas
+	mpic++ -shared -o libpyblc.so customdataloader.o blc_loader_interf.o blc_sync_interf.o -lpthread -lopencv_core -lopencv_highgui -lopencv_imgproc -L ${BLC_PY_OPENMPI}/lib  -lmpi -L ${CUDA_HOME}/lib64 -lcuda -lcudart -lcublas -L ${DLCOMM_HOME}/lib -ldlcomm
 
 	gcc -o blcldr_cinterf_t -fPIC ${CFLAGS}  blcldr_cinterf_t.c -L . -lpyblc
 	gcc -o blcldr_cintwithb_t -fPIC ${CFLAGS}  blcldr_cintwithb_t.c -L . -lpyblc

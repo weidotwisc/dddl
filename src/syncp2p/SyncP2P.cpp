@@ -91,6 +91,6 @@ void SyncP2P::pushAndPullWeights(float *weights) {
   CudaUtils::memcpyHost2Device(weights, wBuf, elemSz);
   MPI_Irecv(recvBuf1, elemNum, dType, leftRank, r1Tag, r1Comm, r1Request);
   MPI_Irecv(recvBuf2, elemNum, dType, rightRank, r2Tag, r2Comm, r2Request);
-  MPI_Barrier(MPI_COMM_WORLD);
+  //MPI_Barrier(MPI_COMM_WORLD);
 }
 } /* namespace dlcomm */

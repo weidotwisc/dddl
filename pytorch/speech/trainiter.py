@@ -188,9 +188,11 @@ def epoch(net,optimizer,criterion,source):
             pyblc.sncWaitreducemulti(rhdl)                                   # make sure background comp finished 
             pyblc.sncRetrievereducemulti(wdscr,bhdl,1.0/Nranks)
             rhdl=0
-        if sync_mode==5 and rhdl!=0:
+        elif sync_mode==5 and rhdl!=0:
             pyddl.ddl_retrievereduce(rhdl)
             pyblc.sncDistribFloatBuffers(wdscr,bhdld,1.0/Nranks) 
+        elif sync_mode ==7:
+            pyblc.p2p_syncAdvPullWeights(wdscr,bhdld)
         # ULI
 
         #s= time.perf_counter()        
@@ -211,6 +213,8 @@ def epoch(net,optimizer,criterion,source):
             rhdl = pyddl.ddl_submitreduce(bhdld,int(bsize/4))
         elif sync_mode==6:
             pyblc.p2p_syncPushPullWeights(wdscr,bhdld) ## followed sncBroadcastmulti
+        elif sync_mode==7:
+            pyblc.p2p_syncAdvPushWeights(wdscr, bhdld)
         #e = time.perf_counter()
         #logger.debug("apply time = {:.12f}s".format(e-s))
         
@@ -364,7 +368,7 @@ beg = int(args.part * inc) # Wei instead of i, we put args.part here
 end = len(indexL) if args.part == args.partN - 1 else int((args.part+1)*inc)
 partL=randL[beg:end]
 ##if(args.solver != 'single'):
-if sync_mode==1 or sync_mode==2 or sync_mode==4 or sync_mode==3 or sync_mode==5 or sync_mode==6:
+if sync_mode==1 or sync_mode==2 or sync_mode==4 or sync_mode==3 or sync_mode==5 or sync_mode==6 or sync_mode==7:
     partFile = os.path.join(cfg.paramDir,'part.epoch%d'%(args.itr))
     if(_rank == 0):
         with open(partFile,'wb') as partF:

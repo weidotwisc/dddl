@@ -91,16 +91,31 @@ void syncp2p_blc_push_pull_weights(float *weights, int elemNum){
 // SYNC D-PSGD COMMUNICATION/COMPUTATION OVERLAP //
 ///////////////////////////////////////////////////
 dlcomm::SyncP2PAdv *syncP2PAdv;
+int syncp2padv_init_flag = 0;
 void syncp2padv_init(int elemenNum) {
   int rank = getRank();
   int worldSize = getWorldSize();
   syncP2PAdv = new dlcomm::SyncP2PAdv(rank, worldSize, elemenNum);
 }
+void syncp2padv_pull_weights(float *weights) {
+  syncP2PAdv->pullWeights(weights);
+}
 void syncp2padv_push_weights(float *weights) {
   syncP2PAdv->pushWeights(weights);
 }
-void syncp2padv_pull_weights(float *weights) {
-  syncP2PAdv->pullWeights(weights);
+
+
+void syncp2padv_blc_pull_weights(float *weights, int elemNum){
+	/*the first call will be a pull call*/
+	if(syncp2padv_init_flag ==0){
+		syncp2padv_init(elemNum);
+		syncp2padv_init_flag = 1;
+		return; // Wei: 2018-09-27, the first pull weights is a dummy call
+	}
+	syncp2padv_pull_weights(weights);
+}
+void syncp2padv_blc_push_weights(float *weights, int elemNum){
+	syncp2padv_push_weights(weights);
 }
 
 //////////////////

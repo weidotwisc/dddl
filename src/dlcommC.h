@@ -39,6 +39,8 @@ void syncp2p_blc_push_pull_weights(float *weights, int elemNum);
 void syncp2padv_init(int elementNum);
 void syncp2padv_push_weights(float *weights);
 void syncp2padv_pull_weights(float *weights);
+void syncp2padv_blc_pull_weights(float *weights, int elemNum);
+void syncp2padv_blc_push_weights(float *weights, int elemNum);
 
 /****************/
 /* ASYNC D-PSGD */

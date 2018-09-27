@@ -40,7 +40,7 @@ sync_mode=6 # syncp2p
 sync_mode=7 # syncp2padv
 sync_mode=8 # asyncp2p
 sync_mode=9 # asyncp2padv (gossip, chord)
-sync_mode=6
+sync_mode=7
 # WEI 2018-09-17 decentralized sgd
 
 
@@ -139,6 +139,12 @@ def epoch(net,optimizer,criterion,source):
         bhdld = pyblc.sncPrepareCudaDevBuffer(bsize)
         print("prepared dev buffer")
         pyblc.sncBroadcastmulti(wdscr,bhdld,1.0)
+    elif sync_mode==7: # syncp2p Wei 2018-09-27
+        wdscr,bsize = bld_descr(net)
+        print("Prep buf for number of bytes in parameters "+str(bsize))
+        bhdld = pyblc.sncPrepareCudaDevBuffer(bsize)
+        print("prepared dev buffer")
+        pyblc.sncBroadcastmulti(wdscr,bhdld,1.0)
         
     # ULI
 
@@ -191,7 +197,7 @@ def epoch(net,optimizer,criterion,source):
         elif sync_mode==5 and rhdl!=0:
             pyddl.ddl_retrievereduce(rhdl)
             pyblc.sncDistribFloatBuffers(wdscr,bhdld,1.0/Nranks) 
-        elif sync_mode ==7:
+        elif sync_mode==7:
             pyblc.p2p_syncAdvPullWeights(wdscr,bhdld)
         # ULI
 

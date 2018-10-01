@@ -106,15 +106,16 @@ void syncp2padv_push_weights(float *weights) {
 
 
 void syncp2padv_blc_pull_weights(float *weights, int elemNum){
-	/*the first call will be a pull call*/
-	if(syncp2padv_init_flag ==0){
-		syncp2padv_init(elemNum);
-		syncp2padv_init_flag = 1;
-		return; // Wei: 2018-09-27, the first pull weights is a dummy call
-	}
+	
 	syncp2padv_pull_weights(weights);
 }
 void syncp2padv_blc_push_weights(float *weights, int elemNum){
+  /*the first call will be a pull call*/
+	if(syncp2padv_init_flag ==0){
+		syncp2padv_init(elemNum);
+		syncp2padv_init_flag = 1;
+		//return; // Wei: 2018-09-27, the first pull weights is a dummy call
+	}
 	syncp2padv_push_weights(weights);
 }
 

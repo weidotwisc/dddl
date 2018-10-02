@@ -672,6 +672,7 @@ pyblc_p2pSyncAdvPushWeights(PyObject *self, PyObject *args){
  * Takes a list of size, address, size, address, ... int64 numbers for buffers
  * on GPU, push the weights to the two neighbors. SyncP2PAdv pull weights
  *******************************************************************************/
+int pyblc_syncp2padv_init_flag=0;
 static PyObject *
 pyblc_p2pSyncAdvPullWeights(PyObject *self, PyObject *args){
   PyArrayObject *vec;
@@ -699,9 +700,13 @@ pyblc_p2pSyncAdvPullWeights(PyObject *self, PyObject *args){
   numW /= sizeof(float);
   //blcsnc_DeviceSync();
   float scl_factor = 1.0f/3.0f;
-  syncp2padv_blc_pull_weights(pBuf, numW); // Wei 2018-09-25, use *blc* interface, which is a unified interface
   
-  blcsnc_FloatDistribGPUTensors(pBuf,cvec,L,scl_factor); // Wei: note we do averaging on CUDA by scl_factor
+  syncp2padv_blc_pull_weights(pBuf, numW); // Wei 2018-09-25, use *blc* interface, which is a unified interface
+  if(pyblc_syncp2padv_init_flag == 1){
+    blcsnc_FloatDistribGPUTensors(pBuf,cvec,L,scl_factor); // Wei: note we do averaging on CUDA by scl_factor
+  }else{
+    pyblc_syncp2padv_init_flag = 1;
+  }
   
   return Py_BuildValue("l", 1);
 }

@@ -110,12 +110,6 @@ void syncp2padv_blc_pull_weights(float *weights, int elemNum){
 	if(syncp2padv_init_flag ==0){
 		syncp2padv_init(elemNum);
 		syncp2padv_init_flag = 1;
-		int i =0;
-		for(; i < elemNum; ++i ){
-			weights[i] *=3; // Wei:2018-10-02, the first call to pull weights
-			// is a dummy call, however blc assumes it is a sum from the
-			// two neighbors, thus blc will divide and 3. To make the apis consistency, we put *=3 here for the first call
-		}
 		return; // Wei: 2018-09-27, the first pull weights is a dummy call
 	}
 	syncp2padv_pull_weights(weights);

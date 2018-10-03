@@ -141,7 +141,7 @@ void  asyncp2p_set_total_epochs(int _t){asyncP2P->set_total_epochs(_t);}
 int asyncp2p_init_flag = 0;
 void asyncp2p_blc_pull_weights(float *weights, int elemNum){
 	if(asyncp2p_init_flag == 0){
-		asyncp2p_init(elemenNum);
+		asyncp2p_init(elemNum);
 		asyncp2p_init_wbuf(weights);
 		asyncp2p_init_flag = 1;
 	}

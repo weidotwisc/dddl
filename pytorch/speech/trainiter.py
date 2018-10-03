@@ -139,7 +139,13 @@ def epoch(net,optimizer,criterion,source):
         bhdld = pyblc.sncPrepareCudaDevBuffer(bsize)
         print("prepared dev buffer")
         pyblc.sncBroadcastmulti(wdscr,bhdld,1.0)
-    elif sync_mode==7: # syncp2p Wei 2018-09-27
+    elif sync_mode==7: # syncp2padv Wei 2018-09-27
+        wdscr,bsize = bld_descr(net)
+        print("Prep buf for number of bytes in parameters "+str(bsize))
+        bhdld = pyblc.sncPrepareCudaDevBuffer(bsize)
+        print("prepared dev buffer")
+        pyblc.sncBroadcastmulti(wdscr,bhdld,1.0)
+    elif sync_mode==8: # asyncp2p Wei 2018-10-02
         wdscr,bsize = bld_descr(net)
         print("Prep buf for number of bytes in parameters "+str(bsize))
         bhdld = pyblc.sncPrepareCudaDevBuffer(bsize)
@@ -199,6 +205,8 @@ def epoch(net,optimizer,criterion,source):
             pyblc.sncDistribFloatBuffers(wdscr,bhdld,1.0/Nranks) 
         elif sync_mode==7:
             pyblc.p2p_syncAdvPullWeights(wdscr,bhdld)
+        elif sync_mode==8:
+            pyblc.p2p_asyncPullWeights(wdscr,bhdld)
         # ULI
 
         #s= time.perf_counter()        
@@ -221,6 +229,8 @@ def epoch(net,optimizer,criterion,source):
             pyblc.p2p_syncPushPullWeights(wdscr,bhdld) ## followed sncBroadcastmulti
         elif sync_mode==7:
             pyblc.p2p_syncAdvPushWeights(wdscr, bhdld)
+        elif sync_mode==8:    
+            pyblc.p2p_asyncPushWeights(wdscr, bhdld)
         #e = time.perf_counter()
         #logger.debug("apply time = {:.12f}s".format(e-s))
         
@@ -374,7 +384,7 @@ beg = int(args.part * inc) # Wei instead of i, we put args.part here
 end = len(indexL) if args.part == args.partN - 1 else int((args.part+1)*inc)
 partL=randL[beg:end]
 ##if(args.solver != 'single'):
-if sync_mode==1 or sync_mode==2 or sync_mode==4 or sync_mode==3 or sync_mode==5 or sync_mode==6 or sync_mode==7:
+if sync_mode==1 or sync_mode==2 or sync_mode==4 or sync_mode==3 or sync_mode==5 or sync_mode==6 or sync_mode==7 or sync_mode ==8:
     partFile = os.path.join(cfg.paramDir,'part.epoch%d'%(args.itr))
     if(_rank == 0):
         with open(partFile,'wb') as partF:

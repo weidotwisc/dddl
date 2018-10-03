@@ -711,7 +711,79 @@ pyblc_p2pSyncAdvPullWeights(PyObject *self, PyObject *args){
   return Py_BuildValue("l", 1);
 }
 
+/*******************************************************************************
+ * Takes a list of size, address, size, address, ... int64 numbers for buffers
+ * on GPU. SyncP2PAdv pull weights
+ *******************************************************************************/
+static PyObject *
+pyblc_p2pAsyncPullWeights(PyObject *self, PyObject *args){
+  PyArrayObject *vec;
+  uint64_t *cvec;
+  unsigned long bhdl;
+  if (!PyArg_ParseTuple(args, "O!l",&PyArray_Type,  &vec, &bhdl))
+    return NULL;
+  if (NULL == vec)  return NULL;
+  if (vec->descr->type_num != NPY_UINT64) {
+    fprintf(stderr, "async p2p descr type check failed \n");
+    return NULL;                           /* needs to be float */
+  }
+  if (vec->nd!=1) {
+    fprintf(stderr, "asyncp2p array not dimension 1\n");
+    return NULL;
+  }
+  long L = vec->dimensions[0]; // L/2 is number of layers
+  cvec = (uint64_t *)vec->data; // get the nparray that holds pairs of len, ptr
+  //  fprintf(stderr, "Received vector for allreducemulti\n");
 
+  float *pBuf = (float *) bhdl;
+  long j,numW=0;
+  for (j=0;j<L;j+=2)
+    numW += cvec[j];                                                     /* compute number of floats to reduce */
+  numW /= sizeof(float);
+  //blcsnc_DeviceSync();
+
+  float scl_factor = 1.0f;
+  asyncp2p_blc_pull_weights(pBuf, numW); // Wei 2018-09-25, use *blc* interface, which is a unified interface
+  blcsnc_FloatDistribGPUTensors(pBuf,cvec,L,scl_factor); // Wei: note we do averaging on CUDA by scl_factor
+
+  return Py_BuildValue("l", 1);
+}
+
+/*******************************************************************************
+ * Takes a list of size, address, size, address, ... int64 numbers for buffers
+ * on GPU, push the weights to the two neighbors. SyncP2PAdv push weights
+ *******************************************************************************/
+static PyObject *
+pyblc_p2pAsyncPushWeights(PyObject *self, PyObject *args){
+  PyArrayObject *vec;
+  uint64_t *cvec;
+  unsigned long bhdl;
+  if (!PyArg_ParseTuple(args, "O!l",&PyArray_Type,  &vec, &bhdl))
+    return NULL;
+  if (NULL == vec)  return NULL;
+  if (vec->descr->type_num != NPY_UINT64) {
+    fprintf(stderr, "sync p2p descr type check failed \n");
+    return NULL;                           /* needs to be float */
+  }
+  if (vec->nd!=1) {
+    fprintf(stderr, "syncp2p array not dimension 1\n");
+    return NULL;
+  }
+  long L = vec->dimensions[0]; // L/2 is number of layers
+  cvec = (uint64_t *)vec->data; // get the nparray that holds pairs of len, ptr
+  //  fprintf(stderr, "Received vector for allreducemulti\n");
+
+  float *pBuf = (float *) bhdl;
+  long j,numW=0;
+  for (j=0;j<L;j+=2)
+    numW += cvec[j];                                                     /* compute number of floats to reduce */
+  numW /= sizeof(float);
+  //blcsnc_DeviceSync(); // originally was here
+  blcsnc_FloatGatherGPUTensors(pBuf, cvec, L); // gather weights buffer from gpu to gpu pBuf, which is a flattened buffer
+  //blcsnc_DeviceSync();
+  asyncp2p_blc_push_weights(pBuf, numW); // Wei 2018-09-25, use *blc* interface, which is a unified interface
+  return Py_BuildValue("l", 1);
+}
 
 /*******************************************************************************
  * Set up the method table
@@ -750,6 +822,10 @@ static PyMethodDef PyblcMethods[] = {
     ights"},
   {"p2p_syncAdvPullWeights", pyblc_p2pSyncAdvPullWeights, METH_VARARGS, " decentralized synchronous advanced pull we\
 	    ights"},
+   {"p2p_asyncPushWeights", pyblc_p2pAsyncPushWeights, METH_VARARGS, " decentralized asynchronous (atom) push we\
+		    ights"},
+   {"p2p_asyncPullWeights", pyblc_p2pAsyncPullWeights, METH_VARARGS, " decentralized asynchronous (atom) pull we\
+			    ights"},
    {NULL,NULL,0,NULL}
 };
 

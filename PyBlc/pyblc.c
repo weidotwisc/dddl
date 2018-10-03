@@ -786,6 +786,41 @@ pyblc_p2pAsyncPushWeights(PyObject *self, PyObject *args){
 }
 
 /*******************************************************************************
+ * query how many epochs in asyncp2p
+ *******************************************************************************/
+static PyObject*
+pyblc_p2pAsyncGetEpoch(PyObject *self, PyObject *args) {
+  int epoch = asyncp2p_blc_get_epoch();
+  return Py_BuildValue("i", epoch);
+}
+
+
+/*******************************************************************************
+ * Set how many minibatches to process per epoch in async p2p
+ *******************************************************************************/
+static PyObject*
+pyblc_p2pAsyncSetMinibatchPerEpoch(PyObject *self, PyObject *args) {
+  int mbpe;
+  if (!PyArg_ParseTuple(args, "i",&mbpe))
+    return NULL;
+  asyncp2p_blc_set_minibatch_per_epoch(mbpe);
+  return Py_BuildValue("l", 1);
+}
+
+/*******************************************************************************
+ * Set total epochs in async p2p
+ *******************************************************************************/
+static PyObject*
+pyblc_p2pAsyncSetTotalEpochs(PyObject *self, PyObject *args) {
+  int totalEpochs;
+  if (!PyArg_ParseTuple(args, "i",&totalEpochs))
+    return NULL;
+  asyncp2p_blc_set_total_epochs(totalEpochs);
+  return Py_BuildValue("l", 1);
+}
+
+
+/*******************************************************************************
  * Set up the method table
  *******************************************************************************/
 static PyMethodDef PyblcMethods[] = {
@@ -826,8 +861,14 @@ static PyMethodDef PyblcMethods[] = {
 		    ights"},
    {"p2p_asyncPullWeights", pyblc_p2pAsyncPullWeights, METH_VARARGS, " decentralized asynchronous (atom) pull we\
 			    ights"},
+  {"p2p_asyncGetEpoch", pyblc_p2pAsyncGetEpoch, METH_VARARGS, " decentralized asynchronous (atom) get epoch number"},
+  {"p2p_asyncSetMinibatchPerEpoch", pyblc_p2pAsyncSetMinibatchPerEpoch, METH_VARARGS, " decentralized asynchronous (atom) set minibatch per epoch"},
+  {"p2p_asyncSetTotalEpochs", pyblc_p2pAsyncSetTotalEpochs, METH_VARARGS, " decentralized asynchronous (atom) set total epochs"},
+  
+   
    {NULL,NULL,0,NULL}
 };
+/*python name, c name*/
 
 #if PY_MAJOR_VERSION >= 3
 static struct PyModuleDef pyblc = 

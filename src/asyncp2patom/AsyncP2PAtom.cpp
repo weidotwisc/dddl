@@ -14,7 +14,7 @@ namespace dlcomm {
 
 AsyncP2PAtom::AsyncP2PAtom(int _rank, int _worldSize, int _elemNum)
     : rank(_rank), worldSize(_worldSize), elemNum(_elemNum), outstanding(0),
-	  sendMsgCnt(0) , epoch(1), miniBatch(0),senderExitFlag(false), recieverExitFlag(false){
+      sendMsgCnt(0) , epoch(1),totalEpochs(1), miniBatch(0),senderExitFlag(false), recieverExitFlag(false){
   leftRank = (_rank + _worldSize - 1) % _worldSize;
   rightRank = (_rank + 1) % _worldSize;
   sender = ((rank % 2 == 1) ? true : false); // odd  rank is sender, even rank is reciever

@@ -154,19 +154,12 @@ def epoch(net,optimizer,criterion,source):
         
     # ULI
 
-    if(sync_mode == 8):
-        pyblc.p2p_asyncSetMinibatchPerEpoch(quota_per_learner*_world_size)
-        pyblc.p2p_asyncSetTotalEpochs(1)
+    
     _epoch=1 # only useful for sync_mode 8
     finished=0
     while(0 == finished):            
         for fea, lab in source:
-            # Wei 2018-10-03, logic in place to break out other async loop
-            if(sync_mode == 8):
-                _epoch = pyblc.p2p_asyncGetEpoch();
-                if(_epoch > 1):
-                    finished = 1
-                    break
+            
             ss = time.perf_counter()
             ##        while True:
             #s = time.perf_counter()
@@ -219,6 +212,9 @@ def epoch(net,optimizer,criterion,source):
                 pyblc.p2p_syncAdvPullWeights(wdscr,bhdld)
             elif sync_mode==8:
                 pyblc.p2p_asyncPullWeights(wdscr,bhdld)
+                if(sync_mode == 8 and wei_cnt == 0):
+                    pyblc.p2p_asyncSetMinibatchPerEpoch(quota_per_learner*_world_size)
+                    pyblc.p2p_asyncSetTotalEpochs(1)
                 # ULI
 
             #s= time.perf_counter()        
@@ -253,7 +249,12 @@ def epoch(net,optimizer,criterion,source):
                 logger.debug("one iter time = {:.12f}s".format(ee-ss))
             wei_cnt = wei_cnt + 1
             iter = iter + 1
-
+            # Wei 2018-10-03, logic in place to break out other async loop
+            if(sync_mode == 8):
+                _epoch = pyblc.p2p_asyncGetEpoch();
+                if(_epoch > 1):
+                    finished = 1
+                    break
         ## end of for fea,label in source looop
         if(sync_mode != 8):
             finished = 1

@@ -13,12 +13,13 @@ then
 elif [ x$DLCOMM_PLATFORM == "xdyce" ]
 then
      echo "DYCE"
-     export MPI_HOME=/mnt/nfs/nfsshare/user_homes/weiz/install
+     export MPI_HOME=/mnt/nfs/nfsshare/INSTALLS/OpenMPI3.1.1_cu9.2
      export MPICXX=${MPI_HOME}/bin/mpicxx
      export MPI_INCL_DIR=${MPI_HOME}/include
      export MPI_LIB_DIR=${MPI_HOME}/lib
      export CUDA_HOME=/usr/local/cuda
      export CXX=g++
+     export BLC_PY_OPENMPI=${MPI_HOME}
 elif [ x$DLCOMM_PLATFORM == "xdigits" ]
 then
      echo "digits"

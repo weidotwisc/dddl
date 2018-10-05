@@ -269,6 +269,8 @@ def epoch(net,optimizer,criterion,source):
         pyddl.ddl_retrievereduce(rhdl)
         pyblc.sncDistribFloatBuffers(wdscr,bhdld,1.0/Nranks) 
         
+    if sync_mode == 6 or sync_mode ==7 or sync_mode ==8:
+        pyblc.sncAllreducemulti(wdscr,bhdld,1.0/Nranks) # added by Wei 2018-10-05, for decentralized one we average weights in the end
     # ULI
 
     end = time.perf_counter()  

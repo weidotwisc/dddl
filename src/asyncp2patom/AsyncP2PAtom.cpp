@@ -25,7 +25,9 @@ AsyncP2PAtom::AsyncP2PAtom(int _rank, int _worldSize, int _elemNum)
   this->sendBuf2 = new float[_elemNum];
   this->recvBuf1 = new float[_elemNum];
   this->recvBuf2 = new float[_elemNum];
-  this->wBuf = new float[_elemNum];
+  //this->wBuf = new float[_elemNum];
+  CudaUtils::mycudaMallocHost(&(this->wBuf), elemSz);
+
   if(sender){
 	  this->senderQueueBuf = new float[_elemNum];
   }
@@ -444,7 +446,8 @@ void AsyncP2PAtom::setMinibatchPerEpoch(int mbpe){
 /* end of main thread*/
 
 AsyncP2PAtom::~AsyncP2PAtom() {
-  delete[] wBuf;
+  //delete[] wBuf;
+	CudaUtils::mycudaFree(this->wBuf);
   delete[] sendBuf1;
   delete[] sendBuf2;
   delete[] recvBuf1;

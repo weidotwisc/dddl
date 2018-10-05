@@ -42,6 +42,10 @@ void CudaUtils::mycudaMalloc(float **p, size_t n) {
   cudaDeviceSynchronize();
 }
 
+void CudaUtils::mycudaMallocHost(float** ptr,size_t size){
+	 cudaMallocHost((void**)(ptr),size);
+}
+
 void CudaUtils::cudaMemcpyDevice2Device(void *dst, const void *src, size_t n) {
   cudacall(cudaMemcpy(dst, src, n, cudaMemcpyDeviceToDevice));
 }

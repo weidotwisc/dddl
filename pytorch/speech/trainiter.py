@@ -275,7 +275,7 @@ def epoch(net,optimizer,criterion,source):
 
     end = time.perf_counter()  
     #logger.debug("total time = {:.12f}s cnt {}".format(end-start, wei_cnt))
-    logger.debug("total time = {:.12f}s cnt {}".format(end-start, wei_cnt))
+    logger.debug("rank{} total time = {:.12f}s cnt {}".format(_rank,end-start, wei_cnt))
     return totLoss/count
 
 def loss(net,criterion,source):

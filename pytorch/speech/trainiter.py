@@ -113,6 +113,22 @@ def dumpPerfLog(epoch, rank):
             text_file.write("{:.6f}\t{:.6f}\t{:.6f}\t{:.6f}\t{:.6f}\n".format(t,t1,t2,t3,t-(t1+t2+t3)))                   
 
 def epoch(net,optimizer,criterion,source):
+    global pull_timer_start
+    global pull_timer_end
+    global pull_timer_stats
+
+    global push_timer_start
+    global push_timer_end
+    global push_timer_stats
+
+    global globalcnt_timer_start 
+    global globalcnt_timer_end
+    global globalcnt_timer_stats
+
+    global iter_timer_start
+    global iter_timer_end
+    global iter_timer_stats
+
     rhdl = 0
     global iter
     net.train()

@@ -42,6 +42,21 @@ sync_mode=8 # asyncp2p
 sync_mode=9 # asyncp2padv (gossip, chord)
 sync_mode=8
 # WEI 2018-09-17 decentralized sgd
+pull_timer_start=0
+pull_timer_end=0
+pull_timer_stats=[]
+
+push_timer_start=0
+push_timer_end=0
+push_timer_stats=[]
+
+globalcnt_timer_start = 0 # only useful for the asyncp2p, asyncp2padv (sync_mode = 8,9)
+globalcnt_timer_end = 0
+globalcnt_timer_stats=[]
+
+iter_timer_start = 0
+iter_timer_end = 0
+iter_timer_stats = []
 
 
 ## set up mpi rank and gpuid
@@ -90,6 +105,12 @@ def bld_descr(model):
     print("<<<<<<<<<<<<<<<<<<<<<")
     return L,sz
 # ULI
+
+def dumpPerfLog(epoch, rank):
+    logFileName="./perf_log/epoch_"+str(epoch)+"_r"+str(rank)+".log"
+    with open(logFileName, "w") as text_file:
+        for (t, t1,t2,t3) in zip(iter_timer_stats, pull_timer_stats, push_timer_stats, globalcnt_timer_stats):
+            text_file.write("{:.6f}\t{:.6f}\t{:.6f}\t{:.6f}\t{:.6f}\n".format(t,t1,t2,t3,t-(t1+t2+t3)))                   
 
 def epoch(net,optimizer,criterion,source):
     rhdl = 0
@@ -160,7 +181,7 @@ def epoch(net,optimizer,criterion,source):
     while(0 == finished):            
         for fea, lab in source:
             
-            ss = time.perf_counter()
+            iter_timer_start = time.perf_counter()
             ##        while True:
             #s = time.perf_counter()
             fea = Variable(fea.cuda())
@@ -202,59 +223,93 @@ def epoch(net,optimizer,criterion,source):
             
             # ULI
             if sync_mode==2 and rhdl!=0:
+                pull_timer_start = time.perf_counter()
                 pyblc.sncWaitreducemulti(rhdl)                                   # make sure background comp finished 
                 pyblc.sncRetrievereducemulti(wdscr,bhdl,1.0/Nranks)
+                pull_timer_end = time.perf_counter()
+                pull_timer_stats.append(pull_timer_end - pull_timer_start)
                 rhdl=0
             elif sync_mode==5 and rhdl!=0:
+                pull_timer_start = time.perf_counter()
                 pyddl.ddl_retrievereduce(rhdl)
                 pyblc.sncDistribFloatBuffers(wdscr,bhdld,1.0/Nranks) 
+                pull_timer_end = time.perf_counter()
+                pull_timer_stats.append(pull_timer_end - pull_timer_start)
             elif sync_mode==7:
+                pull_timer_start = time.perf_counter()
                 pyblc.p2p_syncAdvPullWeights(wdscr,bhdld)
+                pull_timer_end = time.perf_counter()
+                pull_timer_stats.append(pull_timer_end - pull_timer_start)
             elif sync_mode==8:
+                pull_timer_start = time.perf_counter()
                 pyblc.p2p_asyncPullWeights(wdscr,bhdld)
                 if(sync_mode == 8 and wei_cnt == 0):
                     pyblc.p2p_asyncSetMinibatchPerEpoch(quota_per_learner*_world_size)
                     pyblc.p2p_asyncSetTotalEpochs(1)
+                pull_timer_end = time.perf_counter()
+                pull_timer_stats.append(pull_timer_end - pull_timer_start)
                 # ULI
 
             #s= time.perf_counter()        
             optimizer.step()
         
             if sync_mode==1:
+                pull_timer_start = time.perf_counter()
                 pyblc.sncAllreducemulti(wdscr,bhdl,1.0/Nranks)
+                pull_timer_end = time.perf_counter()
             elif sync_mode==2:
+                push_timer_start = time.perf_counter()
                 rhdl = pyblc.sncSubmitreducemulti(wdscr,bhdl,1.0)
+                push_timer_end = time.perf_counter()
             elif sync_mode==3:
+                pull_timer_start = time.perf_counter()
                 pyblc.sncGatherFloatBuffers(wdscr,bhdld)
                 rv = pyddl.ddl_allreduce_sum(bhdld,int(bsize/4))
                 if rv != 0:
                     print(" PyDDL return code not 0! "+str(rv))
                 pyblc.sncDistribFloatBuffers(wdscr,bhdld,1.0/Nranks)
+                pull_timer_end = time.perf_counter()
             elif sync_mode==5:
+                push_timer_start = time.perf_counter()
                 pyblc.sncGatherFloatBuffers(wdscr,bhdld)  
                 rhdl = pyddl.ddl_submitreduce(bhdld,int(bsize/4))
+                push_timer_end = time.perf_counter()
             elif sync_mode==6:
+                pull_timer_start = time.perf_counter()
                 pyblc.p2p_syncPushPullWeights(wdscr,bhdld) ## followed sncBroadcastmulti
+                pull_timer_end = time.perf_counter()
             elif sync_mode==7:
+                push_timer_start = time.perf_counter()
                 pyblc.p2p_syncAdvPushWeights(wdscr, bhdld)
+                push_timer_end = time.perf_counter();
             elif sync_mode==8:    
+                push_timer_start = time.perf_counter()
                 pyblc.p2p_asyncPushWeights(wdscr, bhdld)
+                push_timer_end = time.perf_counter()
             totLoss += loss.data[0] * fea.data.size()[0]
             count += fea.data.size()[0]
-        
-            if(_rank == 0):
-                logger.debug("loss = {:.12f}".format(totLoss/count))
-            ee = time.perf_counter()
-            if(_rank == 0):
-                logger.debug("one iter time = {:.12f}s".format(ee-ss))
-            wei_cnt = wei_cnt + 1
-            iter = iter + 1
-            # Wei 2018-10-03, logic in place to break out other async loop
+             # Wei 2018-10-03, logic in place to break out other async loop
             if(sync_mode == 8):
+                globalcnt_timer_start = time.perf_counter()
                 _epoch = pyblc.p2p_asyncGetEpoch();
+                globalcnt_timer_end = time.perf_counter()
                 if(_epoch > 1):
                     finished = 1
                     break
+            iter_timer_end = time.perf_counter()
+            wei_cnt = wei_cnt + 1
+            iter = iter + 1
+            if(_rank == 0):
+                logger.debug("loss = {:.12f}".format(totLoss/count))
+                logger.debug("one iter time = {:.12f}s".format(iter_timer_end - iter_timer_start))
+            iter_timer_stats.append(iter_timer_end - iter_timer_start)
+            pull_timer_stats.append(pull_timer_end - pull_timer_start)
+            push_timer_stats.append(push_timer_end - push_timer_start)
+            globalcnt_timer_stats.append(globalcnt_timer_end - globalcnt_timer_start)
+           
+                
+            
+           
         ## end of for fea,label in source looop
         if(sync_mode != 8):
             finished = 1
@@ -309,9 +364,11 @@ parser.add_argument('--anneal',default=10,type=int,
 parser.add_argument('--factor',default=math.sqrt(0.5),type=float,
                     help='annealing factor')
 
-parser.add_argument('--solver', default='single', type=str, help='solver type single|multi|...')
-parser.add_argument('--gpuID', default=0, type=int, help='gpu id in the single solver case')
+parser.add_argument('--perf', action='store_true')
+parser.add_argument('--syncmode', default=0, type=int, help='sync mode [0-9]')
 args = parser.parse_args()
+
+sync_mode=args.syncmode # added by Wei 2018-10-11
 
 
 # configuration modifier
@@ -480,6 +537,7 @@ logger.debug('Starting epoch %d part %d' % (args.itr, args.part))
 trnLoss = epoch(rnn, optimizer,xent,trnLoader) # Wei added on 2018-03-08
 logger.debug('Total # clipping events= %d' % (rnn.clipN))
 logger.info('train loss = %f'%(trnLoss))
+dumpPerfLog(args.itr, _rank)
 #sys.exit(0) # hacks added by Wei, added on 2018-02-27
 # compute held-out loss
 logger.debug('Computing held-out loss')

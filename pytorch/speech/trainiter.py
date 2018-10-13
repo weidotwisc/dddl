@@ -582,5 +582,6 @@ if torch.cuda.is_available():
 # clean up gracefully
 trnF.close()
 hldF.close()
-pyblc.sncBarrier()
-pyblc.sncFinalizeMPI()
+if(sync_mode != 0):
+    pyblc.sncBarrier()
+    pyblc.sncFinalizeMPI()

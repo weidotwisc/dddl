@@ -828,7 +828,7 @@ static PyObject*
 pyblc_p2pTensorPrint(PyObject *self, PyObject *args) {
   int data_ptr;
   int sz;
-  if (!PyArg_ParseTuple(args, "ii",&data_ptr, &sz))
+  if (!PyArg_ParseTuple(args, "li",&data_ptr, &sz))
     return NULL;
   p2p_blc_print_tensor(data_ptr, sz);
   return Py_BuildValue("l", 1);

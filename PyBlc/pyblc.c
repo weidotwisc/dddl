@@ -820,6 +820,21 @@ pyblc_p2pAsyncSetTotalEpochs(PyObject *self, PyObject *args) {
 }
 
 
+
+/*******************************************************************************
+ * print a tensor from its data ptr and size
+ *******************************************************************************/
+static PyObject*
+pyblc_p2pTensorPrint(PyObject *self, PyObject *args) {
+  int data_ptr;
+  int sz;
+  if (!PyArg_ParseTuple(args, "ii",&data_ptr, &sz))
+    return NULL;
+  p2p_blc_print_tensor(data_ptr, sz);
+  return Py_BuildValue("l", 1);
+}
+
+
 /*******************************************************************************
  * Set up the method table
  *******************************************************************************/
@@ -864,6 +879,7 @@ static PyMethodDef PyblcMethods[] = {
   {"p2p_asyncGetEpoch", pyblc_p2pAsyncGetEpoch, METH_VARARGS, " decentralized asynchronous (atom) get epoch number"},
   {"p2p_asyncSetMinibatchPerEpoch", pyblc_p2pAsyncSetMinibatchPerEpoch, METH_VARARGS, " decentralized asynchronous (atom) set minibatch per epoch"},
   {"p2p_asyncSetTotalEpochs", pyblc_p2pAsyncSetTotalEpochs, METH_VARARGS, " decentralized asynchronous (atom) set total epochs"},
+  {"p2p_tensorPrint", pyblc_p2pTensorPrint, METH_VARARGS, "print a tensor , given a ptr and size, print it "},
   
    
    {NULL,NULL,0,NULL}

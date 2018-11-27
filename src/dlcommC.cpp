@@ -14,6 +14,7 @@
 #include "syncp2p/SyncP2P.h"
 #include "syncp2padv/SyncP2PAdv.h"
 #include "utils/OPTIM.h"
+#include "cuda/CudaUtils.h"
 #include <iostream>
 #include <mpi.h>
 #include <stdlib.h>
@@ -159,6 +160,22 @@ void asyncp2p_blc_set_minibatch_per_epoch(int mbpe){
 void asyncp2p_blc_set_total_epochs(int _t){
 	asyncp2p_set_total_epochs(_t);
 }
+
+///////////////
+// Utils function print a pytorch tensor added 2018-11-27
+//assuming data_ptr is always on GPU
+//////////////
+void p2p_blc_print_tensor(int data_ptr, int numel){
+	int sz = sizeof(float) * numel;
+	float *dst = (float*) malloc(sz);
+	dlcomm::CudaUtils::memcpyDevice2Host(dst, (const void*) data_ptr, sz);
+	int i =0;
+	for(; i < numel; ++i){
+		printf("%f ",dst[i]);
+	}
+	printf("\n");
+}
+
 //////////////////
 // ASYNC D-PSGD decentralized  adv//
 //////////////////

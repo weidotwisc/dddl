@@ -828,7 +828,7 @@ static PyObject*
 pyblc_p2pTensorPrint(PyObject *self, PyObject *args) {
   uint64_t data_ptr;
   int sz;
-  if (!PyArg_ParseTuple(args, "li",&data_ptr, &sz))
+  if (!PyArg_ParseTuple(args, "ki",&data_ptr, &sz))// k is unsigned long, l is signed long
     return NULL;
   p2p_blc_print_tensor(data_ptr, sz);
   return Py_BuildValue("l", 1);

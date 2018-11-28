@@ -826,7 +826,7 @@ pyblc_p2pAsyncSetTotalEpochs(PyObject *self, PyObject *args) {
  *******************************************************************************/
 static PyObject*
 pyblc_p2pTensorPrint(PyObject *self, PyObject *args) {
-  int data_ptr;
+  uint64_t data_ptr;
   int sz;
   if (!PyArg_ParseTuple(args, "li",&data_ptr, &sz))
     return NULL;

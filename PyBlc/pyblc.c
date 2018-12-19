@@ -827,10 +827,10 @@ pyblc_p2pAsyncSetTotalEpochs(PyObject *self, PyObject *args) {
 static PyObject*
 pyblc_p2pTensorPrint(PyObject *self, PyObject *args) {
   uint64_t data_ptr;
-  int sz;
-  if (!PyArg_ParseTuple(args, "ki",&data_ptr, &sz))// k is unsigned long, l is signed long
+  int numel;
+  if (!PyArg_ParseTuple(args, "ki",&data_ptr, &numel))// k is unsigned long, l is signed long
     return NULL;
-  p2p_blc_print_tensor(data_ptr, sz);
+  p2p_blc_print_tensor(data_ptr, numel);
   return Py_BuildValue("l", 1);
 }
 

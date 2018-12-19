@@ -41,6 +41,8 @@ sync_mode=7 # syncp2padv
 sync_mode=8 # asyncp2p
 sync_mode=9 # asyncp2padv (gossip, chord)
 sync_mode=8
+sync_mode=10 # flatten gradients based allreduce
+sync_mode=11 # flatten weights based allreduce
 # WEI 2018-09-17 decentralized sgd
 pull_timer_start=0
 pull_timer_end=0

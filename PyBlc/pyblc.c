@@ -834,6 +834,32 @@ pyblc_p2pTensorPrint(PyObject *self, PyObject *args) {
   return Py_BuildValue("l", 1);
 }
 
+/*******************************************************************************
+ * print a tensor from its data ptr and size
+ *******************************************************************************/
+static PyObject*
+pyblc_p2pWeiAllreduce(PyObject *self, PyObject *args) {
+  uint64_t data_ptr;
+  int numel;
+  if (!PyArg_ParseTuple(args, "ki",&data_ptr, &numel))// k is unsigned long, l is signed long
+    return NULL;
+  allreduce((const void*)data_ptr, numel);
+  return Py_BuildValue("l", 1);
+}
+
+/*******************************************************************************
+ * print a tensor from its data ptr and size
+ *******************************************************************************/
+static PyObject*
+pyblc_p2pWeiBcast(PyObject *self, PyObject *args) {
+  uint64_t data_ptr;
+  int numel;
+  if (!PyArg_ParseTuple(args, "ki",&data_ptr, &numel))// k is unsigned long, l is signed long
+    return NULL;
+  bcast((const void*)data_ptr, numel);
+  return Py_BuildValue("l", 1);
+}
+
 
 /*******************************************************************************
  * Set up the method table
@@ -880,6 +906,8 @@ static PyMethodDef PyblcMethods[] = {
   {"p2p_asyncSetMinibatchPerEpoch", pyblc_p2pAsyncSetMinibatchPerEpoch, METH_VARARGS, " decentralized asynchronous (atom) set minibatch per epoch"},
   {"p2p_asyncSetTotalEpochs", pyblc_p2pAsyncSetTotalEpochs, METH_VARARGS, " decentralized asynchronous (atom) set total epochs"},
   {"p2p_tensorPrint", pyblc_p2pTensorPrint, METH_VARARGS, "print a tensor , given a ptr and size, print it "},
+  {"p2p_weiAllreduce", pyblc_p2pWeiAllreduce, METH_VARARGS, "plain allreduce "},
+  {"p2p_weiBcast", pyblc_p2pWeiBcast, METH_VARARGS, "plain broadcast "},
   
    
    {NULL,NULL,0,NULL}

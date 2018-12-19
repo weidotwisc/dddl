@@ -229,7 +229,8 @@ def epoch(net,optimizer,criterion,source):
             if(iter == 1 and (sync_mode==10 or sync_mode==11)): # added by Wei 2019-12-19
                 _gParams,_gGrad=get_parameters(net)
                 _gElmnum = torch.numel(_gParams)
-                pyblc.sncBroadcast(_gParams.data_ptr(), _gElmnum)
+                logger.debug("rank{} _gParams.data_ptr():{}, _gParams.storage().data_ptr():{}, _gElmnum{}".format(_rank, _gParams.data_ptr(), _gParams.storage().data_ptr(), _gElmnum))
+                pyblc.p2p_weiBcast(_gParams.storage().data_ptr(), _gElmnum)
                 
            
             #s = time.perf_counter()
@@ -278,8 +279,9 @@ def epoch(net,optimizer,criterion,source):
                 pull_timer_stats.append(pull_timer_end - pull_timer_start)
             elif sync_mode == 10: # Wei added 2018-12-19 gradients based allreduce
                 if(iter >=1):
-                    pyblc.sncAllreduce(_gGrad.data_ptr, _gElmnum)
-                    _gGrad.div(_world_size)
+                    pass
+                    #pyblc.p2p_weiAllreduce(_gGrad.storage().data_ptr(), _gElmnum)
+                    #_gGrad.div(_world_size)
                 # ULI
 
             #s= time.perf_counter()        
@@ -319,8 +321,10 @@ def epoch(net,optimizer,criterion,source):
                 pyblc.p2p_asyncPushWeights(wdscr, bhdld)
                 push_timer_end = time.perf_counter()
             elif sync_mode == 11: # Wei added 2018-12-19, weights based allreduce
-                pyblc.sncAllreduce(_gParams.data_ptr(), _gElmnum)
-                _gParams.div(_world_size)
+                if(iter >=1):
+                    pass
+                    #pyblc.p2p_weiAllreduce(_gParams.storage().data_ptr(), _gElmnum)
+                    #_gParams.div(_world_size)
             totLoss += loss.data[0] * fea.data.size()[0]
             count += fea.data.size()[0]
              # Wei 2018-10-03, logic in place to break out other async loop
@@ -489,7 +493,7 @@ beg = int(args.part * inc) # Wei instead of i, we put args.part here
 end = len(indexL) if args.part == args.partN - 1 else int((args.part+1)*inc)
 partL=randL[beg:end]
 ##if(args.solver != 'single'):
-if sync_mode==1 or sync_mode==2 or sync_mode==4 or sync_mode==3 or sync_mode==5 or sync_mode==6 or sync_mode==7 or sync_mode ==8:
+if sync_mode==1 or sync_mode==2 or sync_mode==4 or sync_mode==3 or sync_mode==5 or sync_mode==6 or sync_mode==7 or sync_mode ==8 or sync_mode ==9 or sync_mode == 10 or sync_mode == 11: # don't forget to add sync_mode support here to distribute training data! 2018-12-19
     partFile = os.path.join(cfg.paramDir,'part.epoch%d'%(args.itr))
     if(_rank == 0):
         with open(partFile,'wb') as partF:

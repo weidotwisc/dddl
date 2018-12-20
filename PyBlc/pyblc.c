@@ -843,7 +843,7 @@ pyblc_p2pWeiAllreduce(PyObject *self, PyObject *args) {
   int numel;
   if (!PyArg_ParseTuple(args, "ki",&data_ptr, &numel))// k is unsigned long, l is signed long
     return NULL;
-  allreduce((const void*)data_ptr, numel);
+  allreduce((float *)data_ptr, numel);
   return Py_BuildValue("l", 1);
 }
 
@@ -856,7 +856,7 @@ pyblc_p2pWeiBcast(PyObject *self, PyObject *args) {
   int numel;
   if (!PyArg_ParseTuple(args, "ki",&data_ptr, &numel))// k is unsigned long, l is signed long
     return NULL;
-  bcast((const void*)data_ptr, numel);
+  bcast((float *)data_ptr, numel);
   return Py_BuildValue("l", 1);
 }
 

@@ -279,9 +279,8 @@ def epoch(net,optimizer,criterion,source):
                 pull_timer_stats.append(pull_timer_end - pull_timer_start)
             elif sync_mode == 10: # Wei added 2018-12-19 gradients based allreduce
                 if(iter >=1):
-                    pass
-                    #pyblc.p2p_weiAllreduce(_gGrad.storage().data_ptr(), _gElmnum)
-                    #_gGrad.div(_world_size)
+                    pyblc.p2p_weiAllreduce(_gGrad.storage().data_ptr(), _gElmnum)
+                    _gGrad.div_(_world_size) # INPLACE division! 2018-12-20
                 # ULI
 
             #s= time.perf_counter()        
@@ -322,9 +321,10 @@ def epoch(net,optimizer,criterion,source):
                 push_timer_end = time.perf_counter()
             elif sync_mode == 11: # Wei added 2018-12-19, weights based allreduce
                 if(iter >=1):
-                    pass
-                    #pyblc.p2p_weiAllreduce(_gParams.storage().data_ptr(), _gElmnum)
-                    #_gParams.div(_world_size)
+                    pyblc.p2p_weiAllreduce(_gParams.storage().data_ptr(), _gElmnum)
+                    _gParams.div_(_world_size) # INPLACE division!! 2018-12-20
+
+
             totLoss += loss.data[0] * fea.data.size()[0]
             count += fea.data.size()[0]
              # Wei 2018-10-03, logic in place to break out other async loop

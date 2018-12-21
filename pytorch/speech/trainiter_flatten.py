@@ -44,6 +44,7 @@ sync_mode=8
 sync_mode=10 # flatten gradients based allreduce
 sync_mode=11 # flatten weights based allreduce
 sync_mode=12 # flatten gradients based allreduce, by using DDL
+sync_mode=13 # flatten weights based one allreduce, by using DDL
 # WEI 2018-09-17 decentralized sgd
 pull_timer_start=0
 pull_timer_end=0
@@ -164,7 +165,7 @@ def epoch(net,optimizer,criterion,source):
         bhdl = pyblc.sncPrepareCudaHostBuffer(bsize)
         print("prepared host buffer")
         pyblc.sncBroadcastmulti(wdscr,bhdl,1.0)
-    elif sync_mode==3 or sync_mode==5 or sync_mode==12: # added sync mode 12 support 2019-12-21
+    elif sync_mode==3 or sync_mode==5 or sync_mode==12 or sync_mode == 13: # added sync mode 12 support 2019-12-21
         import pyddl
         if "DDL_OPTIONS" in os.environ:
             ddl_opts = os.environ["DDL_OPTIONS"]
@@ -227,7 +228,7 @@ def epoch(net,optimizer,criterion,source):
             #s = time.perf_counter()
             out = net(fea)
             #logger.debug("forward time = {:.12f}s".format(e-s))
-            if(iter == 1 and (sync_mode==10 or sync_mode==11 or sync_mode==12)): # added by Wei 2019-12-19
+            if(iter == 1 and (sync_mode==10 or sync_mode==11 or sync_mode==12 or sync_mode == 13)): # added by Wei 2019-12-19
                 _gParams,_gGrad=get_parameters(net)
                 _gElmnum = torch.numel(_gParams)
                 logger.debug("rank{} _gParams.data_ptr():{}, _gParams.storage().data_ptr():{}, _gElmnum{}".format(_rank, _gParams.data_ptr(), _gParams.storage().data_ptr(), _gElmnum))
@@ -284,7 +285,7 @@ def epoch(net,optimizer,criterion,source):
                     _gGrad.div_(_world_size) # INPLACE division! 2018-12-20
             elif sync_mode == 12: # Wei added 2018-12-21 gradients based allreduce
                 if(iter >=1):
-                    rv = pyddl.ddl_allreduce_sum(_gRrad.storage().data_ptr(), _gElmnum)
+                    rv = pyddl.ddl_allreduce_sum(_gGrad.storage().data_ptr(), _gElmnum)
                     if rv != 0:
                         print(" PyDDL return code not 0! "+str(rv))
                     _gGrad.div_(_world_size) # INPLACE division! 2018-12-20
@@ -330,6 +331,12 @@ def epoch(net,optimizer,criterion,source):
                 if(iter >=1):
                     pyblc.p2p_weiAllreduce(_gParams.storage().data_ptr(), _gElmnum)
                     _gParams.div_(_world_size) # INPLACE division!! 2018-12-20
+            elif sync_mode == 13: # Wei added 2018-12-21, weights based allreduce by using DDL
+                if(iter >=1):
+                    rv = pyddl.ddl_allreduce_sum(_gParams.storage().data_ptr(), _gElmnum)
+                    if rv != 0:
+                        print(" PyDDL return code not 0! "+str(rv))
+                    _gParams.div_(_world_size) # INPLACE division!! 2018-12-20
 
 
             totLoss += loss.data[0] * fea.data.size()[0]
@@ -372,7 +379,10 @@ def epoch(net,optimizer,criterion,source):
         
     if sync_mode == 6 or sync_mode ==7 or sync_mode ==8:
         pyblc.sncAllreducemulti(wdscr,bhdld,1.0/Nranks) # added by Wei 2018-10-05, for decentralized one we average weights in the end
+    
+        
     # ULI
+    
 
     end = time.perf_counter()  
     #logger.debug("total time = {:.12f}s cnt {}".format(end-start, wei_cnt))

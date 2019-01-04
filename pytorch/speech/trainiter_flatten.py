@@ -41,10 +41,12 @@ sync_mode=7 # syncp2padv
 sync_mode=8 # asyncp2p
 sync_mode=9 # asyncp2padv (gossip, chord)
 sync_mode=8
-sync_mode=10 # flatten gradients based allreduce
-sync_mode=11 # flatten weights based allreduce
+sync_mode=10 # flatten gradients based allreduce, by mpi allreduce
+sync_mode=11 # flatten weights based allreduce, by mpi allreduce
 sync_mode=12 # flatten gradients based allreduce, by using DDL
 sync_mode=13 # flatten weights based one allreduce, by using DDL
+sync_mode=14 # flatten gradients async allreduce, by using DDL, see mode 5 
+sync_mode=15 # flatten weights async allreduce, by using DDL, see mode 5
 # WEI 2018-09-17 decentralized sgd
 pull_timer_start=0
 pull_timer_end=0
@@ -118,6 +120,8 @@ def dumpPerfLog(epoch, rank):
             text_file.write("{:.6f}\t{:.6f}\t{:.6f}\t{:.6f}\t{:.6f}\n".format(t,t1,t2,t3,t-(t1+t2+t3)))                   
 _gParams=None # Wei added 2018-12-19, to support flatten params and gradients
 _gGrad=None # Wei added 2018-12-19 
+_gElmnum = 0
+bsize = 0
 def epoch(net,optimizer,criterion,source):
     global pull_timer_start
     global pull_timer_end
@@ -140,6 +144,7 @@ def epoch(net,optimizer,criterion,source):
     global _gParams
     global _gGrad
     global _gElmnum
+    global bsize
     net.train()
     global logger
     global _world_size
@@ -165,7 +170,7 @@ def epoch(net,optimizer,criterion,source):
         bhdl = pyblc.sncPrepareCudaHostBuffer(bsize)
         print("prepared host buffer")
         pyblc.sncBroadcastmulti(wdscr,bhdl,1.0)
-    elif sync_mode==3 or sync_mode==5 or sync_mode==12 or sync_mode == 13: # added sync mode 12 support 2019-12-21
+    elif sync_mode==3 or sync_mode==5 or sync_mode==12 or sync_mode == 13 or sync_mode == 14 or sync_mode ==15: # added sync mode 12 support 2019-12-21
         import pyddl
         if "DDL_OPTIONS" in os.environ:
             ddl_opts = os.environ["DDL_OPTIONS"]
@@ -197,6 +202,13 @@ def epoch(net,optimizer,criterion,source):
         bhdld = pyblc.sncPrepareCudaDevBuffer(bsize)
         print("prepared dev buffer")
         pyblc.sncBroadcastmulti(wdscr,bhdld,1.0)
+    elif sync_mode == 14: # async gradient allreduce Wei 2019-01-02
+        _gElmnum = count_parameters(net)
+        bsize = _gElmnum * 4
+        print("Prep buf for number of bytes in parameters "+str(bsize))
+        bhdld = pyblc.sncPrepareCudaDevBuffer(bsize) # the ddl buffer
+        bhdltmp = pyblc.sncPrepareCudaDevBuffer(bsize) # the tmp buffer 2019-01-04 note we need two buffers for async grad
+        print("prepared dev buffer")
         
     # ULI
 
@@ -228,7 +240,7 @@ def epoch(net,optimizer,criterion,source):
             #s = time.perf_counter()
             out = net(fea)
             #logger.debug("forward time = {:.12f}s".format(e-s))
-            if(iter == 1 and (sync_mode==10 or sync_mode==11 or sync_mode==12 or sync_mode == 13)): # added by Wei 2019-12-19
+            if(iter == 1 and (sync_mode==10 or sync_mode==11 or sync_mode==12 or sync_mode == 13 or sync_mode == 14 or sync_mode ==15)): # added by Wei 2019-12-19
                 _gParams,_gGrad=get_parameters(net)
                 _gElmnum = torch.numel(_gParams)
                 logger.debug("rank{} _gParams.data_ptr():{}, _gParams.storage().data_ptr():{}, _gElmnum{}".format(_rank, _gParams.data_ptr(), _gParams.storage().data_ptr(), _gElmnum))
@@ -281,18 +293,28 @@ def epoch(net,optimizer,criterion,source):
                 pull_timer_stats.append(pull_timer_end - pull_timer_start)
             elif sync_mode == 10: # Wei added 2018-12-19 gradients based allreduce
                 if(iter >=1):
-                    pyblc.p2p_weiAllreduce(_gGrad.storage().data_ptr(), _gElmnum)
+                    pyblc.p2p_weiAllreduce(_gGrad.storage().data_ptr(), _gElmnum) # it is just a plain allreduce
                     _gGrad.div_(_world_size) # INPLACE division! 2018-12-20
             elif sync_mode == 12: # Wei added 2018-12-21 gradients based allreduce
                 if(iter >=1):
                     rv = pyddl.ddl_allreduce_sum(_gGrad.storage().data_ptr(), _gElmnum)
                     if rv != 0:
                         print(" PyDDL return code not 0! "+str(rv))
-                    _gGrad.div_(_world_size) # INPLACE division! 2018-12-20
-                # ULI
+                    _gGrad.div_(_world_size) # div_() not div() INPLACE division! 2018-12-20
+            elif sync_mode == 14: # 2019-01-02 async gradients
+                if(iter >=1): # retrieve, tmp = 
+                    pyddl.ddl_retrievereduce(rhdl) # 
+                    pyddl.auxCuMemCopy(bhdltmp, bhdld, bsize) # tmp <- reduce_buffer (the last round of allreduce)
+                    pyddl.auxCuMemCopy(bhdld, _gGrad.storage().data_ptr(), bsize) # reduce_bufer <- g (about to allreduce this round of gradients)
+                    rhdl = pyddl.ddl_submitreduce(bhdld,_gElmnum) # submit allreduce
+                    pyddl.auxCuMemCopy(_gGrad.storage().data_ptr(), bhdltmp, bsize) # g <- tmp, i.e., to optimize.step() over the last round of allreduced-gradients
+                    _gGrad.div_(_world_size)
+                    
+                
 
-            #s= time.perf_counter()        
-            optimizer.step()
+            #s= time.perf_counter()
+            if(sync_mode != 14 or iter !=1): # 2018-01-04, optimizer.step() will always be called except when async gradients and at the first gradient, where we discard the first gradients to make sure all future weights are the same all across learners and then strikes the big difference between async_weights and async_gradients
+                optimizer.step()
         
             if sync_mode==1:
                 pull_timer_start = time.perf_counter()

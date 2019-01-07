@@ -36,3 +36,7 @@ paramDir  = 'param'
 trainData = '/nvme0/SPEECH/trn_300hr.hdf5'
 heldData  = '/nvme0/SPEECH/hld_300hr.hdf5'
 indexFile = '/nvme0/SPEECH/trn_300hr.idx'
+
+trainData = '/mnt/nfs/nfsshare/user_homes/weiz/acceleration/data/trn_300hr.hdf5'
+heldData  = '/mnt/nfs/nfsshare/user_homes/weiz/acceleration/data/hld_300hr.hdf5'
+indexFile = '/mnt/nfs/nfsshare/user_homes/weiz/acceleration/data/trn_300hr.idx'

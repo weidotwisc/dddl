@@ -215,7 +215,7 @@ def trainloop(model,optimizer,start_iter,chkpt_save_path, data_path, num_iters, 
             pyblc.sncDistribFloatBuffers(wdscr,bhdld,1.0/Nranks)             # spread host buf to dev bufs and scale
         if sync_mode==8:
             pyblc.p2p_asyncPullWeights(wdscr,bhdld)
-            interv = num_total_imgs/(batch_size*Nranks)
+            interv = int(num_total_imgs/(batch_size*Nranks))
             if itr%(interv)==0:
                 print(" ---> Resetting p2p async "+str(itr)+" interval "+str(interv))
                 pyblc.p2p_asyncSetMinibatchPerEpoch(interv)

@@ -1,1 +1,0 @@
-mpirun -x PATH -x LD_LIBRARY_PATH --oversubscribe --host d7,d8 -n 8 python pyt_u_app_rob.py train CHECKPOINTS/ /mnt/glusterfs/GVolDist1/DEEPLEARN/DATA/IMAGENET/IMAGENET_1k_RAW/train_list.txt 320000 32 100000 0.1 8 100000

@@ -259,6 +259,7 @@ void AsyncP2PAtom::logisticsThdBody(){
 	  int totalMinibatch = 0;
 	  int miniBatchBuf = 0;
 	  MPI_Request minibatchRequest;
+	  std::cout<<"[AsyncP2PAtom r0] logisticsThdBody() started ..."<<std::endl;
 	  MPI_Irecv(&miniBatchBuf, 1, MPI_INT, MPI_ANY_SOURCE, minibatchTag, logisticsComm, &minibatchRequest);
 	  MPI_Status minibatchStatus;
 	  int notifyJobsDoneNum = 0;
@@ -267,12 +268,13 @@ void AsyncP2PAtom::logisticsThdBody(){
 		int err=  MPI_Wait(&minibatchRequest, &minibatchStatus);
 		int srcRank = minibatchStatus.MPI_SOURCE;
 	    totalMinibatch += miniBatchBuf;
+	    //std::cout<<"[AsyncP2PAtom r0] totalMinibatch:"<<totalMinibatch<<" miniBatchBuf:"<<miniBatchBuf<<std::endl;
 	    _epoch = totalMinibatch / minibatchPerEpoch + 1; // epoch starts from 1
 	    MPI_Send(&_epoch, 1, MPI_INT, srcRank, epochTag, logisticsComm);
 	    if(_epoch > totalEpochs){
 	      notifyJobsDoneNum++;
 	      if(notifyJobsDoneNum == worldSize){
-		//std::cout<<"[AsyncP2PAtom] logisticsThdBody() exit"<<std::endl;
+		std::cout<<"[AsyncP2PAtom r0] logisticsThdBody() exit"<<std::endl;
 		return;
 	      }	
 	    }

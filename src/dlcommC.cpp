@@ -111,7 +111,7 @@ void syncp2padv_blc_pull_weights(float *weights, int elemNum){
 	if(syncp2padv_init_flag ==0){
 		syncp2padv_init(elemNum);
 		syncp2padv_init_flag = 1;
-		return; // Wei: 2018-09-27, the first pull weights is a dummy call
+		return; // Wei: 2018-09-27, the first pull weights is a dummy call, 2019-01-10, note previously (as in icml'18, the order is push_weights, cal, pull_weights, we make this dummy call, so that syncp2padv is similarly structured called as other protocols, i.e., pullweights cal pushweights
 	}
 	syncp2padv_pull_weights(weights);
 }
@@ -182,6 +182,9 @@ void p2p_blc_print_tensor(uint64_t data_ptr, int numel){
 dlcomm::AsyncP2PAdv *asyncP2PAdv;
 dlcomm::Chord *chord = NULL;
 bool isChord = false;
+int asyncp2padv_total_epochs=0; // 2019-01-10 temporary variables, hold the variables values and use them for the latent initialization calls
+int asyncp2padv_mbpe=0;
+int asyncp2padv_extraLines=0;
 void asyncp2padv_init(int elemenNum, int extraLines) {
   int rank = getRank();
   int worldSize = getWorldSize();
@@ -237,6 +240,40 @@ void asyncp2padv_set_minibatch_per_epoch(int mbpe){
 	 }else{
 		 asyncP2PAdv->set_total_epochs(_t);
 	 }
+ }
+
+ int asyncp2padv_init_flag=0;
+ void asyncp2padv_blc_pull_weights(float *weights, int elemNum){
+	 if(asyncp2padv_init_flag == 0){
+	 		asyncp2padv_init(elemNum,asyncp2padv_extraLines);
+	 		assert(asyncp2padv_mbpe!=0 && asyncp2padv_total_epochs!=0);
+	 		asyncp2padv_set_minibatch_per_epoch(asyncp2padv_mbpe);
+	 		asyncp2padv_set_total_epochs(asyncp2padv_total_epochs);
+	 		asyncp2padv_init_wbuf(weights);
+	 		asyncp2padv_init_flag = 1;
+	 	}
+	 	asyncp2padv_pull_weights(weights);
+
+ }
+ void asyncp2padv_blc_push_gradients(float *gradients, int elemNum){
+	 asyncp2padv_push_gradients(gradients); // to make APIs consistent, i keep elemNum here, although it is a redundant value
+ }
+
+ int asyncp2padv_blc_get_epoch(){
+	 return asyncp2padv_get_epoch();
+ }
+ void asyncp2padv_blc_set_minibatch_per_epoch(int mbpe){
+	 asyncp2padv_mbpe = mbpe;
+	 //asyncp2padv_set_minibatch_per_epoch(mbpe);
+ }
+ void asyncp2padv_blc_set_total_epochs(int _t){
+	 asyncp2padv_total_epochs = _t;
+	 //asyncp2padv_set_total_epochs(_t);
+ }
+
+ // 2019-01-10, this apis enable all the following pullWeights api only needs to pass the weights buf pointer, and the size of the weights
+ void asyncp2padv_blc_set_extralines(int _extraLines){
+	 asyncp2padv_extraLines = _extraLines;
  }
 
 /////////////////

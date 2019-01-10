@@ -47,6 +47,7 @@ sync_mode=12 # flatten gradients based allreduce, by using DDL
 sync_mode=13 # flatten weights based one allreduce, by using DDL
 sync_mode=14 # flatten gradients async allreduce, by using DDL, see mode 5 
 sync_mode=15 # flatten weights async allreduce, by using DDL, see mode 5
+sync_mode=16 # asyncp2padv , yi jian chu qiao, shui yu zheng feng
 # WEI 2018-09-17 decentralized sgd
 pull_timer_start=0
 pull_timer_end=0

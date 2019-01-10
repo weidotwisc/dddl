@@ -781,7 +781,7 @@ pyblc_p2pAsyncPushWeights(PyObject *self, PyObject *args){
   //blcsnc_DeviceSync(); // originally was here
   blcsnc_FloatGatherGPUTensors(pBuf, cvec, L); // gather weights buffer from gpu to gpu pBuf, which is a flattened buffer
   //blcsnc_DeviceSync();
-  asyncp2p_blc_push_weights(pBuf, numW); // Wei 2018-09-25, use *blc* interface, which is a unified interface
+  asyncp2p_blc_push_weights(pBuf, numW); // Wei 2018-09-25, use *blc* interface, which is a unified interface, by 'unified', we mean in the python code, we only call push pull, w/o explicitly calling initialization code
   return Py_BuildValue("l", 1);
 }
 
@@ -807,6 +807,8 @@ pyblc_p2pAsyncSetMinibatchPerEpoch(PyObject *self, PyObject *args) {
   return Py_BuildValue("l", 1);
 }
 
+
+
 /*******************************************************************************
  * Set total epochs in async p2p
  *******************************************************************************/
@@ -819,7 +821,79 @@ pyblc_p2pAsyncSetTotalEpochs(PyObject *self, PyObject *args) {
   return Py_BuildValue("l", 1);
 }
 
+/******* start of asyncp2padv *****/
+/*******************************************************************************
+ * p2pasyncadv pull weights
+ *******************************************************************************/
+static PyObject*
+pyblc_p2pAsyncAdvPullWeights(PyObject *self, PyObject *args) {
+  uint64_t data_ptr;
+  int numel;
+  if (!PyArg_ParseTuple(args, "ll",&data_ptr, &numel))// k is unsigned long, l is signed long
+    return NULL;
+  asyncp2padv_blc_pull_weights(data_ptr, numel);
+  return Py_BuildValue("l", 1);
+}
 
+/*******************************************************************************
+ * p2pasyncadv push gradients
+ *******************************************************************************/
+static PyObject*
+pyblc_p2pAsyncAdvPushGradients(PyObject *self, PyObject *args) {
+  uint64_t data_ptr;
+  int numel;
+  if (!PyArg_ParseTuple(args, "ll",&data_ptr, &numel))// k is unsigned long, l is signed long
+    return NULL;
+  asyncp2padv_blc_push_gradients(data_ptr, numel);
+  return Py_BuildValue("l", 1);
+}
+/*******************************************************************************
+ * query how many epochs in asyncp2padv
+ *******************************************************************************/
+static PyObject*
+pyblc_p2pAsyncAdvGetEpoch(PyObject *self, PyObject *args) {
+  int epoch = asyncp2padv_blc_get_epoch();
+  return Py_BuildValue("i", epoch);
+}
+
+
+/*******************************************************************************
+ * Set how many minibatches to process per epoch in asyncp2padv
+ *******************************************************************************/
+static PyObject*
+pyblc_p2pAsyncAdvSetMinibatchPerEpoch(PyObject *self, PyObject *args) {
+  int mbpe;
+  if (!PyArg_ParseTuple(args, "i",&mbpe))
+    return NULL;
+  asyncp2padv_blc_set_minibatch_per_epoch(mbpe);
+  return Py_BuildValue("l", 1);
+}
+
+/*******************************************************************************
+ * Set total epochs in asyncp2padv
+ *******************************************************************************/
+static PyObject*
+pyblc_p2pAsyncAdvSetTotalEpochs(PyObject *self, PyObject *args) {
+  int totalEpochs;
+  if (!PyArg_ParseTuple(args, "i",&totalEpochs))
+    return NULL;
+  asyncp2padv_blc_set_total_epochs(totalEpochs);
+  return Py_BuildValue("l", 1);
+}
+
+/*******************************************************************************
+ * Set extraLines in asyncp2padv, added 2019-01-10, so that we can
+ * have pull_weights, push_gradients  w/ 4 other misc functions(e.g., set total minibatch, total epoch, mb per epoch, and setExtraLines
+ *******************************************************************************/
+static PyObject*
+pyblc_p2pAsyncAdvSetExtraLines(PyObject *self, PyObject *args) {
+  int extraLines;
+  if (!PyArg_ParseTuple(args, "i",&extraLines))
+    return NULL;
+  asyncp2padv_blc_set_extralines(extraLines);
+  return Py_BuildValue("l", 1);
+}
+/**end of asyncp2p adv*/
 
 /*******************************************************************************
  * print a tensor from its data ptr and size
@@ -905,6 +979,19 @@ static PyMethodDef PyblcMethods[] = {
   {"p2p_asyncGetEpoch", pyblc_p2pAsyncGetEpoch, METH_VARARGS, " decentralized asynchronous (atom) get epoch number"},
   {"p2p_asyncSetMinibatchPerEpoch", pyblc_p2pAsyncSetMinibatchPerEpoch, METH_VARARGS, " decentralized asynchronous (atom) set minibatch per epoch"},
   {"p2p_asyncSetTotalEpochs", pyblc_p2pAsyncSetTotalEpochs, METH_VARARGS, " decentralized asynchronous (atom) set total epochs"},
+
+  /** p2p async adv methods*/
+  // TODO: setup the CPU solver state
+  {"p2p_asyncAdvInitCPUOptimizer",  pyblc_p2pAsyncAdvInitCPUOptimizer, METH_VARARGS, "decentralized asynchronous (adv) initialize cpu optimizers "},
+  {"p2p_asyncAdvPullWeights", pyblc_p2pAsyncAdvPullWeights, METH_VARARGS, " decentralized asynchronous (adv) pull we\
+  			    ights"},
+  {"p2p_asyncAdvPushGradients", pyblc_p2pAsyncAdvPushGradients, METH_VARARGS, " decentralized asynchronous (adv) push gradients"},
+  {"p2p_asyncAdvGetEpoch", pyblc_p2pAsyncAdvGetEpoch, METH_VARARGS, " decentralized asynchronous (adv) get epoch number"},
+  {"p2p_asyncAdvSetMinibatchPerEpoch", pyblc_p2pAsyncAdvSetMinibatchPerEpoch, METH_VARARGS, " decentralized asynchronous (adv) set minibatch per epoch"},
+  {"p2p_asyncAdvSetTotalEpochs", pyblc_p2pAsyncAdvSetTotalEpochs, METH_VARARGS, " decentralized asynchronous (adv) set total epochs"},
+  {"p2p_asyncAdvSetExtraLines",pyblc_p2pAsyncAdvSetExtraLines, " decentralized asynchronous (adv) set extra lines, to enable different communication topology"},
+  /** end of p2p async adv methods */
+
   {"p2p_tensorPrint", pyblc_p2pTensorPrint, METH_VARARGS, "print a tensor , given a ptr and size, print it "},
   {"p2p_weiAllreduce", pyblc_p2pWeiAllreduce, METH_VARARGS, "plain allreduce "},
   {"p2p_weiBcast", pyblc_p2pWeiBcast, METH_VARARGS, "plain broadcast "},

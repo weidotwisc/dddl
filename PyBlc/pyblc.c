@@ -834,7 +834,18 @@ pyblc_p2pAsyncSetTotalEpochs(PyObject *self, PyObject *args) {
  *******************************************************************************/
 static PyObject*
 pyblc_p2pAsyncAdvInitCPUOptimizer(PyObject *self, PyObject *args) {
+  float lr;
+  float wd;
+  float mom;
+  float lrd;
+  float damp;
+  int nesterov;
+  uint64_t elemNum;
+  if (!PyArg_ParseTuple(args, "fffffil",&lr,&wd,&mom,&lrd,&damp, &nesterov,&elemNum))
+    return NULL;
+  asyncp2padv_blc_init_cpu_optimizer(lr, wd, mom, lrd, damp, nesterov, elemNum);
 
+  return Py_BuildValue("l", 1);
 }
 
 /*******************************************************************************
@@ -998,13 +1009,14 @@ static PyMethodDef PyblcMethods[] = {
   /** p2p async adv methods*/
   // TODO: setup the CPU solver state
   {"p2p_asyncAdvInitCPUOptimizer",  pyblc_p2pAsyncAdvInitCPUOptimizer, METH_VARARGS, "decentralized asynchronous (adv) initialize cpu optimizers "},
+  {"p2p_asyncAdvSetMinibatchPerEpoch", pyblc_p2pAsyncAdvSetMinibatchPerEpoch, METH_VARARGS, " decentralized asynchronous (adv) set minibatch per epoch"},
+  {"p2p_asyncAdvSetTotalEpochs", pyblc_p2pAsyncAdvSetTotalEpochs, METH_VARARGS, " decentralized asynchronous (adv) set total epochs"},
+  {"p2p_asyncAdvSetExtraLines",pyblc_p2pAsyncAdvSetExtraLines, " decentralized asynchronous (adv) set extra lines, to enable different communication topology"},
   {"p2p_asyncAdvPullWeights", pyblc_p2pAsyncAdvPullWeights, METH_VARARGS, " decentralized asynchronous (adv) pull we\
   			    ights"},
   {"p2p_asyncAdvPushGradients", pyblc_p2pAsyncAdvPushGradients, METH_VARARGS, " decentralized asynchronous (adv) push gradients"},
   {"p2p_asyncAdvGetEpoch", pyblc_p2pAsyncAdvGetEpoch, METH_VARARGS, " decentralized asynchronous (adv) get epoch number"},
-  {"p2p_asyncAdvSetMinibatchPerEpoch", pyblc_p2pAsyncAdvSetMinibatchPerEpoch, METH_VARARGS, " decentralized asynchronous (adv) set minibatch per epoch"},
-  {"p2p_asyncAdvSetTotalEpochs", pyblc_p2pAsyncAdvSetTotalEpochs, METH_VARARGS, " decentralized asynchronous (adv) set total epochs"},
-  {"p2p_asyncAdvSetExtraLines",pyblc_p2pAsyncAdvSetExtraLines, " decentralized asynchronous (adv) set extra lines, to enable different communication topology"},
+  
   /** end of p2p async adv methods */
 
   {"p2p_tensorPrint", pyblc_p2pTensorPrint, METH_VARARGS, "print a tensor , given a ptr and size, print it "},

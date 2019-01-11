@@ -32,7 +32,11 @@ from get_para import get_parameters
 # To replace w/ PYBLC
 
 # ULI
-sync_mode=5
+sync_mode=1  # single learner
+sync_mode=2 # sync by weights, not flattend, via mpiallreduce
+sync_mode=3 # sync by weights, not flattened, via ddl
+sync_mode=4 # delayed-1 async by weights, via mpiallreduce
+sync_mode=5 # delayed-1 sync by weights, not flattened, via ddl
 # ULI
 
 # WEI  2018-09-17 decentralized sgd
@@ -40,7 +44,6 @@ sync_mode=6 # syncp2p
 sync_mode=7 # syncp2padv
 sync_mode=8 # asyncp2p
 sync_mode=9 # asyncp2padv (gossip, chord)
-sync_mode=8
 sync_mode=10 # flatten gradients based allreduce, by mpi allreduce
 sync_mode=11 # flatten weights based allreduce, by mpi allreduce
 sync_mode=12 # flatten gradients based allreduce, by using DDL
@@ -49,6 +52,7 @@ sync_mode=14 # flatten gradients async allreduce, by using DDL, see mode 5
 sync_mode=15 # flatten weights async allreduce, by using DDL, see mode 5
 sync_mode=16 # asyncp2padv , yi jian chu qiao, shui yu zheng feng
 # WEI 2018-09-17 decentralized sgd
+
 pull_timer_start=0
 pull_timer_end=0
 pull_timer_stats=[]
@@ -210,6 +214,19 @@ def epoch(net,optimizer,criterion,source):
         bhdld = pyblc.sncPrepareCudaDevBuffer(bsize) # the ddl buffer
         bhdltmp = pyblc.sncPrepareCudaDevBuffer(bsize) # the tmp buffer 2019-01-04 note we need two buffers for async grad
         print("prepared dev buffer")
+    elif sync_mode == 15: # async weights allreduce, same as sync_mode=5, except we use a flattened buffer here
+        print("TODO! sync_mode 15")
+    elif sync_mode == 16: # asyncadv
+        # step 0 count element number
+        _gElmnum = count_parameters(net)
+        bsize = _gElmnum *4
+        # step 1 set the minibatch epoch related info for bookeeping
+        pyblc.p2p_asyncAdvSetMinibatchPerEpoch(quota_per_learner*_world_size)
+        pyblc.p2p_asyncAdvSetTotalEpochs(1)
+        # step 2 set the extraLines
+        pyblc.p2p_asyncAdvSetExtraLines(cfg.extraLines)
+        # step 3 init CPU optimizer
+        pyblc.p2p_asyncAdvInitCPUOptimizer(cfg.lr, cfg.weight_decay, cfg.momentum, 0, cfg.dampening, cfg.nesterov, _gElmnum) # lr decay is 0
         
     # ULI
 
@@ -238,17 +255,19 @@ def epoch(net,optimizer,criterion,source):
             #e = time.perf_counter()
             #logger.debug("zero time = {:.12f}s".format(e-s))
         
-            #s = time.perf_counter()
-            out = net(fea)
-            #logger.debug("forward time = {:.12f}s".format(e-s))
-            if(iter == 1 and (sync_mode==10 or sync_mode==11 or sync_mode==12 or sync_mode == 13 or sync_mode == 14 or sync_mode ==15)): # added by Wei 2019-12-19
+            
+            
+            if(iter == 1 and (sync_mode==10 or sync_mode==11 or sync_mode==12 or sync_mode == 13 or sync_mode == 14 or sync_mode ==15 or sync_mode==16)): # added by Wei 2019-12-19
                 _gParams,_gGrad=get_parameters(net)
                 _gElmnum = torch.numel(_gParams)
                 logger.debug("rank{} _gParams.data_ptr():{}, _gParams.storage().data_ptr():{}, _gElmnum{}".format(_rank, _gParams.data_ptr(), _gParams.storage().data_ptr(), _gElmnum))
                 pyblc.p2p_weiBcast(_gParams.storage().data_ptr(), _gElmnum)
-                
-           
+            if(iter > 1 and sync_mode == 16): # added on 2019-01-11, pull weights before doing foward in asyncadv
+                pyblc.p2p_asyncAdvPullWeights(_gParams.storage().data_ptr(), _gElmnum)
             #s = time.perf_counter()
+            out = net(fea) # 2019-01-11, out=net(fea) used be before the previous if(iter==1...) clause, if it breaks, move it back
+            #s = time.perf_counter()
+            #logger.debug("forward time = {:.12f}s".format(e-s))
             loss = criterion(out,lab)
             #e = time.perf_counter()
             #logger.debug("crit time = {:.12f}s".format(e-s))
@@ -310,12 +329,12 @@ def epoch(net,optimizer,criterion,source):
                     rhdl = pyddl.ddl_submitreduce(bhdld,_gElmnum) # submit allreduce
                     pyddl.auxCuMemCopy(_gGrad.storage().data_ptr(), bhdltmp, bsize) # g <- tmp, i.e., to optimize.step() over the last round of allreduced-gradients
                     _gGrad.div_(_world_size)
-                    
-                
-
+            elif sync_mode == 16:   # added 2019-01-11, asyncp2padv
+                if(iter >=1):
+                    pyblc.p2p_asyncAdvPushGradients(_gGrad.storage().data_ptr(), _gElmnum)
             #s= time.perf_counter()
             if(sync_mode != 14 or iter !=1): # 2018-01-04, optimizer.step() will always be called except when async gradients and at the first gradient, where we discard the first gradients to make sure all future weights are the same all across learners and then strikes the big difference between async_weights and async_gradients
-                optimizer.step()
+                optimizer.step() # TODO 2018-01-11, need to think if we need to something special for sync_mode 16
         
             if sync_mode==1:
                 pull_timer_start = time.perf_counter()
@@ -444,7 +463,8 @@ parser.add_argument('--factor',default=math.sqrt(0.5),type=float,
                     help='annealing factor')
 
 parser.add_argument('--perf', action='store_true')
-parser.add_argument('--syncmode', default=0, type=int, help='sync mode [0-9]')
+parser.add_argument('--syncmode', default=0, type=int, help='sync mode [0-16]')
+parser.add_argument('--extraLines', default=0, type=int, help='extraLines, 0 means asyncadv, -1 means chord, others mean the extra comm lines added in asyncpadv')
 args = parser.parse_args()
 
 sync_mode=args.syncmode # added by Wei 2018-10-11
@@ -454,6 +474,7 @@ sync_mode=args.syncmode # added by Wei 2018-10-11
 cfg.batchN   = args.batch
 cfg.dropout  = args.dropout
 cfg.momentum = args.momentum
+cfg.extraLines = args.extraLines
 if cfg.momentum == 0.0:
     cfg.nesterov = False
 # scale down learning rate based on momentum (aim for same steady-state)

@@ -185,6 +185,15 @@ bool isChord = false;
 int asyncp2padv_total_epochs=0; // 2019-01-10 temporary variables, hold the variables values and use them for the latent initialization calls
 int asyncp2padv_mbpe=0;
 int asyncp2padv_extraLines=0;
+void asyncp2padv_blc_init_cpu_optimizer(float lr, float wd, float mom, float lrd, float damp, int nesterov, int elemNum){
+	optim_sgd_set_lr(lr);
+	optim_sgd_set_wd(wd);
+	optim_sgd_set_mom(mom);
+	optim_sgd_set_lrd(lrd);
+	optim_sgd_set_damp(damp);
+	optim_sgd_set_nesterov(nesterov);
+	optim_sgd_init(elemNum);
+}
 void asyncp2padv_init(int elemenNum, int extraLines) {
   int rank = getRank();
   int worldSize = getWorldSize();

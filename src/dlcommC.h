@@ -70,6 +70,18 @@ int asyncp2padv_get_epoch();
 void asyncp2padv_set_minibatch_per_epoch(int mbpe);
 void asyncp2padv_set_total_epochs(int _t);
 
+/*******************************************************************************
+ * Initialize CPU states
+ * lr:float
+ * weightDecay:float
+ * momentum:float
+ * lrd:float
+ * damp:float
+ * nesterov:int 0,false, 1:true
+ * elemNum:int
+ *******************************************************************************/
+
+void asyncp2padv_blc_init_cpu_optimizer(float lr, float wd, float mom, float lrd, float damp, int nesterov, int elemNum);
 void asyncp2padv_blc_pull_weights(float *weights, int elemNum);
 void asyncp2padv_blc_push_gradients(float *gradients, int elemNum);
 int asyncp2padv_blc_get_epoch();

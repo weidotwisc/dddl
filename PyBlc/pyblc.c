@@ -823,6 +823,21 @@ pyblc_p2pAsyncSetTotalEpochs(PyObject *self, PyObject *args) {
 
 /******* start of asyncp2padv *****/
 /*******************************************************************************
+ * Initialize CPU states
+ * lr:float
+ * weightDecay:float
+ * momentum:float
+ * lrd:float
+ * damp:float
+ * nesterov:int 0,false, 1:true
+ * elemNum:long
+ *******************************************************************************/
+static PyObject*
+pyblc_p2pAsyncAdvInitCPUOptimizer(PyObject *self, PyObject *args) {
+
+}
+
+/*******************************************************************************
  * p2pasyncadv pull weights
  *******************************************************************************/
 static PyObject*

@@ -262,7 +262,7 @@ def epoch(net,optimizer,criterion,source):
                 _gElmnum = torch.numel(_gParams)
                 logger.debug("rank{} _gParams.data_ptr():{}, _gParams.storage().data_ptr():{}, _gElmnum{}".format(_rank, _gParams.data_ptr(), _gParams.storage().data_ptr(), _gElmnum))
                 pyblc.p2p_weiBcast(_gParams.storage().data_ptr(), _gElmnum)
-            if(iter > 1 and sync_mode == 16): # added on 2019-01-11, pull weights before doing foward in asyncadv
+            if(iter >= 1 and sync_mode == 16): # added on 2019-01-11, pull weights before doing foward in asyncadv
                 pyblc.p2p_asyncAdvPullWeights(_gParams.storage().data_ptr(), _gElmnum)
             #s = time.perf_counter()
             out = net(fea) # 2019-01-11, out=net(fea) used be before the previous if(iter==1...) clause, if it breaks, move it back

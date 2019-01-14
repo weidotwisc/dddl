@@ -18,7 +18,7 @@
 #include <iostream>
 #include <mpi.h>
 #include <stdlib.h>
-
+#include <assert.h>
 #ifdef __cplusplus
 extern "C" {
 #endif

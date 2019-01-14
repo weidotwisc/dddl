@@ -1011,7 +1011,7 @@ static PyMethodDef PyblcMethods[] = {
   {"p2p_asyncAdvInitCPUOptimizer",  pyblc_p2pAsyncAdvInitCPUOptimizer, METH_VARARGS, "decentralized asynchronous (adv) initialize cpu optimizers "},
   {"p2p_asyncAdvSetMinibatchPerEpoch", pyblc_p2pAsyncAdvSetMinibatchPerEpoch, METH_VARARGS, " decentralized asynchronous (adv) set minibatch per epoch"},
   {"p2p_asyncAdvSetTotalEpochs", pyblc_p2pAsyncAdvSetTotalEpochs, METH_VARARGS, " decentralized asynchronous (adv) set total epochs"},
-  {"p2p_asyncAdvSetExtraLines",pyblc_p2pAsyncAdvSetExtraLines, " decentralized asynchronous (adv) set extra lines, to enable different communication topology"},
+  {"p2p_asyncAdvSetExtraLines",pyblc_p2pAsyncAdvSetExtraLines, METH_VARARGS," decentralized asynchronous (adv) set extra lines, to enable different communication topology"},
   {"p2p_asyncAdvPullWeights", pyblc_p2pAsyncAdvPullWeights, METH_VARARGS, " decentralized asynchronous (adv) pull we\
   			    ights"},
   {"p2p_asyncAdvPushGradients", pyblc_p2pAsyncAdvPushGradients, METH_VARARGS, " decentralized asynchronous (adv) push gradients"},

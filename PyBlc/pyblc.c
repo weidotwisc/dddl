@@ -854,7 +854,7 @@ pyblc_p2pAsyncAdvInitCPUOptimizer(PyObject *self, PyObject *args) {
 static PyObject*
 pyblc_p2pAsyncAdvPullWeights(PyObject *self, PyObject *args) {
   uint64_t data_ptr;
-  int numel;
+  uint64_t numel;
   if (!PyArg_ParseTuple(args, "ll",&data_ptr, &numel))// k is unsigned long, l is signed long
     return NULL;
   asyncp2padv_blc_pull_weights(data_ptr, numel);
@@ -867,7 +867,7 @@ pyblc_p2pAsyncAdvPullWeights(PyObject *self, PyObject *args) {
 static PyObject*
 pyblc_p2pAsyncAdvPushGradients(PyObject *self, PyObject *args) {
   uint64_t data_ptr;
-  int numel;
+  uint64_t numel;
   if (!PyArg_ParseTuple(args, "ll",&data_ptr, &numel))// k is unsigned long, l is signed long
     return NULL;
   asyncp2padv_blc_push_gradients(data_ptr, numel);
@@ -1007,7 +1007,6 @@ static PyMethodDef PyblcMethods[] = {
   {"p2p_asyncSetTotalEpochs", pyblc_p2pAsyncSetTotalEpochs, METH_VARARGS, " decentralized asynchronous (atom) set total epochs"},
 
   /** p2p async adv methods*/
-  // TODO: setup the CPU solver state
   {"p2p_asyncAdvInitCPUOptimizer",  pyblc_p2pAsyncAdvInitCPUOptimizer, METH_VARARGS, "decentralized asynchronous (adv) initialize cpu optimizers "},
   {"p2p_asyncAdvSetMinibatchPerEpoch", pyblc_p2pAsyncAdvSetMinibatchPerEpoch, METH_VARARGS, " decentralized asynchronous (adv) set minibatch per epoch"},
   {"p2p_asyncAdvSetTotalEpochs", pyblc_p2pAsyncAdvSetTotalEpochs, METH_VARARGS, " decentralized asynchronous (adv) set total epochs"},

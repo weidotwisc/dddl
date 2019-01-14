@@ -46,6 +46,7 @@ AsyncP2PAdv::AsyncP2PAdv(int _rank, int _worldSize, int _elemNum, int _extraLine
   initPthreadRelated();
   
   gossipy = true;
+  std::cout<<"AsyncP2PAdv constructor called with elemSz"<<elemSz<<std::endl;
 }
 
 void AsyncP2PAdv::fillExtraLines(int _extraLineNumber){
@@ -78,7 +79,9 @@ void AsyncP2PAdv::fillExtraLines(int _extraLineNumber){
 }
 
 void AsyncP2PAdv::initWBuf(float *weightsOnDevice) {
+  std::cout<<"AsyncP2PADV::initW Buf w:"<<w<<" weightsOnDevice:"<<weightsOnDevice<<" elemSz:"<<elemSz<<std::endl;
   CudaUtils::memcpyDevice2Host(w, weightsOnDevice, elemSz);
+  std::cout<<"AsyncP2PADV::initW Buf wPrime:"<<wPrime<<" weightsOnDevice:"<<weightsOnDevice<<" elemSz:"<<elemSz<<std::endl;
   CudaUtils::memcpyDevice2Host(wPrime, weightsOnDevice, elemSz); // at beginning, w'=w
   if(rank == logisticsMasterRank){
  	  startLogisticsThd();

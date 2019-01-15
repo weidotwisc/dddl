@@ -412,8 +412,8 @@ def epoch(net,optimizer,criterion,source):
                 
             
            
-        ## end of for fea,label in source looop
-        if(sync_mode != 8):
+        ## end of for fea,label in source loop
+        if(sync_mode != 8 and sync_mode != 16): # 2019-01-14, WEI, loop termination condition for sync_mode 16 added
             finished = 1
     # ULI
     if sync_mode==2 and rhdl==0 and iter!=0:
@@ -427,8 +427,10 @@ def epoch(net,optimizer,criterion,source):
         pyblc.sncDistribFloatBuffers(wdscr,bhdld,1.0/Nranks) 
         
     if sync_mode == 6 or sync_mode ==7 or sync_mode ==8:
-        pyblc.sncAllreducemulti(wdscr,bhdld,1.0/Nranks) # added by Wei 2018-10-05, for decentralized one we average weights in the end
-    
+        pyblc.sncAllreducemulti(wdscr,bhdld,1.0/Nranks) # added by Wei 2018-10-05 for decentralized one we average weights in the end
+    if sync_mode == 16: # added by Wei , 2019-01-14 do an allreduce in the end
+        pyblc.p2p_weiAllreduce(_gParams.storage().data_ptr(), _gElmnum) # it is just a plain allreduce
+        _gParams.div_(_world_size) # INPLACE division!! 
         
     # ULI
     
@@ -631,9 +633,11 @@ if args.itr < args.anneal:
     logger.debug('last_lr %f orig_lr %f at epoch %d' %(last_lr, orig_lr, args.itr))
     optimizer.param_groups[0]['lr'] = last_lr + (orig_lr*(_lr_scaling-1)/(args.anneal))
     logger.debug('real_lr %f at epoch %d' %(optimizer.param_groups[0]['lr'], args.itr))
+    cfg.lr = optimizer.param_groups[0]['lr'] # added 2019-01-14, so that the real lr used in cpu optimizer is the real lr
 
 if args.itr >= args.anneal and args.part == 0:
     optimizer.param_groups[0]['lr'] *= args.factor
+    cfg.lr = optimizer.param_groups[0]['lr'] # added 2019-01-14, so that the real lr used in cpu optimizer is the real lr
 
 xent = nn.CrossEntropyLoss()
 xent.cuda()

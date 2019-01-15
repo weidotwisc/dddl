@@ -231,7 +231,7 @@ def epoch(net,optimizer,criterion,source):
     # ULI
 
     
-    _epoch=1 # only useful for sync_mode 8
+    _epoch=1 # only useful for sync_mode 8 and sync_mode 16
     finished=0
     while(0 == finished):            
         for fea, lab in source:
@@ -387,6 +387,13 @@ def epoch(net,optimizer,criterion,source):
             if(sync_mode == 8):
                 globalcnt_timer_start = time.perf_counter()
                 _epoch = pyblc.p2p_asyncGetEpoch();
+                globalcnt_timer_end = time.perf_counter()
+                if(_epoch > 1):
+                    finished = 1
+                    break
+            if(sync_mode == 16 and iter >=1 ):
+                globalcnt_timer_start = time.perf_counter()
+                _epoch = pyblc.p2p_asyncAdvGetEpoch();
                 globalcnt_timer_end = time.perf_counter()
                 if(_epoch > 1):
                     finished = 1

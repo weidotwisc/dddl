@@ -262,8 +262,12 @@ def epoch(net,optimizer,criterion,source):
                 _gElmnum = torch.numel(_gParams)
                 logger.debug("rank{} _gParams.data_ptr():{}, _gParams.storage().data_ptr():{}, _gElmnum{}".format(_rank, _gParams.data_ptr(), _gParams.storage().data_ptr(), _gElmnum))
                 pyblc.p2p_weiBcast(_gParams.storage().data_ptr(), _gElmnum)
-            if(iter >= 1 and sync_mode == 16): # added on 2019-01-11, pull weights before doing foward in asyncadv
-                pyblc.p2p_asyncAdvPullWeights(_gParams.storage().data_ptr(), _gElmnum)
+            if(sync_mode == 16): # added on 2019-01-11, pull weights before doing foward in asyncadv
+                pull_timer_start = time.perf_counter()
+                if(iter >=1):
+                    pyblc.p2p_asyncAdvPullWeights(_gParams.storage().data_ptr(), _gElmnum)
+                pull_timer_end = time.perf_counter()
+                pull_timer_stats.append(pull_timer_end - pull_timer_start)
             #s = time.perf_counter()
             out = net(fea) # 2019-01-11, out=net(fea) used be before the previous if(iter==1...) clause, if it breaks, move it back
             #s = time.perf_counter()
@@ -330,8 +334,11 @@ def epoch(net,optimizer,criterion,source):
                     pyddl.auxCuMemCopy(_gGrad.storage().data_ptr(), bhdltmp, bsize) # g <- tmp, i.e., to optimize.step() over the last round of allreduced-gradients
                     _gGrad.div_(_world_size)
             elif sync_mode == 16:   # added 2019-01-11, asyncp2padv
+                push_timer_start = time.perf_counter()
                 if(iter >=1):
                     pyblc.p2p_asyncAdvPushGradients(_gGrad.storage().data_ptr(), _gElmnum)
+                push_timer_end = time.perf_counter()
+                push_timer_stats.append(push_timer_end - push_timer_start)
             #s= time.perf_counter()
             if(sync_mode != 14 or iter !=1): # 2018-01-04, optimizer.step() will always be called except when async gradients and at the first gradient, where we discard the first gradients to make sure all future weights are the same all across learners and then strikes the big difference between async_weights and async_gradients
                 optimizer.step() # TODO 2018-01-11, need to think if we need to something special for sync_mode 16
@@ -391,9 +398,10 @@ def epoch(net,optimizer,criterion,source):
                 if(_epoch > 1):
                     finished = 1
                     break
-            if(sync_mode == 16 and iter >=1 ):
+            if(sync_mode == 16):
                 globalcnt_timer_start = time.perf_counter()
-                _epoch = pyblc.p2p_asyncAdvGetEpoch();
+                if(iter >=1):
+                    _epoch = pyblc.p2p_asyncAdvGetEpoch();
                 globalcnt_timer_end = time.perf_counter()
                 if(_epoch > 1):
                     finished = 1

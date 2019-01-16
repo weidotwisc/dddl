@@ -42,11 +42,12 @@ AsyncP2PAdv::AsyncP2PAdv(int _rank, int _worldSize, int _elemNum, int _extraLine
   if(_extraLines > 0){ // added on 2017-12-13, to make sure only fill extralines when it is needed
 	  fillExtraLines(_extraLines);
   }
+  this->qSize=2; // added on 2019-01-15, so that we allow a bit more staleness
   initMPIRelated();
   initPthreadRelated();
   
   gossipy = true;
-  std::cout<<"AsyncP2PAdv constructor called with elemSz"<<elemSz<<std::endl;
+  std::cout<<"AsyncP2PAdv constructor called with elemSz:"<<elemSz<<" qSize:"<<qSize<<" gossipy:"<<gossipy<<std::endl;
 }
 
 void AsyncP2PAdv::fillExtraLines(int _extraLineNumber){
@@ -479,7 +480,7 @@ void AsyncP2PAdv::senderMainThdPullWeights(float *weights){
 
 void AsyncP2PAdv::senderMainThdPushGradients(float *grad){
 	pthread_mutex_lock(&pushGradientsMtx);
-	while(pushGradientsCnt == 1){
+	while(pushGradientsCnt == qSize){
 		pthread_cond_wait(&pushGradientsEmptyCV,&pushGradientsMtx	);
 	}
 	CudaUtils::memcpyDevice2Host(g, grad, elemSz);
@@ -501,7 +502,7 @@ void AsyncP2PAdv::recieverMainThdPullWeights(float *weights){
  */
 void AsyncP2PAdv::recieverMainThdPushGradients(float *grad){
 	pthread_mutex_lock(&pushGradientsMtx);
-	while(pushGradientsCnt == 1){
+	while(pushGradientsCnt == qSize){
 		pthread_cond_wait(&pushGradientsEmptyCV,&pushGradientsMtx	);
 	}
 	CudaUtils::memcpyDevice2Host(g, grad, elemSz);

@@ -136,7 +136,7 @@ private:
   int logFreq;
   int extraLines; // added on 2017-10-23
   int getFurtherestRecieverRank();
-
+  int qSize; // added 2019-01-15, to make the queue size a bit larger
 };
 
 } /* namespace dlcomm */

@@ -42,12 +42,12 @@ AsyncP2PAdv::AsyncP2PAdv(int _rank, int _worldSize, int _elemNum, int _extraLine
   if(_extraLines > 0){ // added on 2017-12-13, to make sure only fill extralines when it is needed
 	  fillExtraLines(_extraLines);
   }
-  this->qSize=2; // added on 2019-01-15, so that we allow a bit more staleness
+  this->qSize=1; // added on 2019-01-15, so that we allow a bit more staleness
   initMPIRelated();
   initPthreadRelated();
   
   gossipy = true;
-  gossipy = false; // 2019-01-15 forced to false see if it hurts convergence for speech workload
+  //gossipy = false; // 2019-01-15 forced to false see if it hurts convergence for speech workload
   std::cout<<"AsyncP2PAdv constructor called with elemSz:"<<elemSz<<" qSize:"<<qSize<<" gossipy:"<<gossipy<<std::endl;
 }
 
@@ -525,7 +525,7 @@ void AsyncP2PAdv::pullWeights(float *weights) {
 void AsyncP2PAdv::pushGradients(float *gradients) {
 	if(sender){
 	  gossipy = true;
-	  gossipy = false; // 2019-01-15, force gossipy to be false, and test if it hurts convergence for speech workload
+	  //gossipy = false; // 2019-01-15, force gossipy to be false, and test if it hurts convergence for speech workload
 		senderMainThdPushGradients(gradients);
 	}else{
 		recieverMainThdPushGradients(gradients);

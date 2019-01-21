@@ -149,10 +149,10 @@ struct comm_thd_args {
 /**
  * w = (sendBuf+recvBuf)/2, used by both sender and reciever
  */
-void AsyncP2PAdv::avgWeights(float *sendBuf, float *recvBuf) {
+void AsyncP2PAdv::avgWeights(float * __restrict__ sendBuf, float * __restrict__ recvBuf) {
 
 #ifndef __APPLE__
-#pragma omp parallel for
+#pragma omp parallel for simd
 #endif
   for (int i = 0; i < elemNum; ++i) {
     w[i] = (sendBuf[i] + recvBuf[i]) / 2;

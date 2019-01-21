@@ -56,8 +56,10 @@ void asyncp2p_set_total_epochs(int _t);
 void asyncp2p_blc_pull_weights(float *weights, int elemNum);
 void asyncp2p_blc_push_weights(float *weights, int elemNum);
 int asyncp2p_blc_get_epoch();
+int asyncp2p_blc_get_mbs(); // added 2019-01-19
 void asyncp2p_blc_set_minibatch_per_epoch(int mbpe);
 void asyncp2p_blc_set_total_epochs(int _t);
+
 
   /*******************/
 /* ASYNC D-PSGD ADV*/

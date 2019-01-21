@@ -794,6 +794,15 @@ pyblc_p2pAsyncGetEpoch(PyObject *self, PyObject *args) {
   return Py_BuildValue("i", epoch);
 }
 
+/*******************************************************************************
+ * query how many MBs in asyncp2p
+ *******************************************************************************/
+static PyObject*
+pyblc_p2pAsyncGetMBs(PyObject *self, PyObject *args) {
+  int mbs = asyncp2p_blc_get_mbs();
+  return Py_BuildValue("i", mbs);
+}
+
 
 /*******************************************************************************
  * Set how many minibatches to process per epoch in async p2p
@@ -1003,6 +1012,7 @@ static PyMethodDef PyblcMethods[] = {
    {"p2p_asyncPullWeights", pyblc_p2pAsyncPullWeights, METH_VARARGS, " decentralized asynchronous (atom) pull we\
 			    ights"},
   {"p2p_asyncGetEpoch", pyblc_p2pAsyncGetEpoch, METH_VARARGS, " decentralized asynchronous (atom) get epoch number"},
+  {"p2p_asyncGetMBs", pyblc_p2pAsyncGetMBs, METH_VARARGS, " decentralized asynchronous (atom) get total minibatches"},
   {"p2p_asyncSetMinibatchPerEpoch", pyblc_p2pAsyncSetMinibatchPerEpoch, METH_VARARGS, " decentralized asynchronous (atom) set minibatch per epoch"},
   {"p2p_asyncSetTotalEpochs", pyblc_p2pAsyncSetTotalEpochs, METH_VARARGS, " decentralized asynchronous (atom) set total epochs"},
 

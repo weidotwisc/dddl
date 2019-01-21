@@ -180,100 +180,117 @@ def trainloop(model,optimizer,start_iter,chkpt_save_path, data_path, num_iters, 
     rhdl = 0
     train_loader = CreateLoader(0x13,10,batch_size,data_path,rank,Nranks)
     num_total_imgs=1281000
+    minibatch_per_epoch = math.ceil((float(num_total_imgs)/float(batch_size))) #added 2019-01-19
+    total_epochs = math.ceil(float(batch_size*Nranks*num_iters)/float(num_total_imgs)) # added 2019-01-19
+    
     lr = init_lr
     rep_interv=100
     tstart = time.time()
-    for itr in range(start_iter,num_iters):                                           # go through iterations
-        lr = init_lr*pow(0.1,int(itr/lr_sched_parm))
-        adjust_learning_rate(optimizer,lr)
+    finished = 0 # added 2019-01-19, Wei
+    while(0 == finished):
+        for itr in range(start_iter,num_iters):                                           # go through iterations
+            if(sync_mode == 8):
+                _global_iter = pyblc.p2p_asyncGetMBs()/Nranks; # global_iter records how many batches globally have processed
+                lr = init_lr*pow(0.1,int(_global_iter/lr_sched_parm))
+            else:
+                lr = init_lr*pow(0.1,int(itr/lr_sched_parm))
+            adjust_learning_rate(optimizer,lr)
 
-        Ls,Is = pyblc.ldrNextbatch(train_loader)
-        Is = np.transpose(Is,[0,3,1,2])
-        input = torch.from_numpy(Is)                                         # is NWHC, needs NCWH
-        Ls = np.argmax(Ls, axis=1)
-        target = torch.from_numpy(Ls)
+            Ls,Is = pyblc.ldrNextbatch(train_loader)
+            Is = np.transpose(Is,[0,3,1,2])
+            input = torch.from_numpy(Is)                                         # is NWHC, needs NCWH
+            Ls = np.argmax(Ls, axis=1)
+            target = torch.from_numpy(Ls)
 
-        target = target.cuda(async=True)
-        input_var = torch.autograd.Variable(input).cuda()                    # needs .cuda if model not dataparallel
-        target_var = torch.autograd.Variable(target).cuda()                  # needs .cuda if model not dataparallel
+            target = target.cuda(async=True)
+            input_var = torch.autograd.Variable(input).cuda()                    # needs .cuda if model not dataparallel
+            target_var = torch.autograd.Variable(target).cuda()                  # needs .cuda if model not dataparallel
         
-        debug_print_weights(model,"start of iteration")
-        output = model(input_var)                                            # compute output
-        debug_print_weights(model,"after forward")
-        loss = criterion(output, target_var)
-        optimizer.zero_grad()
-        loss.backward()                                                      # computes gradients 
+            debug_print_weights(model,"start of iteration")
+            output = model(input_var)                                            # compute output
+            debug_print_weights(model,"after forward")
+            loss = criterion(output, target_var)
+            optimizer.zero_grad()
+            loss.backward()                                                      # computes gradients 
         
-        debug_print_weights(model,"after backward")
+            debug_print_weights(model,"after backward")
 
-        if sync_mode==2 and rhdl!=0:
-            pyblc.sncWaitreducemulti(rhdl)                                   # make sure background comp finished 
-            pyblc.sncRetrievereducemulti(wdscr,bhdl,1.0/Nranks)
-            rhdl=0
-        if sync_mode==5 and rhdl!=0:
-            pyddl.ddl_retrievereduce(rhdl)
-            pyblc.sncDistribFloatBuffers(wdscr,bhdld,1.0/Nranks)             # spread host buf to dev bufs and scale
-        if sync_mode==8:
-            pyblc.p2p_asyncPullWeights(wdscr,bhdld)
-            interv = int(num_total_imgs/(batch_size))
-            if itr%(interv)==0:
-                print(" ---> Resetting p2p async "+str(itr)+" interval "+str(interv))
-                pyblc.p2p_asyncSetMinibatchPerEpoch(interv)
-                pyblc.p2p_asyncSetTotalEpochs(1)
+            if sync_mode==2 and rhdl!=0:
+                pyblc.sncWaitreducemulti(rhdl)                                   # make sure background comp finished 
+                pyblc.sncRetrievereducemulti(wdscr,bhdl,1.0/Nranks)
+                rhdl=0
+            if sync_mode==5 and rhdl!=0:
+                pyddl.ddl_retrievereduce(rhdl)
+                pyblc.sncDistribFloatBuffers(wdscr,bhdld,1.0/Nranks)             # spread host buf to dev bufs and scale
+            if sync_mode==8:
+                pyblc.p2p_asyncPullWeights(wdscr,bhdld)
+                if itr==0: # set minibatch per epoch and total epochs at the very first iteration(i.e., minibatch)
+                    pyblc.p2p_asyncSetMinibatchPerEpoch(minibatch_per_epoch)
+                    pyblc.p2p_asyncSetTotalEpochs(total_epochs)
 
-        debug_print_weights(model,"before step")
-        optimizer.step()                                                     # applies gradients
-        debug_print_weights(model,"after step")
+            debug_print_weights(model,"before step")
+            optimizer.step()                                                     # applies gradients
+            debug_print_weights(model,"after step")
         
-        if sync_mode==1:
-            pyblc.sncAllreducemulti(wdscr,bhdl,1.0/Nranks)
-        elif sync_mode==2:
-            rhdl = pyblc.sncSubmitreducemulti(wdscr,bhdl,1.0)
-        elif sync_mode==3:
-            pyblc.sncGatherFloatBuffers(wdscr,bhdld)
-            rv = pyddl.ddl_allreduce_sum(bhdld,bsize/4)
-            if rv != 0:
-                print(" PyDDL return code not 0! "+str(rv))
-            pyblc.sncDistribFloatBuffers(wdscr,bhdld,1.0/Nranks)
-        elif sync_mode==4:
-            rhdl = pyblc.sncSubmitreducemulti(wdscr,bhdl,1.0)
-            pyblc.sncWaitreducemulti(rhdl)                                      # make sure background comp finished 
-            pyblc.sncRetrievereducemulti(wdscr,bhdl,1.0/Nranks)
-        elif sync_mode==5:
-            pyblc.sncGatherFloatBuffers(wdscr,bhdld)  
-            rhdl = pyddl.ddl_submitreduce(bhdld,bsize/4)
-        elif sync_mode==6:
-            pyblc.sncGatherBuffers(wdscr,bhdld)
-            pyblc.sncN2Allreduce(bhdld,bsize/4,0)
-            pyblc.sncDistribBuffers(wdscr,bhdld)
-            scale_parms(model,1.0/Nranks)
-        elif sync_mode==8:
-            pyblc.p2p_asyncPushWeights(wdscr, bhdld)
+            if sync_mode==1:
+                pyblc.sncAllreducemulti(wdscr,bhdl,1.0/Nranks)
+            elif sync_mode==2:
+                rhdl = pyblc.sncSubmitreducemulti(wdscr,bhdl,1.0)
+            elif sync_mode==3:
+                pyblc.sncGatherFloatBuffers(wdscr,bhdld)
+                rv = pyddl.ddl_allreduce_sum(bhdld,bsize/4)
+                if rv != 0:
+                    print(" PyDDL return code not 0! "+str(rv))
+                pyblc.sncDistribFloatBuffers(wdscr,bhdld,1.0/Nranks)
+            elif sync_mode==4:
+                rhdl = pyblc.sncSubmitreducemulti(wdscr,bhdl,1.0)
+                pyblc.sncWaitreducemulti(rhdl)                                      # make sure background comp finished 
+                pyblc.sncRetrievereducemulti(wdscr,bhdl,1.0/Nranks)
+            elif sync_mode==5:
+                pyblc.sncGatherFloatBuffers(wdscr,bhdld)  
+                rhdl = pyddl.ddl_submitreduce(bhdld,bsize/4)
+            elif sync_mode==6:
+                pyblc.sncGatherBuffers(wdscr,bhdld)
+                pyblc.sncN2Allreduce(bhdld,bsize/4,0)
+                pyblc.sncDistribBuffers(wdscr,bhdld)
+                scale_parms(model,1.0/Nranks)
+            elif sync_mode==8:
+                pyblc.p2p_asyncPushWeights(wdscr, bhdld)
 
 
-        debug_print_weights(model,"after sync")
+            debug_print_weights(model,"after sync")
 
-        if itr%rep_interv==0:
-            tend = time.time()
-            tdiff = tend-tstart
-            prec1, prec5 = accuracy(output.data, target, topk=(1, 5))
-            print('rank={0} itr={1} lr={plr:.5f} loss={pls:.3f} pr1={pr1:.3f} pr5={pr5:.3f} time={tm:.4f}'.format(
-                rank,itr,plr=lr,pls=loss.data.item(),pr1=prec1.item(),pr5=prec5.item(),tm=tdiff))
+            if itr%rep_interv==0:
+                tend = time.time()
+                tdiff = tend-tstart
+                prec1, prec5 = accuracy(output.data, target, topk=(1, 5))
+                print('rank={0} itr={1} lr={plr:.5f} loss={pls:.3f} pr1={pr1:.3f} pr5={pr5:.3f} time={tm:.4f}'.format(
+                    rank,itr,plr=lr,pls=loss.data.item(),pr1=prec1.item(),pr5=prec5.item(),tm=tdiff))
 
-            # print("rank="+str(rank)+" itr="+str(itr)+" lr="+str(lr)
-            #       +" loss="+str(loss.data[0])+" pr1="+str(prec1[0])+" pr5="+str(prec5[0])
-            #       +" time="+str(tdiff))
-            tstart = time.time()
+                # print("rank="+str(rank)+" itr="+str(itr)+" lr="+str(lr)
+                #       +" loss="+str(loss.data[0])+" pr1="+str(prec1[0])+" pr5="+str(prec5[0])
+                #       +" time="+str(tdiff))
+                tstart = time.time()
                 
-        if rank==0 and itr%chkpt_iter==0:
-            print("Saving checkpoint at iteration "+str(itr))
-            SaveChkpt({
-                'iteration': itr,
-                'arch': "resnet18",
-                'state_dict': model.state_dict(),
-                'optimizer' : optimizer.state_dict(),
-            },itr,chkpt_save_path);
-
+            if rank==0 and itr%chkpt_iter==0:
+                print("Saving checkpoint at iteration "+str(itr))
+                SaveChkpt({
+                    'iteration': itr,
+                    'arch': "resnet18",
+                    'state_dict': model.state_dict(),
+                    'optimizer' : optimizer.state_dict(),
+                },itr,chkpt_save_path);
+            # WEI asyncp2p checking loop termination condition
+            if(sync_mode == 8):
+                _epoch = pyblc.p2p_asyncGetEpoch()
+                if(_epoch > total_epochs):
+                    finished = 1
+                    break
+            # end of asyncp2p checking loop termination
+         #enf of for (iter = start_iter .. iter_number)
+        if(sync_mode != 8):
+             finished = 1
+    # end of while(0 == finished)
     if sync_mode==2 and rhdl==0 and itr!=start_iter:
         print("ERROR in retrieval!, no rhdl")
     if sync_mode==2 and rhdl!=0:
@@ -283,7 +300,6 @@ def trainloop(model,optimizer,start_iter,chkpt_save_path, data_path, num_iters, 
     if sync_mode==5 and rhdl!=0: 
         pyddl.ddl_retrievereduce(rhdl)
         pyblc.sncDistribFloatBuffers(wdscr,bhdld,1.0/Nranks) 
-        
     if sync_mode ==8:
         pyblc.sncAllreducemulti(wdscr,bhdld,1.0/Nranks) # added by Wei 2018-10-05, for decentralized one we average weights in the end
     pyblc.ldrFinalize(train_loader);

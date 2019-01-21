@@ -24,6 +24,8 @@ public:
 
   /* get epoch */
   int getEpoch();
+  /* get minibatches procsses*/
+  int getMBs(); // added 2019-01-19
   void setMinibatchPerEpoch(int mbpe);
   void set_total_epochs(int _t){totalEpochs = _t;}
   virtual ~AsyncP2PAtom();
@@ -70,6 +72,8 @@ private:
   int logisticsMasterRank; // rank of the logistics server
   int minibatchPerEpoch;
   int totalEpochs;
+  int totalMBsRecieved; // for all the learners that recieved total MBs from the logistics master
+
   void logisticsThdBody();
   static void *staticLogisticsThdHelper(void *voidArgs);
   void startLogisticsThd();

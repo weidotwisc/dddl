@@ -14,7 +14,7 @@ namespace dlcomm {
 
 AsyncP2PAtom::AsyncP2PAtom(int _rank, int _worldSize, int _elemNum)
     : rank(_rank), worldSize(_worldSize), elemNum(_elemNum), outstanding(0),
-      sendMsgCnt(0) , epoch(1),totalEpochs(1), miniBatch(0),senderExitFlag(false), recieverExitFlag(false){
+      sendMsgCnt(0) , epoch(1),totalEpochs(1), miniBatch(0),senderExitFlag(false), recieverExitFlag(false), totalMBsRecieved(0){
   leftRank = (_rank + _worldSize - 1) % _worldSize;
   rightRank = (_rank + 1) % _worldSize;
   sender = ((rank % 2 == 1) ? true : false); // odd  rank is sender, even rank is reciever
@@ -93,10 +93,10 @@ struct comm_thd_args {
  * sender doesn't need lock protection as atomicity is protected by "outstanding" (var) happen-before relationship
  * reciever's atomicity is protected via the caller(i.e. recieverThdBody)
  */
-void AsyncP2PAtom::avgWeights(float *sendBuf, float *recvBuf) {
+void AsyncP2PAtom::avgWeights(float * __restrict__ sendBuf, float * __restrict__ recvBuf) {
 
 #ifndef __APPLE__
-#pragma omp parallel for
+#pragma omp parallel for simd
 #endif
   for (int i = 0; i < elemNum; ++i) {
     wBuf[i] = (sendBuf[i] + recvBuf[i]) / 2;
@@ -264,13 +264,16 @@ void AsyncP2PAtom::logisticsThdBody(){
 	  MPI_Status minibatchStatus;
 	  int notifyJobsDoneNum = 0;
 	  int _epoch = 1;
+	  int _msg[2] = {_epoch, totalMinibatch};
 	  while (true) {
 		int err=  MPI_Wait(&minibatchRequest, &minibatchStatus);
 		int srcRank = minibatchStatus.MPI_SOURCE;
 	    totalMinibatch += miniBatchBuf;
 	    //std::cout<<"[AsyncP2PAtom r0] totalMinibatch:"<<totalMinibatch<<" miniBatchBuf:"<<miniBatchBuf<<std::endl;
 	    _epoch = totalMinibatch / minibatchPerEpoch + 1; // epoch starts from 1
-	    MPI_Send(&_epoch, 1, MPI_INT, srcRank, epochTag, logisticsComm);
+	    _msg[0] = _epoch;
+	    _msg[1] = totalMinibatch;
+	    MPI_Send(&_msg, 2, MPI_INT, srcRank, epochTag, logisticsComm); // 2019-01-19, changed to reflect that we send both epoch and totalmbs
 	    if(_epoch > totalEpochs){
 	      notifyJobsDoneNum++;
 	      if(notifyJobsDoneNum == worldSize){
@@ -415,10 +418,12 @@ void AsyncP2PAtom::logMiniBatch(){
 	if(miniBatch%logFreq==0){
 		int msg =logFreq;
 		MPI_Send(&msg, 1, MPI_INT, logisticsMasterRank, minibatchTag, logisticsComm);
+		int _recvMsgs[2] = {-1,-1};
 		int _epoch = 0;
 		MPI_Status epochStatus;
-		MPI_Recv(&_epoch, 1, MPI_INT, logisticsMasterRank, epochTag ,logisticsComm,  &epochStatus);
-		epoch = _epoch;
+		MPI_Recv(&_recvMsgs, 2, MPI_INT, logisticsMasterRank, epochTag ,logisticsComm,  &epochStatus);
+		epoch = _recvMsgs[0];
+		totalMBsRecieved = _recvMsgs[1];
 		//std::cout<<"[AsyncP2PAtom] epoch"<<epoch<<" totalEpochs"<<totalEpochs<<std::endl;
 		if(epoch> totalEpochs){
 		  //std::cout<<"[AsyncP2PAtom]rank "<<rank<<" about to gracefully exit"<<std::endl;
@@ -429,6 +434,10 @@ void AsyncP2PAtom::logMiniBatch(){
 
 int AsyncP2PAtom::getEpoch(){
 	return epoch;
+}
+
+int AsyncP2PAtom::getMBs(){
+	return totalMBsRecieved;
 }
 
 void AsyncP2PAtom::setMinibatchPerEpoch(int mbpe){

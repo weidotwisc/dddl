@@ -36,14 +36,14 @@ TEST_ASYNC_ATOM_OBJS := $(TEST_ASYNC_ATOM_SRC:%.cpp=%.o)
 
 NVCC ?= nvcc
 
-DLCOMM_CXXFLAGS := $(CXXFLAGS) -std=c++11 -O3 -I$(CUDA_HOME)/include/ -I$(DLCOMM_HOME)/src   -fpic -shared 
+DLCOMM_CXXFLAGS := $(CXXFLAGS) -std=c++11 -O3 -I$(CUDA_HOME)/include/ -I$(DLCOMM_HOME)/src   -fpic -shared  -ftree-vectorize --ffast-math
 DLCOMM_LDFLAGS := $(LDFLAGS) -L$(CUDA_HOME)/lib64 -L$(CUDA_HOME)/lib -lpthread -lcudart -lcublas
 
 ifeq ($(DLCOMM_PLATFORM), MAC)
 	# MAC
 	DLCOMM_CXXFLAGS := $(DLCOMM_CXXFLAGS) -D__APPLE__
 else 
-	DLCOMM_CXXFLAGS := $(DLCOMM_CXXFLAGS) -fopenmp 
+	DLCOMM_CXXFLAGS := $(DLCOMM_CXXFLAGS) -fopenmp
 	DLCOMM_LDFLAGS := $(DLCOMM_LDFLAGS) -fopenmp 
 	
 	ifeq ($(DLCOMM_PLATFORM), res92)

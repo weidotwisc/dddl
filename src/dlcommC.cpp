@@ -154,6 +154,15 @@ void asyncp2p_blc_push_weights(float *weights, int elemNum){
 int asyncp2p_blc_get_epoch(){
 	return asyncp2p_get_epoch();
 }
+
+int asyncp2p_blc_get_mbs(){
+	if(asyncp2p_init_flag == 0){
+		return 0;
+	}else{
+		return asyncP2P->getMBs();
+	}
+}
+
 void asyncp2p_blc_set_minibatch_per_epoch(int mbpe){
 	asyncp2p_set_minibatch_per_epoch(mbpe);
 }

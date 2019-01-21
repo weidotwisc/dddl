@@ -96,7 +96,7 @@ struct comm_thd_args {
 void AsyncP2PAtom::avgWeights(float * __restrict__ sendBuf, float * __restrict__ recvBuf) {
 
 #ifndef __APPLE__
-#pragma omp parallel for simd
+#pragma omp parallel for 
 #endif
   for (int i = 0; i < elemNum; ++i) {
     wBuf[i] = (sendBuf[i] + recvBuf[i]) / 2;

@@ -29,7 +29,7 @@ void OPTIM::init(size_t _nElm){
 void OPTIM::sgd(float *__restrict__  wPrime, float *__restrict__ w, float *__restrict__ dfdx){
 	// step1 apply weight decay
 	if(wd!=0){
-#pragma omp parallel for simd
+#pragma omp parallel for 
 		for(int i = 0; i < nElm; i++){
 			dfdx[i] += wd*w[i];
 		}
@@ -40,14 +40,14 @@ void OPTIM::sgd(float *__restrict__  wPrime, float *__restrict__ w, float *__res
 		stateDfdx = (float *) malloc(sizeof(float)*nElm);
 		memcpy(stateDfdx, dfdx, sizeof(float)*nElm);
 	}else{
-#pragma omp parallel for simd
+#pragma omp parallel for 
 		for(int i = 0; i < nElm; i++){
 			stateDfdx[i] *= mom;
 			stateDfdx[i] += (1-damp)*dfdx[i];
 		}
 
 		if(nesterov){
-#pragma omp parallel for simd
+#pragma omp parallel for 
 			for(int i = 0; i < nElm; ++i){
 				dfdx[i] += mom*stateDfdx[i];
 			}
@@ -61,7 +61,7 @@ void OPTIM::sgd(float *__restrict__  wPrime, float *__restrict__ w, float *__res
 	nEvals++;
 
 	// step4 apply update
-	#pragma omp parallel for simd
+	#pragma omp parallel for 
 	for(int i =0; i < nElm; ++i){
 	  //std::cout<<"w'"<<wPrime[i]<<", w"<<w[i]<<",clr"<<clr<<",dfdx"<<dfdx[i]<<std::endl;
 		wPrime[i] = w[i] - clr*dfdx[i];

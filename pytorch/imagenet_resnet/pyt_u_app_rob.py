@@ -188,6 +188,8 @@ def trainloop(model,optimizer,start_iter,chkpt_save_path, data_path, num_iters, 
     tstart = time.time()
     finished = 0 # added 2019-01-19, Wei
     _global_iter=0
+    _last_print_cnt=0
+    _last_chkpt_cnt=0
     while(0 == finished):
         for itr in range(start_iter,num_iters):                                           # go through iterations
             if(sync_mode == 8):
@@ -262,21 +264,23 @@ def trainloop(model,optimizer,start_iter,chkpt_save_path, data_path, num_iters, 
             debug_print_weights(model,"after sync")
 
             if(sync_mode == 8): # 2019-01-19, syncmode 8 loss acc logging
-                if(rank == 0 and _global_iter > 1 and _global_iter % rep_interv ==0):
+                if((rank == 0) and (int(_global_iter/rep_interv) > int(_last_print_cnt))):
+                    _last_print_cnt = int(_global_iter/rep_interv)
                     tend = time.time()
                     tdiff = tend-tstart
                     prec1, prec5 = accuracy(output.data, target, topk=(1, 5))
                     print('rank={0} itr={1} lr={plr:.5f} loss={pls:.3f} pr1={pr1:.3f} pr5={pr5:.3f} time={tm:.4f}'.format(
-                        rank,_global_iter,plr=lr,pls=loss.data.item(),pr1=prec1.item(),pr5=prec5.item(),tm=tdiff))
+                        rank,_last_print_cnt*rep_interv,plr=lr,pls=loss.data.item(),pr1=prec1.item(),pr5=prec5.item(),tm=tdiff))
 
                     # print("rank="+str(rank)+" itr="+str(itr)+" lr="+str(lr)
                     #       +" loss="+str(loss.data[0])+" pr1="+str(prec1[0])+" pr5="+str(prec5[0])
                     #       +" time="+str(tdiff))
                     tstart = time.time()
-                if( rank==0 and _globlar_iter >1 and _global_iter%chkpt_iter==0):
-                    print("Saving checkpoint at iteration "+str(_global_iter))
+                if( rank==0 and (int(_global_iter/chkpt_iter)> int(_last_chkpt_cnt))):
+                    _last_chkpt_cnt = int(_global_iter/chkpt_iter)
+                    print("Saving checkpoint at iteration "+str(_last_chckpt_cnt*chkpt_iter))
                     SaveChkpt({
-                        'iteration': _global_iter,
+                        'iteration': _last_chkpt_cnt*chkpt_iter,
                         'arch': "resnet18",
                         'state_dict': model.state_dict(),
                         'optimizer' : optimizer.state_dict(),

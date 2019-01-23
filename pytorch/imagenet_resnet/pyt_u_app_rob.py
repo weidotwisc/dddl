@@ -73,8 +73,10 @@ class AverageMeter(object):
 
 ################################################################################
 def scale_parms(model,factor):
-    for name, param in model.state_dict().items():
-        param.data.mul_(factor)
+    # for name, param in model.state_dict().items():
+    for param in model.parameters():
+        if param.requires_grad:
+            param.data.mul_(factor)
 
 
 
@@ -83,15 +85,15 @@ def bld_descr(model):
     L = []
     sz = 0
     print(">>>>>>>>>>>>>>>>>>>>")
-    for name, param in model.state_dict().items():
-    # for param in model.parameters():
-        # print("  ~ "+name)
-        # if param.requires_grad:
-        L.append(param.element_size()*torch.numel(param))
-        L.append(param.data_ptr())
-        sz += param.element_size()*torch.numel(param)                  # should work for fp16 and fp32 (half)
+    # for name, param in model.state_dict().items():
+    for param in model.parameters():
+        print("  ~ "+name)
+        if param.requires_grad:
+            L.append(param.element_size()*torch.numel(param))
+            L.append(param.data_ptr())
+            sz += param.element_size()*torch.numel(param)                  # should work for fp16 and fp32 (half)
     L = np.asarray(L,dtype=np.uint64)
-    print(type(L))
+    # print(type(L))
     print(L)
     print("<<<<<<<<<<<<<<<<<<<<<")
     return L,sz
@@ -187,10 +189,13 @@ def trainloop(model,optimizer,start_iter,chkpt_save_path, data_path, num_iters, 
     rep_interv=100
     tstart = time.time()
     finished = 0 # added 2019-01-19, Wei
+    _global_iter=0
+    _last_print_cnt=0
+    _last_chkpt_cnt=0
     while(0 == finished):
         for itr in range(start_iter,num_iters):                                           # go through iterations
             if(sync_mode == 8):
-                _global_iter = pyblc.p2p_asyncGetMBs()/Nranks; # global_iter records how many batches globally have processed
+                _global_iter = pyblc.p2p_asyncGetMBs()/Nranks; # global_iter records how many super-batches globally have processed
                 lr = init_lr*pow(0.1,int(_global_iter/lr_sched_parm))
             else:
                 lr = init_lr*pow(0.1,int(itr/lr_sched_parm))
@@ -260,26 +265,50 @@ def trainloop(model,optimizer,start_iter,chkpt_save_path, data_path, num_iters, 
 
             debug_print_weights(model,"after sync")
 
-            if itr%rep_interv==0:
-                tend = time.time()
-                tdiff = tend-tstart
-                prec1, prec5 = accuracy(output.data, target, topk=(1, 5))
-                print('rank={0} itr={1} lr={plr:.5f} loss={pls:.3f} pr1={pr1:.3f} pr5={pr5:.3f} time={tm:.4f}'.format(
-                    rank,itr,plr=lr,pls=loss.data.item(),pr1=prec1.item(),pr5=prec5.item(),tm=tdiff))
+            if(sync_mode == 8): # 2019-01-19, syncmode 8 loss acc logging
+                if((rank == 0) and (int(_global_iter/rep_interv) > int(_last_print_cnt))):
+                    _last_print_cnt = int(_global_iter/rep_interv)
+                    tend = time.time()
+                    tdiff = tend-tstart
+                    prec1, prec5 = accuracy(output.data, target, topk=(1, 5))
+                    print('rank={0} itr={1} lr={plr:.5f} loss={pls:.3f} pr1={pr1:.3f} pr5={pr5:.3f} time={tm:.4f}'.format(
+                        rank,_last_print_cnt*rep_interv,plr=lr,pls=loss.data.item(),pr1=prec1.item(),pr5=prec5.item(),tm=tdiff))
 
-                # print("rank="+str(rank)+" itr="+str(itr)+" lr="+str(lr)
-                #       +" loss="+str(loss.data[0])+" pr1="+str(prec1[0])+" pr5="+str(prec5[0])
-                #       +" time="+str(tdiff))
-                tstart = time.time()
+                    # print("rank="+str(rank)+" itr="+str(itr)+" lr="+str(lr)
+                    #       +" loss="+str(loss.data[0])+" pr1="+str(prec1[0])+" pr5="+str(prec5[0])
+                    #       +" time="+str(tdiff))
+                    tstart = time.time()
+                if( rank==0 and (int(_global_iter/chkpt_iter)> int(_last_chkpt_cnt))):
+                    _last_chkpt_cnt = int(_global_iter/chkpt_iter)
+                    print("Saving checkpoint at iteration "+str(_last_chkpt_cnt*chkpt_iter))
+                    SaveChkpt({
+                        'iteration': _last_chkpt_cnt*chkpt_iter,
+                        'arch': "resnet50",
+                        'state_dict': model.state_dict(),
+                        'optimizer' : optimizer.state_dict(),
+                    },_last_chkpt_cnt*chkpt_iter,chkpt_save_path);
+            else:
+                if itr%rep_interv==0:
+                    tend = time.time()
+                    tdiff = tend-tstart
+                    prec1, prec5 = accuracy(output.data, target, topk=(1, 5))
+                    print('rank={0} itr={1} lr={plr:.5f} loss={pls:.3f} pr1={pr1:.3f} pr5={pr5:.3f} time={tm:.4f}'.format(
+                        rank,itr,plr=lr,pls=loss.data.item(),pr1=prec1.item(),pr5=prec5.item(),tm=tdiff))
+
+                    # print("rank="+str(rank)+" itr="+str(itr)+" lr="+str(lr)
+                    #       +" loss="+str(loss.data[0])+" pr1="+str(prec1[0])+" pr5="+str(prec5[0])
+                    #       +" time="+str(tdiff))
+                    tstart = time.time()
                 
-            if rank==0 and itr%chkpt_iter==0:
-                print("Saving checkpoint at iteration "+str(itr))
-                SaveChkpt({
-                    'iteration': itr,
-                    'arch': "resnet18",
-                    'state_dict': model.state_dict(),
-                    'optimizer' : optimizer.state_dict(),
-                },itr,chkpt_save_path);
+                if rank==0 and itr%chkpt_iter==0:
+                    print("Saving checkpoint at iteration "+str(itr))
+                    SaveChkpt({
+                        'iteration': itr,
+                        'arch': "resnet18",
+                        'state_dict': model.state_dict(),
+                        'optimizer' : optimizer.state_dict(),
+                    },itr,chkpt_save_path);
+            
             # WEI asyncp2p checking loop termination condition
             if(sync_mode == 8):
                 _epoch = pyblc.p2p_asyncGetEpoch()

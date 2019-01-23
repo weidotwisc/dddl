@@ -230,7 +230,7 @@ def trainloop(model,optimizer,start_iter,chkpt_save_path, data_path, num_iters, 
                 pyblc.sncDistribFloatBuffers(wdscr,bhdld,1.0/Nranks)             # spread host buf to dev bufs and scale
             if sync_mode==8:
                 pyblc.p2p_asyncPullWeights(wdscr,bhdld)
-                if (!_async_mode_started): # set minibatch per epoch and total epochs at the very first iteration(i.e., minibatch)
+                if (_async_mode_started == False): # set minibatch per epoch and total epochs at the very first iteration(i.e., minibatch)
                     _async_mode_started=True
                     pyblc.p2p_asyncSetMinibatchPerEpoch(minibatch_per_epoch)
                     pyblc.p2p_asyncSetTotalEpochs(total_epochs)

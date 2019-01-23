@@ -87,7 +87,7 @@ def bld_descr(model):
     print(">>>>>>>>>>>>>>>>>>>>")
     # for name, param in model.state_dict().items():
     for param in model.parameters():
-        print("  ~ "+name)
+        #print("  ~ "+name)
         if param.requires_grad:
             L.append(param.element_size()*torch.numel(param))
             L.append(param.data_ptr())

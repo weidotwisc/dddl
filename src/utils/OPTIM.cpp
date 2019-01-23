@@ -27,6 +27,7 @@ void OPTIM::init(size_t _nElm){
 
 // write to wPrime , read from w
 void OPTIM::sgd(float *__restrict__  wPrime, float *__restrict__ w, float *__restrict__ dfdx){
+  //return;
 	// step1 apply weight decay
 	if(wd!=0){
 #pragma omp parallel for 

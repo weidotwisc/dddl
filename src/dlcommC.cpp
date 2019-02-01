@@ -124,6 +124,8 @@ void syncp2padv_blc_push_weights(float *weights, int elemNum){
 // ASYNC D-PSGD //
 //////////////////
 dlcomm::AsyncP2PAtom *asyncP2P;
+int asyncp2p_total_epochs=0; // 2019-02-01 temporary variables, hold the variables values and use them for the latent initialization calls
+int asyncp2p_mbpe=0;
 void asyncp2p_init(int elemenNum) {
   int rank = getRank();
   int worldSize = getWorldSize();
@@ -139,10 +141,19 @@ int asyncp2p_get_epoch(){return asyncP2P->getEpoch();}
 void asyncp2p_set_minibatch_per_epoch(int mbpe){asyncP2P->setMinibatchPerEpoch(mbpe);}
 void  asyncp2p_set_total_epochs(int _t){asyncP2P->set_total_epochs(_t);}
 
+void asyncp2p_blc_set_minibatch_per_epoch(int mbpe){
+	asyncp2p_mbpe = mbpe;
+}
+void asyncp2p_blc_set_total_epochs(int _t){
+	asyncp2p_total_epochs = _t;
+}
+
 int asyncp2p_init_flag = 0;
 void asyncp2p_blc_pull_weights(float *weights, int elemNum){
 	if(asyncp2p_init_flag == 0){
 		asyncp2p_init(elemNum);
+		asyncp2p_set_minibatch_per_epoch(asyncp2p_mbpe);
+		asyncp2p_set_total_epochs(asyncp2p_total_epochs);
 		asyncp2p_init_wbuf(weights);
 		asyncp2p_init_flag = 1;
 	}
@@ -163,12 +174,7 @@ int asyncp2p_blc_get_mbs(){
 	}
 }
 
-void asyncp2p_blc_set_minibatch_per_epoch(int mbpe){
-	asyncp2p_set_minibatch_per_epoch(mbpe);
-}
-void asyncp2p_blc_set_total_epochs(int _t){
-	asyncp2p_set_total_epochs(_t);
-}
+
 
 ///////////////
 // Utils function print a pytorch tensor added 2018-11-27

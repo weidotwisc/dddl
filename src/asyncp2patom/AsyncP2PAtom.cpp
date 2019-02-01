@@ -39,7 +39,14 @@ AsyncP2PAtom::AsyncP2PAtom(int _rank, int _worldSize, int _elemNum)
 void AsyncP2PAtom::initWBuf(float *weightsOnDevice) {
   std::cout<<"[AsyncP2PAtom] initWbuf about to cpy device to host"<<std::endl;
   CudaUtils::memcpyDevice2Host(wBuf, weightsOnDevice, elemSz);
-
+// modified on 2019-02-01 so that initWBuf is the call that will start the comm thds
+  	std::cout<<"[AsyncP2PAtom] about to start comm thd"<<std::endl;
+  	startCommThd(); // bug fix on 2018-01-29, makes sure that comm threads are started after the weights are properly initialized
+  	std::cout<<"[AsyncP2PAtom] after start comm thd"<<std::endl;
+  	if(rank == logisticsMasterRank){
+  	  startLogisticsThd();
+  	}
+  	std::cout<<"[AsyncP2PAtom] after start logistics thd"<<std::endl;
 }
 
 void AsyncP2PAtom::initMPIRelated() {
@@ -453,18 +460,6 @@ int AsyncP2PAtom::getMBs(){
 
 void AsyncP2PAtom::setMinibatchPerEpoch(int mbpe){
 	minibatchPerEpoch = mbpe;
-	// in pyblc case, setMinibatchPerEpoch is the last call
-        // in the initialization phase, so start the threads here
-	// so that in startLogisitics thd the division is not zero
-        // Wei, 2018-10-06
-	std::cout<<"[AsyncP2PAtom] about to start comm thd"<<std::endl;
-	startCommThd(); // bug fix on 2018-01-29, makes sure that comm threads are started after the weights are properly initialized
-	std::cout<<"[AsyncP2PAtom] after start comm thd"<<std::endl;
-	if(rank == logisticsMasterRank){
-	  startLogisticsThd();
-	}
-	std::cout<<"[AsyncP2PAtom] after start logistics thd"<<std::endl;
-	
 }
 
 

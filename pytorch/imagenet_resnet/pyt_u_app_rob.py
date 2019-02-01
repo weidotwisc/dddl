@@ -182,9 +182,11 @@ def trainloop(model,optimizer,start_iter,chkpt_save_path, data_path, num_iters, 
     rhdl = 0
     train_loader = CreateLoader(0x13,10,batch_size,data_path,rank,Nranks)
     num_total_imgs=1281000
-    minibatch_per_epoch = math.ceil((float(num_total_imgs)/float(batch_size))) #added 2019-01-19
-    total_epochs = math.ceil(float(batch_size*Nranks*num_iters)/float(num_total_imgs)) # added 2019-01-19
-    
+    if(sync_mode == 8): # added 2019-02-01 bring up the logistics for sync_mode 8 here, simplied code
+        minibatch_per_epoch = math.ceil((float(num_total_imgs)/float(batch_size))) 
+        total_epochs = math.ceil(float(batch_size*Nranks*num_iters)/float(num_total_imgs))
+        pyblc.p2p_asyncSetMinibatchPerEpoch(minibatch_per_epoch)
+        pyblc.p2p_asyncSetTotalEpochs(total_epochs)
     lr = init_lr
     rep_interv=100
     tstart = time.time()
@@ -192,7 +194,7 @@ def trainloop(model,optimizer,start_iter,chkpt_save_path, data_path, num_iters, 
     _global_iter=0
     _last_print_cnt=0
     _last_chkpt_cnt=0
-    _async_mode_started=False 
+    
     while(0 == finished):
         for itr in range(start_iter,num_iters):                                           # go through iterations
             if(sync_mode == 8):
@@ -230,10 +232,6 @@ def trainloop(model,optimizer,start_iter,chkpt_save_path, data_path, num_iters, 
                 pyblc.sncDistribFloatBuffers(wdscr,bhdld,1.0/Nranks)             # spread host buf to dev bufs and scale
             if sync_mode==8:
                 pyblc.p2p_asyncPullWeights(wdscr,bhdld)
-                if (_async_mode_started == False): # set minibatch per epoch and total epochs at the very first iteration(i.e., minibatch)
-                    _async_mode_started=True
-                    pyblc.p2p_asyncSetMinibatchPerEpoch(minibatch_per_epoch)
-                    pyblc.p2p_asyncSetTotalEpochs(total_epochs)
 
             debug_print_weights(model,"before step")
             optimizer.step()                                                     # applies gradients

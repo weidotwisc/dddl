@@ -82,7 +82,8 @@ void AsyncP2PAtom::initPthreadRelated() {
 /* recieve threads */
 struct comm_thd_args {
   AsyncP2PAtom *instance;
-  comm_thd_args(AsyncP2PAtom *_instance) : instance(_instance) {}
+  int deviceID;
+  comm_thd_args(AsyncP2PAtom *_instance, int did) : instance(_instance), deviceID(did) {} //2019-02-01, setDeviceID in comm thread
   ~comm_thd_args() {
     // do nothing, just reclaim this struct's pointer
   }
@@ -229,13 +230,18 @@ void AsyncP2PAtom::commThdBody() {
 void *AsyncP2PAtom::staticCommThdHelper(void *voidArgs) {
   comm_thd_args *pta = (comm_thd_args *)voidArgs;
   AsyncP2PAtom *instance = pta->instance;
+  int did = pta->deviceID;
+  CudaUtils::setDevice(did);
   instance->commThdBody();
   delete pta;
   pthread_exit(NULL);
 }
 
 void AsyncP2PAtom::startCommThd() {
-  comm_thd_args *cta = new comm_thd_args(this);
+	int did;
+	CudaUtils::mycudaGetDevice(&did);
+	comm_thd_args *cta = new comm_thd_args(this, did);
+
   int pcerr = pthread_create(&commTid, NULL, &(AsyncP2PAtom::staticCommThdHelper),
                              (void *)cta);
   if (!pcerr) {

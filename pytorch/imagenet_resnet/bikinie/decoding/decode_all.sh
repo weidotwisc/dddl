@@ -23,15 +23,20 @@ function evalModel {
 
 } 
 parentPath="/mnt/glusterfs/GVolStrp1/userhomes/weiz/dddl/pytorch/imagenet_resnet/bikinie/proper"
-rm -fr ./logs
+
 mkdir -p ./logs
-evalModel ${parentPath}/8gpu_bs32_epoch64_syncmode3/CHECKPOINTS 5000 64 ./logs/8gpu_bs32_epoch64_syncmode3.eval.log 0 &
-evalModel ${parentPath}/8gpu_bs32_epoch64_syncmode8/CHECKPOINTS 5000 64 ./logs/8gpu_bs32_epoch64_syncmode8.eval.log 1 &
-evalModel ${parentPath}/8gpu_bs32_epoch90_syncmode3/CHECKPOINTS 5000 90 ./logs/8gpu_bs32_epoch90_syncmode3.eval.log 2 &
-evalModel ${parentPath}/8gpu_bs32_epoch90_syncmode8/CHECKPOINTS 5000 90 ./logs/8gpu_bs32_epoch90_syncmode8.eval.log 3 &
-evalModel ${parentPath}/16gpu_bs32_epoch64_syncmode3/CHECKPOINTS 2500 64 ./logs/16gpu_bs32_epoch64_syncmode3.eval.log 4 &
-evalModel ${parentPath}/16gpu_bs32_epoch64_syncmode8/CHECKPOINTS 2500 64 ./logs/16gpu_bs32_epoch64_syncmode8.eval.log 5 &
-evalModel ${parentPath}/16gpu_bs32_epoch90_syncmode3/CHECKPOINTS 2500 90 ./logs/16gpu_bs32_epoch90_syncmode3.eval.log 6 &
-evalModel ${parentPath}/16gpu_bs32_epoch90_syncmode8/CHECKPOINTS 2500 90 ./logs/16gpu_bs32_epoch90_syncmode8.eval.log 7 &
+# evalModel ${parentPath}/8gpu_bs32_epoch64_syncmode3/CHECKPOINTS 5000 64 ./logs/8gpu_bs32_epoch64_syncmode3.eval.log 0 &
+# evalModel ${parentPath}/8gpu_bs32_epoch64_syncmode8/CHECKPOINTS 5000 64 ./logs/8gpu_bs32_epoch64_syncmode8.eval.log 1 &
+# evalModel ${parentPath}/8gpu_bs32_epoch90_syncmode3/CHECKPOINTS 5000 90 ./logs/8gpu_bs32_epoch90_syncmode3.eval.log 2 &
+# evalModel ${parentPath}/8gpu_bs32_epoch90_syncmode8/CHECKPOINTS 5000 90 ./logs/8gpu_bs32_epoch90_syncmode8.eval.log 3 &
+# evalModel ${parentPath}/16gpu_bs32_epoch64_syncmode3/CHECKPOINTS 2500 64 ./logs/16gpu_bs32_epoch64_syncmode3.eval.log 4 &
+# evalModel ${parentPath}/16gpu_bs32_epoch64_syncmode8/CHECKPOINTS 2500 64 ./logs/16gpu_bs32_epoch64_syncmode8.eval.log 5 &
+# evalModel ${parentPath}/16gpu_bs32_epoch90_syncmode3/CHECKPOINTS 2500 90 ./logs/16gpu_bs32_epoch90_syncmode3.eval.log 6 &
+# evalModel ${parentPath}/16gpu_bs32_epoch90_syncmode8/CHECKPOINTS 2500 90 ./logs/16gpu_bs32_epoch90_syncmode8.eval.log 7 &
+
+# evalModel ${parentPath}/32gpu_bs32_epoch90_syncmode3/CHECKPOINTS 1250 90 ./logs/32gpu_bs32_epoch90_syncmode3.eval.log 0 &
+# evalModel ${parentPath}/32gpu_bs32_epoch90_syncmode8/CHECKPOINTS 1250 90 ./logs/32gpu_bs32_epoch90_syncmode8.eval.log 1 &
+# evalModel ${parentPath}/32gpu_bs32_epoch64_syncmode3/CHECKPOINTS 1250 64 ./logs/32gpu_bs32_epoch64_syncmode3.eval.log 2 &
+evalModel ${parentPath}/32gpu_bs32_epoch64_syncmode8/CHECKPOINTS 1250 64 ./logs/32gpu_bs32_epoch64_syncmode8.eval.log 3 &
 
 wait

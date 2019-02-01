@@ -59,7 +59,7 @@ int asyncp2p_blc_get_epoch();
 int asyncp2p_blc_get_mbs(); // added 2019-01-19
 void asyncp2p_blc_set_minibatch_per_epoch(int mbpe);
 void asyncp2p_blc_set_total_epochs(int _t);
-
+void p2p_blc_print_tensor(float *data_ptr, int numel);
 
   /*******************/
 /* ASYNC D-PSGD ADV*/

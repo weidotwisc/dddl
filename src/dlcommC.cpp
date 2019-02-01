@@ -174,7 +174,7 @@ void asyncp2p_blc_set_total_epochs(int _t){
 // Utils function print a pytorch tensor added 2018-11-27
 //assuming data_ptr is always on GPU
 //////////////
-void p2p_blc_print_tensor(uint64_t data_ptr, int numel){
+void p2p_blc_print_tensor(float* data_ptr, int numel){
 	int sz = sizeof(float) * numel;
 	float *dst = (float*) malloc(sz);
 	dlcomm::CudaUtils::memcpyDevice2Host(dst, (const void*) data_ptr, sz);

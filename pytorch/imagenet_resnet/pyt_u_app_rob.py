@@ -245,7 +245,7 @@ def trainloop(model,optimizer,start_iter,chkpt_save_path, data_path, num_iters, 
                 rhdl = pyblc.sncSubmitreducemulti(wdscr,bhdl,1.0)
             elif sync_mode==3:
                 pyblc.sncGatherFloatBuffers(wdscr,bhdld)
-                rv = pyddl.ddl_allreduce_sum(bhdld,bsize/4)
+                rv = pyddl.ddl_allreduce_sum(bhdld,int(bsize/4))
                 if rv != 0:
                     print(" PyDDL return code not 0! "+str(rv))
                 pyblc.sncDistribFloatBuffers(wdscr,bhdld,1.0/Nranks)
@@ -372,7 +372,7 @@ def train(chkpt_save_path, data_path, num_iters, batch_size, lr_sched_parm,
         },num_iters,chkpt_save_path);
         print(" Training finished, final checkpoint saved at iteration "+str(num_iters))
     debug_print_weights(model," after training")
-    evalloop(model,data_path,batch_size,50000/batch_size)   # each rank evals to get a number before saving
+    evalloop(model,data_path,batch_size,int(50000/batch_size))   # each rank evals to get a number before saving
     return
 
 

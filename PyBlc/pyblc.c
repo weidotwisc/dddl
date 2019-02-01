@@ -866,7 +866,7 @@ pyblc_p2pAsyncAdvPullWeights(PyObject *self, PyObject *args) {
   uint64_t numel;
   if (!PyArg_ParseTuple(args, "ll",&data_ptr, &numel))// k is unsigned long, l is signed long
     return NULL;
-  asyncp2padv_blc_pull_weights(data_ptr, numel);
+  asyncp2padv_blc_pull_weights((float*)data_ptr, numel);
   return Py_BuildValue("l", 1);
 }
 
@@ -879,7 +879,7 @@ pyblc_p2pAsyncAdvPushGradients(PyObject *self, PyObject *args) {
   uint64_t numel;
   if (!PyArg_ParseTuple(args, "ll",&data_ptr, &numel))// k is unsigned long, l is signed long
     return NULL;
-  asyncp2padv_blc_push_gradients(data_ptr, numel);
+  asyncp2padv_blc_push_gradients((float*)data_ptr, numel);
   return Py_BuildValue("l", 1);
 }
 /*******************************************************************************
@@ -939,7 +939,7 @@ pyblc_p2pTensorPrint(PyObject *self, PyObject *args) {
   int numel;
   if (!PyArg_ParseTuple(args, "ki",&data_ptr, &numel))// k is unsigned long, l is signed long
     return NULL;
-  p2p_blc_print_tensor(data_ptr, numel);
+  p2p_blc_print_tensor((float*)data_ptr, numel);
   return Py_BuildValue("l", 1);
 }
 

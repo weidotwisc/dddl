@@ -255,7 +255,8 @@ void AsyncP2PAtom::startCommThd() {
 
 struct logistics_thd_args {
   AsyncP2PAtom *instance;
-  logistics_thd_args(AsyncP2PAtom *_instance) : instance(_instance) {}
+  int deviceID;
+  logistics_thd_args(AsyncP2PAtom *_instance, int did) : instance(_instance), deviceID(did) {}
   ~logistics_thd_args() {
     // do nothing, just reclaim this struct's pointer
   }
@@ -295,13 +296,17 @@ void AsyncP2PAtom::logisticsThdBody(){
 void *AsyncP2PAtom::staticLogisticsThdHelper(void *voidArgs){
 	logistics_thd_args *lta = (logistics_thd_args *)voidArgs;
 	  AsyncP2PAtom *instance = lta->instance;
+	  int did = lta->deviceID;
+	  CudaUtils::setDevice(did);
 	  instance->logisticsThdBody();
 	  delete lta;
 	  pthread_exit(NULL);
 }
 
 void AsyncP2PAtom::startLogisticsThd(){
-	logistics_thd_args *lta = new logistics_thd_args(this);
+  int did = 0;
+  CudaUtils::mycudaGetDevice(&did);
+  logistics_thd_args *lta = new logistics_thd_args(this, did);
 	  int pcerr = pthread_create(&logisticsTid, NULL, &(AsyncP2PAtom::staticLogisticsThdHelper),
 	                             (void *)lta);
 	  if (!pcerr) {

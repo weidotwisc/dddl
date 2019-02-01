@@ -207,6 +207,8 @@ def epoch(net,optimizer,criterion,source):
         bhdld = pyblc.sncPrepareCudaDevBuffer(bsize)
         print("prepared dev buffer")
         pyblc.sncBroadcastmulti(wdscr,bhdld,1.0)
+        pyblc.p2p_asyncSetMinibatchPerEpoch(quota_per_learner*_world_size) # added 2019-02-01 add the set logistics call in the beginning
+        pyblc.p2p_asyncSetTotalEpochs(1)
     elif sync_mode == 14: # async gradient allreduce Wei 2019-01-02
         _gElmnum = count_parameters(net)
         bsize = _gElmnum * 4
@@ -217,6 +219,11 @@ def epoch(net,optimizer,criterion,source):
     elif sync_mode == 15: # async weights allreduce, same as sync_mode=5, except we use a flattened buffer here
         print("TODO! sync_mode 15")
     elif sync_mode == 16: # asyncadv
+        wdscr,bsize = bld_descr(net) # added 2019-02-01 for asynp2padv add the bcast call at the begining. TODO:TESTING
+        print("Prep buf for number of bytes in parameters "+str(bsize))
+        bhdld = pyblc.sncPrepareCudaDevBuffer(bsize)
+        print("prepared dev buffer")
+        pyblc.sncBroadcastmulti(wdscr,bhdld,1.0)
         # step 0 count element number
         _gElmnum = count_parameters(net)
         bsize = _gElmnum *4
@@ -233,6 +240,7 @@ def epoch(net,optimizer,criterion,source):
     
     _epoch=1 # only useful for sync_mode 8 and sync_mode 16
     finished=0
+    
     while(0 == finished):            
         for fea, lab in source:
             
@@ -310,9 +318,6 @@ def epoch(net,optimizer,criterion,source):
             elif sync_mode==8:
                 pull_timer_start = time.perf_counter()
                 pyblc.p2p_asyncPullWeights(wdscr,bhdld)
-                if(sync_mode == 8 and wei_cnt == 0):
-                    pyblc.p2p_asyncSetMinibatchPerEpoch(quota_per_learner*_world_size)
-                    pyblc.p2p_asyncSetTotalEpochs(1)
                 pull_timer_end = time.perf_counter()
                 pull_timer_stats.append(pull_timer_end - pull_timer_start)
             elif sync_mode == 10: # Wei added 2018-12-19 gradients based allreduce

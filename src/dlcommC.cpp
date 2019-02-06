@@ -246,9 +246,9 @@ void asyncp2padv_pull_weights(float *weights) {
 }
 int asyncp2padv_get_epoch(){
 	if(isChord){
-		chord->getEpoch();
+		return chord->getEpoch();
 	}else{
-		asyncP2PAdv->getEpoch();
+		return asyncP2PAdv->getEpoch();
 	}
 }
 void asyncp2padv_set_minibatch_per_epoch(int mbpe){

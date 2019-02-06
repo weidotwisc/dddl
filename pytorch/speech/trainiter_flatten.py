@@ -144,7 +144,7 @@ def epoch(net,optimizer,criterion,source):
     global iter_timer_end
     global iter_timer_stats
     
-    global 
+    
 
     rhdl = 0
     global iter
@@ -277,7 +277,7 @@ def epoch(net,optimizer,criterion,source):
                 if(iter >=1):
                     pyblc.p2p_asyncAdvPullWeights(_gParams.storage().data_ptr(), _gElmnum)
                 pull_timer_end = time.perf_counter()
-                pull_timer_stats.append(pull_timer_end - pull_timer_start)
+               
             #s = time.perf_counter()
             out = net(fea) # 2019-01-11, out=net(fea) used be before the previous if(iter==1...) clause, if it breaks, move it back
             #s = time.perf_counter()

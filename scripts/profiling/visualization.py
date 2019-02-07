@@ -13,7 +13,7 @@ from mpl_toolkits.axes_grid1.inset_locator import zoomed_inset_axes, mark_inset
 #@param dst output file
 #@param id of the plot
 #@param title of the plot
-def myplot(ax, src, dst, id, title, legendLoc=0):
+def mysubplot(ax, src, dst, id, title, legendLoc=0):
     data=np.loadtxt(src)
     totaltime=data[:,0]
     pulltime = data[:,1]
@@ -22,7 +22,7 @@ def myplot(ax, src, dst, id, title, legendLoc=0):
     computetime = data[:,4]
     #real_title="{t}: \npull mean: {pull:.4f}s  push mean:{push:.4f}s \n compute mean:{compute:.4f}s total mean:{total:.4f}s".format(t=title,
     #pull=np.mean(pulltime),push=np.mean(pushtime),compute=np.mean(computetime), total=np.mean(totaltime))
-    real_title="{t}: per iter {x:.4f}s".format(t=title, x=np.mean(totaltime))
+    real_title="r{t}: per iter {x:.4f}s, total {y:.4f}s".format(t=id, x=np.mean(totaltime), y=np.sum(totaltime))
     iters=np.arange(1, data.shape[0]+1, 1)
     lab1="pull:{x:.4f}s".format(x=np.mean(pulltime))
     lab2="push:{x:.4f}s".format(x=np.mean(pushtime))
@@ -36,18 +36,34 @@ def myplot(ax, src, dst, id, title, legendLoc=0):
         #          edgecolor='none')
     leg = ax.legend(loc=legendLoc, fancybox=True, framealpha=0.5)
     
-    
-nRows=4
-nCols=4
-fig, axes = plt.subplots(nrows=nRows, ncols=nCols, sharex=True, sharey=True, figsize=(24,16), squeeze=False)
-id=0
-for i in xrange(nRows):
-    for j in xrange(nCols):
-        print(i,j)      
-        src='./res92/sync16/perf_log/epoch_0_r'+str(id)+'.log'
-        title="learner r"+str(id)
-        myplot(axes[i][j], src, './tmp.pdf', id, title)
-        id = id+1
 
-plt.savefig('./sync16.pdf')
+def myplot(src, dst):
+    nRows=4
+    nCols=4
+   
+    fig, axes = plt.subplots(nrows=nRows, ncols=nCols, sharex=True, sharey=True, figsize=(24,16), squeeze=False)
+    fig.suptitle(src)
+    id=0
+    for i in xrange(nRows):
+        for j in xrange(nCols):
+            print(i,j)      
+            realsrc='./res92/'+src+'/epoch_0_r'+str(id)+'.log'
+            title="learner r"+str(id)
+            mysubplot(axes[i][j], realsrc, './tmp.pdf', id, title)
+            id = id+1
     
+    plt.savefig(dst)
+    plt.close()
+
+src="sync8"
+myplot(src, src+".pdf")
+src="sync16_base"
+myplot(src, src+".pdf")
+src="sync16_simd"
+myplot(src, src+".pdf")
+src="sync16_nogossipy"
+myplot(src, src+".pdf")
+src="sync16_nooptim_nogossipy"
+myplot(src, src+".pdf")
+src="sync16_nooptim_pullnomtx_nogossipy"
+myplot(src, src+".pdf")

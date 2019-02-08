@@ -4,10 +4,11 @@
 #include <cuda_runtime_api.h>
 #include <cuda.h>
 #include <cublas_v2.h>
-
+#include <stdio.h>
 #include <sys/time.h>
 #include <unistd.h>
-
+#include <time.h>
+#include <iostream>
 uint64_t GetTimeStamp() {
     struct timeval tv;
     gettimeofday(&tv,NULL);

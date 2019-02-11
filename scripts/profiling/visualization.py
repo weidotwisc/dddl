@@ -37,10 +37,8 @@ def mysubplot(ax, src, dst, id, title, legendLoc=0):
     leg = ax.legend(loc=legendLoc, fancybox=True, framealpha=0.5)
     
 
-def myplot(src, dst):
-    nRows=4
-    nCols=4
-   
+def myplot(src, dst, nRows=4, nCols=4):
+    
     fig, axes = plt.subplots(nrows=nRows, ncols=nCols, sharex=True, sharey=True, figsize=(24,16), squeeze=False)
     fig.suptitle(src)
     id=0
@@ -55,15 +53,20 @@ def myplot(src, dst):
     plt.savefig(dst)
     plt.close()
 
-src="sync8"
-myplot(src, src+".pdf")
-src="sync16_base"
-myplot(src, src+".pdf")
-src="sync16_simd"
-myplot(src, src+".pdf")
-src="sync16_nogossipy"
-myplot(src, src+".pdf")
-src="sync16_nooptim_nogossipy"
-myplot(src, src+".pdf")
-src="sync16_nooptim_pullnomtx_nogossipy"
-myplot(src, src+".pdf")
+# src="sync8"
+# myplot(src, src+".pdf")
+# src="sync16_base"
+# myplot(src, src+".pdf")
+# src="sync16_simd"
+# myplot(src, src+".pdf")
+# src="sync16_nogossipy"
+# myplot(src, src+".pdf")
+# src="sync16_nooptim_nogossipy"
+# myplot(src, src+".pdf")
+# src="sync16_nooptim_pullnomtx_nogossipy"
+# myplot(src, src+".pdf")
+# src="sync16_nooptim_pullnomtx_gossipy"
+# myplot(src, src+".pdf")
+
+src="sync8_openmpi_4L"
+myplot(src, src+".pdf", 2, 2)

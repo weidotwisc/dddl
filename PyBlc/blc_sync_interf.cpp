@@ -84,7 +84,7 @@ extern "C" {
 //   }
 //   pthread_create(&blcsnc_thr,0,&blcsnc_TFunc,0);                                // mpi will kill process, so we don't clean up
 // }
-
+/*
 void blcsnc_Init(char *mode) {
   int provided, claimed;
   MPI_Init_thread(0, 0, MPI_THREAD_MULTIPLE,
@@ -97,6 +97,27 @@ void blcsnc_Init(char *mode) {
     std::cout<<" mpi runs at MPI_THREAD_MULTIPLE level"<<std::endl;
   }
   
+}*/
+
+void blcsnc_Init(char *mode) {
+  int pr;
+  if (MPI_Initialized(&pr)!=MPI_SUCCESS) {
+    fprintf(stderr," Failed to execute MPI_Initialized!, Aborting ...\n");
+    abort();
+  }
+  if (pr!=0) return;
+  if (MPI_Init_thread(0, 0,MPI_THREAD_MULTIPLE,&pr)!=MPI_SUCCESS) {
+    fprintf(stderr," Failed to execute MPI_Init_thread!, Aborting ...\n");
+    abort();
+  }
+  if (pr>=MPI_THREAD_SERIALIZED) {} else {
+    fprintf(stderr," ERROR: MPI_THREAD_SERIALIZED not supported\n");
+    exit(8);
+  }
+  if (pr>=MPI_THREAD_MULTIPLE) {} else {
+    fprintf(stderr," Warning: MPI_THREAD_MULTIPLE not supported\n");
+  }
+
 }
 
 

@@ -189,6 +189,16 @@ def epoch(net,optimizer,criterion,source):
         bhdld = pyblc.sncPrepareCudaDevBuffer(bsize)
         print("prepared dev buffer")
         pyblc.sncBroadcastmulti(wdscr,bhdld,1.0)
+        if(sync_mode == 14):
+            _gElmnum = count_parameters(net)
+            bsize = _gElmnum * 4
+            print("Prep buf for number of bytes in parameters "+str(bsize))
+            
+            bhdltmp = pyblc.sncPrepareCudaDevBuffer(bsize) # the tmp buffer 2019-01-04 note we need two buffers for async grad
+        
+            print("prepared dev buffer w/ bhdltmp, ", str(bhdltmp))
+        if(sync_mode == 15):
+            print("TODO! sync_mode 15")
     elif sync_mode==6: # syncp2p Wei 2018-09-18
         wdscr,bsize = bld_descr(net)
         print("Prep buf for number of bytes in parameters "+str(bsize))
@@ -209,15 +219,8 @@ def epoch(net,optimizer,criterion,source):
         pyblc.sncBroadcastmulti(wdscr,bhdld,1.0)
         pyblc.p2p_asyncSetMinibatchPerEpoch(quota_per_learner*_world_size) # added 2019-02-01 add the set logistics call in the beginning
         pyblc.p2p_asyncSetTotalEpochs(1)
-    elif sync_mode == 14: # async gradient allreduce Wei 2019-01-02
-        _gElmnum = count_parameters(net)
-        bsize = _gElmnum * 4
-        print("Prep buf for number of bytes in parameters "+str(bsize))
-        bhdld = pyblc.sncPrepareCudaDevBuffer(bsize) # the ddl buffer
-        bhdltmp = pyblc.sncPrepareCudaDevBuffer(bsize) # the tmp buffer 2019-01-04 note we need two buffers for async grad
-        print("prepared dev buffer")
-    elif sync_mode == 15: # async weights allreduce, same as sync_mode=5, except we use a flattened buffer here
-        print("TODO! sync_mode 15")
+    
+        
     elif sync_mode == 16: # asyncadv
         wdscr,bsize = bld_descr(net) # added 2019-02-01 for asynp2padv add the bcast call at the begining. TODO:TESTING
         print("Prep buf for number of bytes in parameters "+str(bsize))
@@ -333,10 +336,10 @@ def epoch(net,optimizer,criterion,source):
             elif sync_mode == 14: # 2019-01-02 async gradients
                 if(iter >=1): # retrieve, tmp = 
                     pyddl.ddl_retrievereduce(rhdl) # 
-                    pyddl.auxCuMemCopy(bhdltmp, bhdld, bsize) # tmp <- reduce_buffer (the last round of allreduce)
-                    pyddl.auxCuMemCopy(bhdld, _gGrad.storage().data_ptr(), bsize) # reduce_bufer <- g (about to allreduce this round of gradients)
+                    pyblc.auxCuMemCopy(bhdltmp, bhdld, bsize) # tmp <- reduce_buffer (the last round of allreduce)
+                    pyblc.auxCuMemCopy(bhdld, _gGrad.storage().data_ptr(), bsize) # reduce_bufer <- g (about to allreduce this round of gradients)
                     rhdl = pyddl.ddl_submitreduce(bhdld,_gElmnum) # submit allreduce
-                    pyddl.auxCuMemCopy(_gGrad.storage().data_ptr(), bhdltmp, bsize) # g <- tmp, i.e., to optimize.step() over the last round of allreduced-gradients
+                    pyblc.auxCuMemCopy(_gGrad.storage().data_ptr(), bhdltmp, bsize) # g <- tmp, i.e., to optimize.step() over the last round of allreduced-gradients
                     _gGrad.div_(_world_size)
             elif sync_mode == 16:   # added 2019-01-11, asyncp2padv
                 push_timer_start = time.perf_counter()
@@ -490,7 +493,7 @@ parser.add_argument('--extraLines', default=0, type=int, help='extraLines, 0 mea
 args = parser.parse_args()
 
 sync_mode=args.syncmode # added by Wei 2018-10-11
-
+print("sync_mode:", str(sync_mode))
 
 # configuration modifier
 cfg.batchN   = args.batch

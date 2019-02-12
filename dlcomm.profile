@@ -41,11 +41,11 @@ then
 elif [ x$DLCOMM_PLATFORM == "xres92" ]
 then
      echo "res92"
-     export MPI_HOME=/home/weiwisc/install/
+     #export MPI_HOME=/home/weiwisc/install/
      export MPICXX=${MPI_HOME}/bin/mpicxx
      export MPI_INCL_DIR=${MPI_HOME}/include
      export MPI_LIB_DIR=${MPI_HOME}/lib
-     export CUDA_HOME=/gpfs/automountdir/r92gpfs01/weiwisc/cuda-8.0
+     #export CUDA_HOME=/gpfs/automountdir/r92gpfs01/weiwisc/cuda-8.0
      export CXX=g++
 elif [ x$DLCOMM_PLATFORM == "xccc" ]
 then

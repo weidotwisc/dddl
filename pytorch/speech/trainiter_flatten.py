@@ -143,6 +143,8 @@ def epoch(net,optimizer,criterion,source):
     global iter_timer_start
     global iter_timer_end
     global iter_timer_stats
+    
+    
 
     rhdl = 0
     global iter
@@ -278,7 +280,7 @@ def epoch(net,optimizer,criterion,source):
                 if(iter >=1):
                     pyblc.p2p_asyncAdvPullWeights(_gParams.storage().data_ptr(), _gElmnum)
                 pull_timer_end = time.perf_counter()
-                pull_timer_stats.append(pull_timer_end - pull_timer_start)
+               
             #s = time.perf_counter()
             out = net(fea) # 2019-01-11, out=net(fea) used be before the previous if(iter==1...) clause, if it breaks, move it back
             #s = time.perf_counter()
@@ -305,24 +307,20 @@ def epoch(net,optimizer,criterion,source):
                 pyblc.sncWaitreducemulti(rhdl)                                   # make sure background comp finished 
                 pyblc.sncRetrievereducemulti(wdscr,bhdl,1.0/Nranks)
                 pull_timer_end = time.perf_counter()
-                pull_timer_stats.append(pull_timer_end - pull_timer_start)
                 rhdl=0
             elif sync_mode==5 and rhdl!=0:
                 pull_timer_start = time.perf_counter()
                 pyddl.ddl_retrievereduce(rhdl)
                 pyblc.sncDistribFloatBuffers(wdscr,bhdld,1.0/Nranks) 
                 pull_timer_end = time.perf_counter()
-                pull_timer_stats.append(pull_timer_end - pull_timer_start)
             elif sync_mode==7:
                 pull_timer_start = time.perf_counter()
                 pyblc.p2p_syncAdvPullWeights(wdscr,bhdld)
                 pull_timer_end = time.perf_counter()
-                pull_timer_stats.append(pull_timer_end - pull_timer_start)
             elif sync_mode==8:
                 pull_timer_start = time.perf_counter()
                 pyblc.p2p_asyncPullWeights(wdscr,bhdld)
                 pull_timer_end = time.perf_counter()
-                pull_timer_stats.append(pull_timer_end - pull_timer_start)
             elif sync_mode == 10: # Wei added 2018-12-19 gradients based allreduce
                 if(iter >=1):
                     pyblc.p2p_weiAllreduce(_gGrad.storage().data_ptr(), _gElmnum) # it is just a plain allreduce
@@ -346,7 +344,7 @@ def epoch(net,optimizer,criterion,source):
                 if(iter >=1):
                     pyblc.p2p_asyncAdvPushGradients(_gGrad.storage().data_ptr(), _gElmnum)
                 push_timer_end = time.perf_counter()
-                push_timer_stats.append(push_timer_end - push_timer_start)
+               
             #s= time.perf_counter()
             if(sync_mode != 14 or iter !=1): # 2018-01-04, optimizer.step() will always be called except when async gradients and at the first gradient, where we discard the first gradients to make sure all future weights are the same all across learners and then strikes the big difference between async_weights and async_gradients
                 optimizer.step() # TODO 2018-01-11, need to think if we need to something special for sync_mode 16

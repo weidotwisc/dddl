@@ -341,11 +341,11 @@ def epoch(net,optimizer,criterion,source):
                     rhdl = pyddl.ddl_submitreduce(bhdld,_gElmnum) # submit allreduce
                     pyblc.auxCuMemCopy(_gGrad.storage().data_ptr(), bhdltmp, bsize) # g <- tmp, i.e., to optimize.step() over the last round of allreduced-gradients
                     _gGrad.div_(_world_size)
-            elif sync_mode == 15:
-                if(iter >=1):
+            elif sync_mode == 15 and rhdl!=0:
+                if(iter >= 1): # note when iter==1, the allreduce has not been submitted ,so bhdld doesnt have any valid values. but we have the rhdl!=0 guard which means, only the first submit was called it will be used.
                     pyddl.ddl_retrievereduce(rhdl) #
                     pyblc.auxCuMemCopy(_gParams.storage().data_ptr(), bhdld, bsize) # w <-reduce_buffer
-                    _gParams.div(_world_size)
+                    _gParams.div_(_world_size) # IN PLACE division damn it! 2019-02-12
             elif sync_mode == 16:   # added 2019-01-11, asyncp2padv
                 push_timer_start = time.perf_counter()
                 if(iter >=1):
@@ -400,7 +400,7 @@ def epoch(net,optimizer,criterion,source):
                         print(" PyDDL return code not 0! "+str(rv))
                     _gParams.div_(_world_size) # INPLACE division!! 2018-12-20
             elif sync_mode == 15: # 2019-01-02 async weights
-                if(iter >=1): # retrieve, tmp = 
+                if(iter >=1): # retrieve, tmp =
                     pyblc.auxCuMemCopy(bhdld, _gParams.storage().data_ptr(), bsize) # tmp <- reduce_buffer (the last round of allreduce)
                     rhdl = pyddl.ddl_submitreduce(bhdld,_gElmnum) # submit allreduce
                     

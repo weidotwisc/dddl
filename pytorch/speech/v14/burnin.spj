@@ -1,0 +1,25 @@
+vpath              = ".";
+pj_scriptdir       = vpath @ "/sdir/";
+pj_logdir          = vpath @ "/ldir/";
+pj_mem_default     = 75000;
+pj_time_default    = 4320;
+pj_require         = "select[ngpus=1]";
+pj_cores_default   = "1+1";
+pj_queue           = "excl";
+
+declare burnin(0:15,0:5);
+
+burnin(i,0) : burnin(i-1,5);
+burnin(i,p) : burnin(i,p-1);
+
+define burnin(i,p);
+%begin
+unset PYTHONPATH
+. /home/gsaon/anaconda2/bin/activate
+export PATH=.:/home/gsaon/exec:/home/gcong/Install/openmpi/bin:$PATH
+export LD_LIBRARY_PATH=/home/gcong/Install/openmpi/lib/:$LD_LIBRARY_PATH
+export LD_LIBRARY_PATH=attila/obj.Linux64ppc.release.mpic++:$LD_LIBRARY_PATH
+export PYTHONPATH=attila/pylib:attila/obj.Linux64ppc.release.mpic++:$PYTHONPATH
+/usr/bin/time -v python trainiter.py --itr %(i) --part %(p) --partN 6 \
+    --lr 1.0 --log DEBUG --anneal 10
+%end

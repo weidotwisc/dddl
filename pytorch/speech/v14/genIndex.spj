@@ -1,0 +1,15 @@
+vpath              = ".";
+pj_scriptdir       = vpath @ "/sdir/";
+pj_logdir          = vpath @ "/ldir/";
+pj_mem_default     = 16000;
+pj_require_default = "k80 && fasttmp";
+pj_cores_default   = "2+1";
+pj_queue           = "x86_6h";
+                   
+declare genIndex;
+
+define genIndex;
+%begin
+source /speech7/multimodal/pytorch/conda/bin/activate pytorch20170503
+/usr/bin/time -v python genIndex.py
+%end

@@ -200,7 +200,9 @@ def epoch(net,optimizer,criterion,source):
         
             print("prepared dev buffer w/ bhdltmp, ", str(bhdltmp))
         if(sync_mode == 15):
-            print("TODO! sync_mode 15")
+            _gElmnum = count_parameters(net)
+            bsize = _gElmnum * 4
+            print("Prep buf for number of bytes in parameters "+str(bsize))
     elif sync_mode==6: # syncp2p Wei 2018-09-18
         wdscr,bsize = bld_descr(net)
         print("Prep buf for number of bytes in parameters "+str(bsize))
@@ -339,6 +341,11 @@ def epoch(net,optimizer,criterion,source):
                     rhdl = pyddl.ddl_submitreduce(bhdld,_gElmnum) # submit allreduce
                     pyblc.auxCuMemCopy(_gGrad.storage().data_ptr(), bhdltmp, bsize) # g <- tmp, i.e., to optimize.step() over the last round of allreduced-gradients
                     _gGrad.div_(_world_size)
+            elif sync_mode == 15:
+                if(iter >=1):
+                    pyddl.ddl_retrievereduce(rhdl) #
+                    pyblc.auxCuMemCopy(_gParams.storage().data_ptr(), bhdld, bsize) # w <-reduce_buffer
+                    _gParams.div(_world_size)
             elif sync_mode == 16:   # added 2019-01-11, asyncp2padv
                 push_timer_start = time.perf_counter()
                 if(iter >=1):
@@ -392,7 +399,11 @@ def epoch(net,optimizer,criterion,source):
                     if rv != 0:
                         print(" PyDDL return code not 0! "+str(rv))
                     _gParams.div_(_world_size) # INPLACE division!! 2018-12-20
-
+            elif sync_mode == 15: # 2019-01-02 async weights
+                if(iter >=1): # retrieve, tmp = 
+                    pyblc.auxCuMemCopy(bhdld, _gParams.storage().data_ptr(), bsize) # tmp <- reduce_buffer (the last round of allreduce)
+                    rhdl = pyddl.ddl_submitreduce(bhdld,_gElmnum) # submit allreduce
+                    
 
             totLoss += loss.data[0] * fea.data.size()[0]
             count += fea.data.size()[0]

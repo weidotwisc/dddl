@@ -580,7 +580,7 @@ trnD = SpeechHDF5Dataset(trnF,cfg.seqN,cfg.indexFile)
 #     partL = pickle.load(partF)
 
 # note below is Wei's hack so that we dont write into the same file
-step = scramble(cfg.seqN)[args.itr]
+step = scramble(cfg.seqN)[args.itr%cfg.seqN] # 2019-02-18, Wei add %cfg.seqN part so that index is within bound when we try more than 20 epochs
 indexL = [i for i in range(step,len(trnD),cfg.seqN)]
 randL  = [indexL[j] for j in torch.randperm(len(indexL))]
 inc = float(len(indexL)) / args.partN

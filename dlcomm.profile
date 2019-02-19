@@ -62,7 +62,7 @@ then
      export MPI_INCL_DIR=${MPI_HOME}/include
      export MPI_LIB_DIR=${MPI_HOME}/lib
      export CUDA_HOME=/usr/local/cuda-9.2
-     export CXX=g++
+     export CXX=xlc++
 elif [ x$DLCOMM_PLATFORM == "xccc" ]
 then
      echo "CCC"

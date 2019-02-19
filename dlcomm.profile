@@ -1,5 +1,12 @@
 DIR=$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )
 export DLCOMM_HOME=$DIR
+
+PLATFORM=$(uname -n)
+if [[ $PLATFORM == c699* ]]; then
+    DLCOMM_PLATFORM="wsc"
+    echo ${PLATFORM}
+fi
+
 if  [ x$DLCOMM_PLATFORM == "xMAC" ]
 then
      echo "MAC"
@@ -47,6 +54,15 @@ then
      export MPI_LIB_DIR=${MPI_HOME}/lib
      #export CUDA_HOME=/gpfs/automountdir/r92gpfs01/weiwisc/cuda-8.0
      export CXX=g++
+elif [ x$DLCOMM_PLATFORM == "xwsc" ]
+then
+     echo "WSC"
+     export MPI_HOME=/opt/ibm/spectrum_mpi
+     export MPICXX=${MPI_HOME}/bin/mpicxx
+     export MPI_INCL_DIR=${MPI_HOME}/include
+     export MPI_LIB_DIR=${MPI_HOME}/lib
+     export CUDA_HOME=/usr/local/cuda-9.2
+     export CXX=g++
 elif [ x$DLCOMM_PLATFORM == "xccc" ]
 then
      echo "CCC"
@@ -68,7 +84,6 @@ then
      export CUDA_HOME=/usr/local/cuda-9.2/
      export NVCC=${CUDA_HOME}/bin/nvcc
      export CXX=g++
-     
 else
      echo "Default"
      export MPI_HOME=/usr

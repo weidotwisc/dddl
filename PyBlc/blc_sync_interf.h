@@ -24,3 +24,12 @@ void blcsnc_RetrieveFloatAllreduce(uint64_t hdl);
 #ifdef U_XMultiThread
 void blcsnc_FloatXAllreduce(float *buf, int cnt);
 #endif
+
+/** added on 2019-02-22 to support NCCL as a replacement for DDL **/
+#define BLCSNC_FLOAT 0
+#define BLCSNC_HALF  1
+void blcsnc_GatherGPUTensors(void *buf, uint64_t *map, long L);                /* map has sizes in bytes */
+void blcsnc_DistribGPUTensors(void *pBuf, uint64_t *map,long L);               /* map has sizes in bytes */
+void blcsnc_N2Allreduce(void *buf, long cnt, int type);                        /* cnt is number of elements */
+void blcsnc_N2Broadcast(void *buf, long cnt, int type);
+/** end of added on 2019-02-22 to support NCCL as a replacement for DDL **/

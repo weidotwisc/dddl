@@ -9,6 +9,7 @@
 #include <unistd.h>
 #include <time.h>
 #include <iostream>
+#include "nccl.h"
 uint64_t GetTimeStamp() {
     struct timeval tv;
     gettimeofday(&tv,NULL);
@@ -245,3 +246,78 @@ void blcsnc_DeviceSync(void) {
 }
 
 }
+
+/** added on 2019-02-22 to support NCCL as a replacement for DDL **/
+#define NCCLCHECK(cmd) do {                         \
+  ncclResult_t r = cmd;                             \
+  if (r!= ncclSuccess) {                            \
+    printf("NCCL failure %s:%d '%s'\n",             \
+        __FILE__,__LINE__,ncclGetErrorString(r));   \
+    exit(EXIT_FAILURE);                             \
+  }                                                 \
+} while(0)
+
+int blcsnc_strm_init=0;
+cudaStream_t blcsnc_custrm;
+ncclComm_t blcsnc_comm;
+
+void blcsnc_GatherGPUTensors(void *buf, uint64_t *map, long L) {              /* map has sizes in bytes */
+   long j;
+   long offset=0;
+   char *pBuf = (char *)buf;
+   for (j=0;j<L;j+=2) {
+     cudaMemcpy(pBuf+offset,(void*)map[j+1],map[j],cudaMemcpyDefault);
+     offset+=(map[j]);
+   }
+ } /* endfunction */
+
+ void blcsnc_DistribGPUTensors(void *buf, uint64_t *map,long L){              /* map has sizes in bytes */
+   char *pBuf = (char *)buf;
+   long j;
+   long offset=0;
+   for (j=0;j<L;j+=2) {
+     cudaMemcpy((void*)map[j+1],pBuf+offset,map[j],cudaMemcpyDefault);
+     long Nfl = (map[j]);
+     offset+=Nfl;
+   }
+} /* endfunction */
+ void blcsnc_N2Allreduce(void *buf, long cnt, int type) {                      /* cnt is number of elements */
+    if (blcsnc_strm_init==0) {
+      CUDACHECK(cudaStreamCreate(&blcsnc_custrm));
+      blcsnc_strm_init=1;
+      int proc = blcsnc_QRank();
+      int nProcs = blcsnc_QNranks();
+      ncclUniqueId ncclId;
+      if (proc==0) {
+	NCCLCHECK(ncclGetUniqueId(&ncclId));
+      }
+      MPI_Bcast(&ncclId, sizeof(ncclId), MPI_BYTE, 0, MPI_COMM_WORLD);              // nccl-id ties ranks together
+      NCCLCHECK(ncclCommInitRank(&blcsnc_comm,nProcs,ncclId,proc));                             // make a communicator for the rank
+    }
+    if (type==0)
+      NCCLCHECK(ncclAllReduce(buf,buf,cnt,ncclFloat32,ncclSum,blcsnc_comm,blcsnc_custrm));   // in place deduced from sbuf==rbuf
+    else
+      NCCLCHECK(ncclAllReduce(buf,buf,cnt,ncclFloat16,ncclSum,blcsnc_comm,blcsnc_custrm));   // in place deduced from sbuf==rbuf
+    CUDACHECK(cudaStreamSynchronize(blcsnc_custrm));
+  }
+
+  void blcsnc_N2Broadcast(void *buf, long cnt, int type) {                               /* cnt is number of elements */
+    if (blcsnc_strm_init==0) {
+      CUDACHECK(cudaStreamCreate(&blcsnc_custrm));
+      blcsnc_strm_init=1;
+      int proc = blcsnc_QRank();
+      int nProcs = blcsnc_QNranks();
+      ncclUniqueId ncclId;
+      if (proc==0) {
+	NCCLCHECK(ncclGetUniqueId(&ncclId));
+      }
+      MPI_Bcast(&ncclId, sizeof(ncclId), MPI_BYTE, 0, MPI_COMM_WORLD);              // nccl-id ties ranks together
+      NCCLCHECK(ncclCommInitRank(&blcsnc_comm,nProcs,ncclId,proc));                             // make a communicator for the rank
+    }
+    if (type==0)
+      NCCLCHECK(ncclBroadcast(buf,buf,cnt,ncclFloat32,0,blcsnc_comm,blcsnc_custrm));   // in place deduced from sbuf==rbuf
+    else
+      NCCLCHECK(ncclBroadcast(buf,buf,cnt,ncclFloat16,0,blcsnc_comm,blcsnc_custrm));   // in place deduced from sbuf==rbuf
+    CUDACHECK(cudaStreamSynchronize(blcsnc_custrm));
+}
+ /** end of added on 2019-02-22 to support NCCL as a replacement for DDL **/

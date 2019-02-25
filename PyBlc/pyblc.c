@@ -595,6 +595,91 @@ pyblc_auxCuMemCopy(PyObject *self, PyObject *args) {
 }
 
 /*******************************************************************************
+ * Takes the handle and length of a blcpy buffer and performs 
+ * allreduce on it with type arg
+ *******************************************************************************/
+static PyObject *
+pyblc_sncN2Allreduce(PyObject *self, PyObject *args) {
+  long length,type;
+  unsigned long ptr;
+
+  if (!PyArg_ParseTuple(args, "lll", &ptr,  &length, &type))  return NULL;         /* get type and array objects */
+  void *tgt = (void *)ptr;
+  blcsnc_N2Allreduce(tgt,length,type);
+  return Py_BuildValue("l", 1);  /* success */
+}
+
+/*******************************************************************************
+ * Takes the handle and length of a blcpy float buffer and performs 
+ * broadcast
+ *******************************************************************************/
+static PyObject *
+pyblc_sncN2Broadcast(PyObject *self, PyObject *args) {
+  long length,type;
+  unsigned long ptr;
+  if (!PyArg_ParseTuple(args, "lll", &ptr,  &length, &type))  return NULL;         /* get type and array objects */
+  void *tgt = (void *)ptr;
+
+  blcsnc_N2Broadcast(tgt,length,type);
+
+  return Py_BuildValue("l", 1);  /* success */
+}
+
+/*******************************************************************************/
+static PyObject *
+pyblc_sncGatherBuffers(PyObject *self, PyObject *args) {
+  PyArrayObject *vec;
+  uint64_t *cvec;
+  unsigned long bhdl;
+  
+  if (!PyArg_ParseTuple(args, "O!l",&PyArray_Type,  &vec, &bhdl))
+    return NULL;
+  if (NULL == vec)  return NULL;
+  if (vec->descr->type_num != NPY_UINT64) {
+    fprintf(stderr, "GatherBuffers descr type check failed \n");
+    return NULL;                           /* needs to be float */
+  }
+  if (vec->nd!=1) {
+    fprintf(stderr, "GatherBuffers array not dimension 1\n");
+    return NULL;
+  }
+  long L = vec->dimensions[0];
+  cvec = (uint64_t *)vec->data;
+
+  void *pBuf = (void *)bhdl;                                                    /* get provided buffer */
+  blcsnc_GatherGPUTensors(pBuf,cvec,L);                                         /* collect into cudahost buffer */
+  return Py_BuildValue("l", 1);
+}
+
+
+/*******************************************************************************/
+static PyObject *
+pyblc_sncDistribBuffers(PyObject *self, PyObject *args) { 
+  PyArrayObject *vec;
+  uint64_t *cvec;
+  unsigned long bhdl;
+
+  if (!PyArg_ParseTuple(args, "O!l",&PyArray_Type,  &vec, &bhdl))
+    return NULL;
+  if (NULL == vec)  return NULL;
+  if (vec->descr->type_num != NPY_UINT64) {
+    fprintf(stderr, "DistribBuffers descr type check failed \n");
+    return NULL;                           /* needs to be float */
+  }
+  if (vec->nd!=1) {
+    fprintf(stderr, "DistribBuffers array not dimension 1\n");
+    return NULL;
+  }
+  long L = vec->dimensions[0];
+  cvec = (uint64_t *)vec->data;
+  //  fprintf(stderr, "Received vector for allreducemulti\n");
+  
+  void *pBuf = (void *)bhdl;                                         /* get provided buffer */
+  blcsnc_DistribGPUTensors(pBuf,cvec,L);
+  return Py_BuildValue("l", 1);
+}
+
+/*******************************************************************************
  * Takes a list of size, address, size, address, ... int64 numbers for buffers
  * on GPU, averages with 2 neighbours nearby (left and right), copies the results
  * from the supplied buffer into the fractured GPU locations supplied by the list.
@@ -1001,6 +1086,10 @@ static PyMethodDef PyblcMethods[] = {
   {"sncRetrievereducemulti", pyblc_sncRetrieveallreducemulti, METH_VARARGS," collect result after wait back into weight buffers"},
   {"auxGetNPAptr", pyblc_auxGetNPAptr, METH_VARARGS," extract buffer address from numpy array "},
   {"auxCuMemCopy", pyblc_auxCuMemCopy, METH_VARARGS," wrapper around UVM cuda memcpy "},
+  {"sncN2Allreduce", pyblc_sncN2Allreduce, METH_VARARGS," Single buffer sum reduction, with type arg float/half, num of elems"},
+  {"sncN2Broadcast", pyblc_sncN2Broadcast, METH_VARARGS," Single buffer broadcast, type agnostic, size in bytes"},
+  {"sncGatherBuffers", pyblc_sncGatherBuffers, METH_VARARGS," Gathers content via map into buffer, type agnostic, sizes in bytes"},
+  {"sncDistribBuffers", pyblc_sncDistribBuffers, METH_VARARGS," Distributes buffer as defined by map, type agnostic, sizes in bytes"},
   {"p2p_syncPushPullWeights", pyblc_p2pSyncPushPullWeights, METH_VARARGS, " decentralized synchronous push and pull we\
   ights"},
   {"p2p_syncAdvPushWeights", pyblc_p2pSyncAdvPushWeights, METH_VARARGS, " decentralized synchronous advanced push we\

@@ -417,7 +417,7 @@ def epoch(net,optimizer,criterion,source):
                     rhdl = pyddl.ddl_submitreduce(bhdld,_gElmnum) # submit allreduce
             elif sync_mode == 21:
                 pyblc.sncGatherBuffers(wdscr,bhdld)
-                pyblc.sncN2Allreduce(bhdld,bsize/4,0)
+                pyblc.sncN2Allreduce(bhdld,int(bsize/4),0)
                 pyblc.sncDistribBuffers(wdscr,bhdld)
                 scale_parms(net,1.0/Nranks)
 
@@ -604,7 +604,7 @@ beg = int(args.part * inc) # Wei instead of i, we put args.part here
 end = len(indexL) if args.part == args.partN - 1 else int((args.part+1)*inc)
 partL=randL[beg:end]
 ##if(args.solver != 'single'):
-if sync_mode==1 or sync_mode==2 or sync_mode==4 or sync_mode==3 or sync_mode==5 or sync_mode==6 or sync_mode==7 or sync_mode ==8 or sync_mode ==9 or sync_mode == 10 or sync_mode == 11 or sync_mode==12 or sync_mode==13 or sync_mode==14 or sync_mode==15 or sync_mode==16: # don't forget to add sync_mode support here to distribute training data! 2018-12-19
+if sync_mode==1 or sync_mode==2 or sync_mode==4 or sync_mode==3 or sync_mode==5 or sync_mode==6 or sync_mode==7 or sync_mode ==8 or sync_mode ==9 or sync_mode == 10 or sync_mode == 11 or sync_mode==12 or sync_mode==13 or sync_mode==14 or sync_mode==15 or sync_mode==16 or sync_mode==21 or sync_mode==22: # don't forget to add sync_mode support here to distribute training data! 2018-12-19
     partFile = os.path.join(cfg.paramDir,'part.epoch%d'%(args.itr))
     if(_rank == 0):
         with open(partFile,'wb') as partF:

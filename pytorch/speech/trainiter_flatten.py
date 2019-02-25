@@ -248,7 +248,7 @@ def epoch(net,optimizer,criterion,source):
         pyblc.p2p_asyncAdvSetExtraLines(cfg.extraLines)
         # step 3 init CPU optimizer
         pyblc.p2p_asyncAdvInitCPUOptimizer(cfg.lr, cfg.weight_decay, cfg.momentum, 0, cfg.dampening, cfg.nesterov, _gElmnum) # lr decay is 0
-    elif sync_mode == 21: # allreduce via nccl2
+    elif sync_mode==21: # allreduce via nccl2
         wdscr,bsize = bld_descr(net)
         print("Prep buf for number of bytes in parameters "+str(bsize))
         bhdld = pyblc.sncPrepareCudaDevBuffer(bsize)
@@ -415,12 +415,13 @@ def epoch(net,optimizer,criterion,source):
                 if(iter >=1): # retrieve, tmp =
                     pyblc.auxCuMemCopy(bhdld, _gParams.storage().data_ptr(), bsize) # tmp <- reduce_buffer (the last round of allreduce)
                     rhdl = pyddl.ddl_submitreduce(bhdld,_gElmnum) # submit allreduce
-            elif sync_mode == 21:
+            elif sync_mode==21:
+                pull_timer_start = time.perf_counter()
                 pyblc.sncGatherBuffers(wdscr,bhdld)
                 pyblc.sncN2Allreduce(bhdld,int(bsize/4),0)
                 pyblc.sncDistribBuffers(wdscr,bhdld)
                 scale_parms(net,1.0/Nranks)
-
+                pull_timer_end = time.perf_counter()
             totLoss += loss.data[0] * fea.data.size()[0]
             count += fea.data.size()[0]
              # Wei 2018-10-03, logic in place to break out other async loop

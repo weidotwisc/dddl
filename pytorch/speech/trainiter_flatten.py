@@ -488,7 +488,8 @@ def epoch(net,optimizer,criterion,source):
     if sync_mode == 16: # added by Wei , 2019-01-14 do an allreduce in the end
         pyblc.p2p_weiAllreduce(_gParams.storage().data_ptr(), _gElmnum) # it is just a plain allreduce
         _gParams.div_(_world_size) # INPLACE division!! 
-        
+    if sync_mode==22:
+        pyblc.sncAllreducemulti(wdscr,bhdld_lastround,1.0/Nranks) # added by Wei 2018-10-05 for decentralized one we average weights in the end
     # ULI
     
 

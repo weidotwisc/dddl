@@ -45,7 +45,7 @@ def myplot(src, dst, nRows=4, nCols=4):
     for i in xrange(nRows):
         for j in xrange(nCols):
             print(i,j)      
-            realsrc='./dyce/'+src+'/epoch_0_r'+str(id)+'.log'
+            realsrc='./'+src+'/epoch_0_r'+str(id)+'.log'
             title="learner r"+str(id)
             mysubplot(axes[i][j], realsrc, './tmp.pdf', id, title)
             id = id+1
@@ -68,5 +68,5 @@ def myplot(src, dst, nRows=4, nCols=4):
 # src="sync16_nooptim_pullnomtx_gossipy"
 # myplot(src, src+".pdf")
 
-src="16L"
-myplot(src, src+".pdf", 4, 4)
+src="f48_32nodes_bs4096_swb2000"
+myplot(src, src+".pdf", 8, 4)

@@ -20,6 +20,7 @@ then
      export CUDA_HOME=/usr/local/cuda
      export CXX=g++
      export BLC_PY_OPENMPI=${MPI_HOME}
+     export NCCL_HOME=/mnt/nfs/nfsshare/INSTALLS/nccl_2.3.5-2+cuda9.2_x86_64/
 elif [ x$DLCOMM_PLATFORM == "xdigits" ]
 then
      echo "digits"

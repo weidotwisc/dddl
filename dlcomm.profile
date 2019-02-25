@@ -63,6 +63,7 @@ elif [ x$DLCOMM_PLATFORM == "xf48" ]
 then
      echo "f48 machines"
      export MPI_HOME=/mnt/glusterfs/GVolStrp1/MPI/OMPI311_cu92
+     export NCCL_HOME=/mnt/glusterfs/GVolStrp1/userhomes/weiz/nccl/build
      export MPICXX=${MPI_HOME}/bin/mpicxx
      export MPI_INCL_DIR=${MPI_HOME}/include
      export MPI_LIB_DIR=${MPI_HOME}/lib

@@ -253,7 +253,11 @@ def epoch(net,optimizer,criterion,source):
         print("Prep buf for number of bytes in parameters "+str(bsize))
         bhdld = pyblc.sncPrepareCudaDevBuffer(bsize)
         pyblc.sncBroadcastmulti(wdscr,bhdld,1.0)
-       
+    elif sync_mode==22: # allreduce via nccl2
+        wdscr,bsize = bld_descr(net)
+        print("Prep buf for number of bytes in parameters "+str(bsize))
+        bhdld_lastround = pyblc.sncPrepareCudaDevBuffer(bsize)
+        pyblc.sncBroadcastmulti(wdscr,bhdld_lastround,1.0)
     # ULI
 
     
@@ -363,7 +367,14 @@ def epoch(net,optimizer,criterion,source):
                 if(iter >=1):
                     pyblc.p2p_asyncAdvPushGradients(_gGrad.storage().data_ptr(), _gElmnum)
                 push_timer_end = time.perf_counter()
-               
+            elif sync_mode==22: # added 2019-02-24 , simulating async weights via ddl for now, just use a buffer
+                pull_timer_start = time.perf_counter()
+                
+                pyblc.sncN2Allreduce(bhdld_lastround,int(bsize/4),0)
+                pyblc.sncDistribBuffers(wdscr,bhdld_lastround)
+                scale_parms(net,1.0/Nranks)
+                pull_timer_end = time.perf_counter()
+                
             #s= time.perf_counter()
             if(sync_mode != 14 or iter !=1): # 2018-01-04, optimizer.step() will always be called except when async gradients and at the first gradient, where we discard the first gradients to make sure all future weights are the same all across learners and then strikes the big difference between async_weights and async_gradients
                 optimizer.step() # TODO 2018-01-11, need to think if we need to something special for sync_mode 16
@@ -415,13 +426,17 @@ def epoch(net,optimizer,criterion,source):
                 if(iter >=1): # retrieve, tmp =
                     pyblc.auxCuMemCopy(bhdld, _gParams.storage().data_ptr(), bsize) # tmp <- reduce_buffer (the last round of allreduce)
                     rhdl = pyddl.ddl_submitreduce(bhdld,_gElmnum) # submit allreduce
-            elif sync_mode==21:
+            elif sync_mode==21: # added 2019-02-24
                 pull_timer_start = time.perf_counter()
                 pyblc.sncGatherBuffers(wdscr,bhdld)
                 pyblc.sncN2Allreduce(bhdld,int(bsize/4),0)
                 pyblc.sncDistribBuffers(wdscr,bhdld)
                 scale_parms(net,1.0/Nranks)
                 pull_timer_end = time.perf_counter()
+            elif sync_mode==22: # added 2019-02-24, simulation of async weights via nccl
+                pyblc.sncGatherBuffers(wdscr,bhdld_lastround)
+           
+                
             totLoss += loss.data[0] * fea.data.size()[0]
             count += fea.data.size()[0]
              # Wei 2018-10-03, logic in place to break out other async loop

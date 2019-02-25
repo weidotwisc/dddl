@@ -32,10 +32,10 @@ from get_para import get_parameters
 # To replace w/ PYBLC
 
 # ULI
-sync_mode=1  # single learner
-sync_mode=2 # sync by weights, not flattend, via mpiallreduce
+sync_mode=1  # mpi allreduce
+sync_mode=2 # delay by 1 allreduce
 sync_mode=3 # sync by weights, not flattened, via ddl
-sync_mode=4 # delayed-1 async by weights, via mpiallreduce
+sync_mode=4 # not supported
 sync_mode=5 # delayed-1 sync by weights, not flattened, via ddl
 # ULI
 
@@ -52,7 +52,8 @@ sync_mode=14 # flatten gradients async allreduce, by using DDL, see mode 5
 sync_mode=15 # flatten weights async allreduce, by using DDL, see mode 5
 sync_mode=16 # asyncp2padv , yi jian chu qiao, shui yu zheng feng
 # WEI 2018-09-17 decentralized sgd
-
+sync_mode=21 # allreduce via nccl2.0
+sync_mode=22 # delay by 1 allreduce via nccl
 pull_timer_start=0
 pull_timer_end=0
 pull_timer_stats=[]
@@ -99,7 +100,13 @@ _gParams=None
 _gGrad=None
 _gElmnum=0
 
-# ULI
+################################################################################
+def scale_parms(model,factor):
+    # for name, param in model.state_dict().items():
+    for param in model.parameters():
+        if param.requires_grad:
+            param.data.mul_(factor)
+
 def bld_descr(model):
     L = []
     sz = 0
@@ -241,7 +248,12 @@ def epoch(net,optimizer,criterion,source):
         pyblc.p2p_asyncAdvSetExtraLines(cfg.extraLines)
         # step 3 init CPU optimizer
         pyblc.p2p_asyncAdvInitCPUOptimizer(cfg.lr, cfg.weight_decay, cfg.momentum, 0, cfg.dampening, cfg.nesterov, _gElmnum) # lr decay is 0
-        
+    elif sync_mode == 21: # allreduce via nccl2
+        wdscr,bsize = bld_descr(net)
+        print("Prep buf for number of bytes in parameters "+str(bsize))
+        bhdld = pyblc.sncPrepareCudaDevBuffer(bsize)
+        pyblc.sncBroadcastmulti(wdscr,bhdld,1.0)
+       
     # ULI
 
     
@@ -403,7 +415,11 @@ def epoch(net,optimizer,criterion,source):
                 if(iter >=1): # retrieve, tmp =
                     pyblc.auxCuMemCopy(bhdld, _gParams.storage().data_ptr(), bsize) # tmp <- reduce_buffer (the last round of allreduce)
                     rhdl = pyddl.ddl_submitreduce(bhdld,_gElmnum) # submit allreduce
-                    
+            elif sync_mode == 21:
+                pyblc.sncGatherBuffers(wdscr,bhdld)
+                pyblc.sncN2Allreduce(bhdld,bsize/4,0)
+                pyblc.sncDistribBuffers(wdscr,bhdld)
+                scale_parms(net,1.0/Nranks)
 
             totLoss += loss.data[0] * fea.data.size()[0]
             count += fea.data.size()[0]

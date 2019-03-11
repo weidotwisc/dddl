@@ -437,7 +437,7 @@ def epoch(net,optimizer,criterion,source):
                 pyblc.sncGatherBuffers(wdscr,bhdld_lastround)
            
                 
-            totLoss += loss.data[0] * fea.data.size()[0]
+            totLoss += loss.data[0].item() * fea.data.size()[0] # add .item() on 2019-03-11, so that pytorch 1.0.0 is happy
             count += fea.data.size()[0]
              # Wei 2018-10-03, logic in place to break out other async loop
             if(sync_mode == 8):

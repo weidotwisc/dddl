@@ -69,14 +69,18 @@ void nccl_init(int  gpus_per_group, int gpus_per_server){
 	MPI_Comm_rank(mpicomm, &group_rank);
 	NCCLCHECK(ncclGetUniqueId(&ncclID));
 	MPI_Bcast(&ncclID, NCCL_UNIQUE_ID_BYTES, MPI_CHAR, 0, mpicomm);
-	ret = ncclCommInitRank(&ncclComm, group_sz, ncclID, group_rank);
+	int ret = ncclCommInitRank(&ncclComm, group_sz, ncclID, group_rank);
 	if(ret != ncclSuccess){
 		printf("failed to get proper ncclid\n");
 		exit(-1);
 	}else{
-		printf("world_rank %d, group_rank %d, ncclID %d", world_rank, group_rank, ncclID);
+		printf("world_rank %d, group_rank %d, ncclID %d \n", world_rank, group_rank, ncclID);
 	}
 
+}
+
+void mpi_finalize(){
+  MPI_Finalize();
 }
 
 void test_nccl_split(int gpus_per_group, int gpus_per_server){
@@ -84,6 +88,9 @@ void test_nccl_split(int gpus_per_group, int gpus_per_server){
 	mpi_init();
 	// step 1, create nccl communicators
 	nccl_init(gpus_per_group, gpus_per_server);
+
+	// last step , mpi finalize
+	mpi_finalize();
 
 }
 

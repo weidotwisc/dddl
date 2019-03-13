@@ -60,8 +60,11 @@ void mpi_init(){
 }
 
 void nccl_init(int  gpus_per_group, int gpus_per_server){
+	// step 0, set device id (although in if pytorch code has done this, we dont have to do it in here
 	int gpuID = world_sz % gpus_per_server;
 	CUDACHECK(cudaSetDevice(gpuID));
+
+	// step 1 creates unique nccl ID
 	MPI_Comm mpicomm;
 	int group = world_rank/gpus_per_group;
 	MPI_Comm_split(MPI_COMM_WORLD, group, world_rank, &mpicomm);
@@ -69,6 +72,8 @@ void nccl_init(int  gpus_per_group, int gpus_per_server){
 	MPI_Comm_rank(mpicomm, &group_rank);
 	NCCLCHECK(ncclGetUniqueId(&ncclID));
 	MPI_Bcast(&ncclID, NCCL_UNIQUE_ID_BYTES, MPI_CHAR, 0, mpicomm);
+
+	// step 2 initialize ncclComm
 	int ret = ncclCommInitRank(&ncclComm, group_sz, ncclID, group_rank);
 	if(ret != ncclSuccess){
 		printf("failed to get proper ncclid\n");
@@ -77,6 +82,8 @@ void nccl_init(int  gpus_per_group, int gpus_per_server){
 		printf("world_rank %d, group_rank %d, ncclID %d \n", world_rank, group_rank, ncclID);
 	}
 
+	// step 3 initialize stream
+	CUDACHECK(cudaStreamCreate(&stream));
 }
 
 void nccl_finalize(){
@@ -93,6 +100,24 @@ void test_nccl_split(int gpus_per_group, int gpus_per_server){
 	// step 1, create nccl communicators
 	nccl_init(gpus_per_group, gpus_per_server);
 
+	// step 2, create buffers of size 10
+	int i=0;
+	int buf_cnt = 10;
+	int buf_sz = sizeof(float) * buf_cnt;
+	float *buf_gpu;
+	CUDACHECK(cudaMalloc((void**) (&buf_gpu), buf_sz));
+	float *buf_cpu = (float *) malloc(sizeof(float)*buf_sz);
+	for(i = 0;  i < buf_cnt; ++i){
+		buf_cpu[i] = world_rank;
+	}
+	CUDACHECK(cudaMemcpy( buf_gpu, buf_cpu, buf_sz, cudaMemcpyHostToDevice));
+	NCCLCHECK(ncclBroadcast(buf_gpu,buf_gpu,buf_cnt,ncclFloat32,0, ncclComm,stream));
+	CUDACHECK(cudaMemcpy( buf_gpu, buf_cpu, buf_sz, cudaMemcpyHostToDevice));
+	CUDACHECK(cudaMemcpy( buf_cpu, buf_gpu, buf_sz, cudaMemcpyDeviceToHost));
+	for(i = 0; i < buf_sz;++i){
+		printf("%d ", buf_cpu[i]);
+	}
+	printf("\n");
 	// last step , nccl and mpi finalize
 	nccl_finalize();
 	mpi_finalize();

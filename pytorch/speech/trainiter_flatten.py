@@ -54,6 +54,7 @@ sync_mode=16 # asyncp2padv , yi jian chu qiao, shui yu zheng feng
 # WEI 2018-09-17 decentralized sgd
 sync_mode=21 # allreduce via nccl2.0
 sync_mode=22 # delay by 1 allreduce via nccl
+sync_mode=88 # added on 2019-03-11
 pull_timer_start=0
 pull_timer_end=0
 pull_timer_stats=[]

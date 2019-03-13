@@ -79,6 +79,10 @@ void nccl_init(int  gpus_per_group, int gpus_per_server){
 
 }
 
+void nccl_finalize(){
+  ncclCommDestroy(ncclComm);
+}
+
 void mpi_finalize(){
   MPI_Finalize();
 }
@@ -89,7 +93,8 @@ void test_nccl_split(int gpus_per_group, int gpus_per_server){
 	// step 1, create nccl communicators
 	nccl_init(gpus_per_group, gpus_per_server);
 
-	// last step , mpi finalize
+	// last step , nccl and mpi finalize
+	nccl_finalize();
 	mpi_finalize();
 
 }

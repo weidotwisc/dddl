@@ -1,9 +1,10 @@
+#include <stdio.h>
+#include <stdlib.h>
 #include <mpi.h>
 
 #include <cuda_runtime_api.h>
 #include <cuda.h>
 #include <cublas_v2.h>
-#include <stdio.h>
 #include <sys/time.h>
 #include <unistd.h>
 #include <time.h>
@@ -79,7 +80,7 @@ void nccl_init(int  gpus_per_group, int gpus_per_server){
 		printf("failed to get proper ncclid\n");
 		exit(-1);
 	}else{
-		printf("world_rank %d, group_rank %d, ncclID %d \n", world_rank, group_rank, ncclID);
+	  //printf("world_rank %d, group_rank %d, ncclID %d \n", world_rank, group_rank, ncclID);
 	}
 
 	// step 3 initialize stream
@@ -94,6 +95,13 @@ void mpi_finalize(){
   MPI_Finalize();
 }
 
+void print_array(float *buf_cpu, int buf_cnt){
+  for(int i = 0; i < buf_cnt;++i){
+    printf("%.2f ", buf_cpu[i]);
+  }
+  printf("\n");
+}
+
 void test_nccl_split(int gpus_per_group, int gpus_per_server){
 	// step 0, init mpi
 	mpi_init();
@@ -101,23 +109,23 @@ void test_nccl_split(int gpus_per_group, int gpus_per_server){
 	nccl_init(gpus_per_group, gpus_per_server);
 
 	// step 2, create buffers of size 10
-	int i=0;
-	int buf_cnt = 10;
-	int buf_sz = sizeof(float) * buf_cnt;
-	float *buf_gpu;
+	
+	size_t buf_cnt = 4;
+	size_t  buf_sz = sizeof(float) * buf_cnt;
+       	float *buf_gpu;
 	CUDACHECK(cudaMalloc((void**) (&buf_gpu), buf_sz));
-	float *buf_cpu = (float *) malloc(sizeof(float)*buf_sz);
-	for(i = 0;  i < buf_cnt; ++i){
-		buf_cpu[i] = world_rank;
+	float *buf_cpu = (float *) malloc(buf_sz);
+	for(size_t i = 0;  i < buf_cnt; ++i){
+	  buf_cpu[i] = world_rank;
 	}
-	CUDACHECK(cudaMemcpy( buf_gpu, buf_cpu, buf_sz, cudaMemcpyHostToDevice));
-	NCCLCHECK(ncclBroadcast(buf_gpu,buf_gpu,buf_cnt,ncclFloat32,0, ncclComm,stream));
+	//print_array(buf_cpu, buf_cnt);
 	CUDACHECK(cudaMemcpy( buf_gpu, buf_cpu, buf_sz, cudaMemcpyHostToDevice));
 	CUDACHECK(cudaMemcpy( buf_cpu, buf_gpu, buf_sz, cudaMemcpyDeviceToHost));
-	for(i = 0; i < buf_sz;++i){
-		printf("%d ", buf_cpu[i]);
-	}
-	printf("\n");
+	//print_array(buf_cpu, buf_cnt);
+	NCCLCHECK(ncclBroadcast(buf_gpu,buf_gpu,buf_cnt,ncclFloat32,0, ncclComm,stream));
+	
+	CUDACHECK(cudaMemcpy( buf_cpu, buf_gpu, buf_sz, cudaMemcpyDeviceToHost));
+	print_array(buf_cpu, buf_cnt);
 	// last step , nccl and mpi finalize
 	nccl_finalize();
 	mpi_finalize();

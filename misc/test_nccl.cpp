@@ -102,13 +102,21 @@ void print_array(float *buf_cpu, int buf_cnt){
   printf("\n");
 }
 
+float get_desired_reduced_result(int gpus_per_group){
+  int group = world_rank / gpus_per_group;
+  int start = group*(gpus_per_group);
+  int end = start + gpus_per_group - 1;
+  float result = (start+end)*gpus_per_group/2;
+  return result;
+}
+
 void test_nccl_split(int gpus_per_group, int gpus_per_server){
 	// step 0, init mpi
 	mpi_init();
 	// step 1, create nccl communicators
 	nccl_init(gpus_per_group, gpus_per_server);
 
-	// step 2, create buffers of size 10
+	// step 2, create buffers
 	
 	size_t buf_cnt = 4;
 	size_t  buf_sz = sizeof(float) * buf_cnt;
@@ -118,14 +126,44 @@ void test_nccl_split(int gpus_per_group, int gpus_per_server){
 	for(size_t i = 0;  i < buf_cnt; ++i){
 	  buf_cpu[i] = world_rank;
 	}
-	//print_array(buf_cpu, buf_cnt);
-	CUDACHECK(cudaMemcpy( buf_gpu, buf_cpu, buf_sz, cudaMemcpyHostToDevice));
-	CUDACHECK(cudaMemcpy( buf_cpu, buf_gpu, buf_sz, cudaMemcpyDeviceToHost));
-	//print_array(buf_cpu, buf_cnt);
-	NCCLCHECK(ncclBroadcast(buf_gpu,buf_gpu,buf_cnt,ncclFloat32,0, ncclComm,stream));
+	CUDACHECK(cudaMemcpy(buf_gpu, buf_cpu, buf_sz, cudaMemcpyHostToDevice));
 	
+	// step 3, bcast
+	//NCCLCHECK(ncclBroadcast(buf_gpu,buf_gpu,buf_cnt,ncclFloat32,0, ncclComm,stream));
 	CUDACHECK(cudaMemcpy( buf_cpu, buf_gpu, buf_sz, cudaMemcpyDeviceToHost));
-	print_array(buf_cpu, buf_cnt);
+	if(group_rank == group_sz-1){
+	  print_array(buf_cpu, buf_cnt);
+	}
+	
+	// step 3.5 with barrier 
+	MPI_Barrier(MPI_COMM_WORLD);
+	if(world_rank==0){
+	  printf("-----------------\n");
+	}
+	// step 4, allreduce
+	NCCLCHECK(ncclAllReduce(buf_gpu,buf_gpu,buf_cnt,ncclFloat32,ncclSum, ncclComm,stream)); 
+	CUDACHECK(cudaMemcpy( buf_cpu, buf_gpu, buf_sz, cudaMemcpyDeviceToHost));
+	if(group_rank == group_sz-1){
+	  print_array(buf_cpu, buf_cnt);
+	}
+	
+	// step 5, check results
+	bool passed = true;
+	float _r = get_desired_reduced_result(gpus_per_group);
+	for(size_t i = 0; i < buf_cnt; ++i){
+	  if(buf_cpu[i] != _r){
+	    passed = false;
+	  }
+	}
+	if(passed){
+	  printf("r[%d] PASSED \n", world_rank);
+	}else{
+	  printf("r[%d] FAILED \n", world_rank);
+	}
+
+	// step 6, free buffers
+	free(buf_cpu);
+	CUDACHECK(cudaFree(buf_gpu));
 	// last step , nccl and mpi finalize
 	nccl_finalize();
 	mpi_finalize();

@@ -10,7 +10,7 @@
 
 #include "../cuda/CudaUtils.h"
 #include "AsyncP2PAtomSuper.h"
-
+#include <assert.h>
 namespace dlcomm {
 #define CUDACHECK(cmd) do {                         \
   cudaError_t e = cmd;                              \

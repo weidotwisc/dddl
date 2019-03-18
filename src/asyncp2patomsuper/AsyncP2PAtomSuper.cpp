@@ -353,9 +353,9 @@ void AsyncP2PAtomSuper::logisticsThdBody(){
 	    _epoch = totalMinibatch / minibatchPerEpoch + 1; // epoch starts from 1
 	    _msg[0] = _epoch;
 	    _msg[1] = totalMinibatch;
-	    if(totalMinibatch % 100 == 0){
-	      printf("[AsyncP2PAtomSuper] has processed %d minibatches \n", totalMinibatch);
-	    }
+	    // if(totalMinibatch % 100 == 0){
+	    //   printf("[AsyncP2PAtomSuper] has processed %d minibatches \n", totalMinibatch);
+	    // }
 		
 	    MPI_Send(&_msg, 2, MPI_INT, srcRank, epochTag, logisticsComm); // 2019-01-19, changed to reflect that we send both epoch and totalmbs
 	    if(_epoch > totalEpochs){

@@ -35,9 +35,8 @@ AsyncP2PAtomSuper::AsyncP2PAtomSuper(int _rank, int _worldSize, int _elemNum, in
 	  rank(-1), leftRank(-1),rightRank(-1), logisticsMasterRank(0){
 	isSuperLearner = (_rank%_groupSize == 0);
 	initNCCLGrp();
-	if(isSuperLearner){
-		initADPSGDGrp(_elemNum);
-	}
+	initADPSGDGrp(_elemNum);
+	
 
 }
 
@@ -72,7 +71,10 @@ void AsyncP2PAtomSuper::initNCCLGrp(){
 void AsyncP2PAtomSuper::initADPSGDGrp(int _elemNum){
 	// step 1 split group so that group leaders are in the same group
 	int group = worldRank%groupSize;
-	MPI_Comm_split(MPI_COMM_WORLD, group, worldRank, &adpsgdMPIComm);
+	MPI_Comm_split(MPI_COMM_WORLD, group, worldRank, &adpsgdMPIComm); // note we need everyone in comm_world to call split because it is a blocking call on the first communicator
+	if(!isSuperLearner){
+	  return;
+	}
 	MPI_Comm_size(adpsgdMPIComm, &adpsgdGrpSize);
 	MPI_Comm_rank(adpsgdMPIComm, &adpsgdRank);
 	// step 2 init mem buffers, pthreads and mpi related
@@ -351,10 +353,14 @@ void AsyncP2PAtomSuper::logisticsThdBody(){
 	    _epoch = totalMinibatch / minibatchPerEpoch + 1; // epoch starts from 1
 	    _msg[0] = _epoch;
 	    _msg[1] = totalMinibatch;
+	    if(totalMinibatch % 100 == 0){
+	      printf("[AsyncP2PAtomSuper] has processed %d minibatches \n", totalMinibatch);
+	    }
+		
 	    MPI_Send(&_msg, 2, MPI_INT, srcRank, epochTag, logisticsComm); // 2019-01-19, changed to reflect that we send both epoch and totalmbs
 	    if(_epoch > totalEpochs){
 	      notifyJobsDoneNum++;
-	      if(notifyJobsDoneNum == worldSize){
+	      if(notifyJobsDoneNum == adpsgdGrpSize){// 2019-03-17, used to be worldSize now we only need to notify adpsgdGrpSize learners 
 		std::cout<<"[AsyncP2PAtomSuper r0] logisticsThdBody() exit"<<std::endl;
 		return;
 	      }	
@@ -459,41 +465,41 @@ void AsyncP2PAtomSuper::pushWeights(float *weights) {
 
 void AsyncP2PAtomSuper::senderExit(){
 	// step 1: set senderExitFlag to be true
-  //std::cout<<"rank "<<rank<<" sender exiting step 1"<<std::endl;
+  std::cout<<"rank "<<rank<<" sender exiting step 1"<<std::endl;
 	pthread_mutex_lock(&senderExitFlagMtx);
 	senderExitFlag = true;
 	pthread_mutex_unlock(&senderExitFlagMtx);
 	pthread_join(commTid, NULL);
 	// step 2: barrier on the world, so that recievers will know senders won't trigger communication anymore
-	//std::cout<<"rank "<<rank<<" sender exiting step 2"<<std::endl;
+	std::cout<<"rank "<<rank<<" sender exiting step 2"<<std::endl;
 	MPI_Barrier(adpsgdMPIComm); // 2019-03-17, it used to be MPI_COMM_WORLD
-	//std::cout<<"rank "<<rank<<" sender exiting step 3"<<std::endl;
+	std::cout<<"rank "<<rank<<" sender exiting step 3"<<std::endl;
 	// step3: barrier on the world, so that senders and recievers both agree that they are going to exit
 	MPI_Barrier(adpsgdMPIComm);  // 2019-03-17, it used to be MPI_COMM_WORLD
-	//std::cout<<"rank "<<rank<<" sender exiting finished"<<std::endl;
+	std::cout<<"rank "<<rank<<" sender exiting finished"<<std::endl;
 
 }
 
 void AsyncP2PAtomSuper::recieverExit(){
   //std::cout<<"[AsynP2PAtom]"<<" recieverExit() beginning"<<std::endl;
 	// step1 barrier on the world, so recievers know that senders won't trigger communication anymore
-  //std::cout<<"rank "<<rank<<" reciever exiting step 1"<<std::endl;
+  std::cout<<"rank "<<rank<<" reciever exiting step 1"<<std::endl;
 	MPI_Barrier(adpsgdMPIComm); // 2019-03-17, it used to be MPI_COMM_WORLD
 	//std::cout<<"[AsyncP2PAtomSuper]" <<"recieverExit() after first barrier"<<std::endl;
 	// step 2 set recieverExitFlag to be true and join the communication thread
-	//std::cout<<"rank "<<rank<<" reciever exiting step 2"<<std::endl;
+	std::cout<<"rank "<<rank<<" reciever exiting step 2"<<std::endl;
 	pthread_mutex_lock(&recieverExitFlagMtx);
 	recieverExitFlag = true;
 	pthread_mutex_unlock(&recieverExitFlagMtx);
 	pthread_join(commTid, NULL);
-	//std::cout<<"rank "<<rank<<" commTid joined"<<std::endl;
+	std::cout<<"rank "<<rank<<" commTid joined"<<std::endl;
 	if(rank == logisticsMasterRank){
 		pthread_join(logisticsTid, NULL);
 	}
-	//std::cout<<"rank "<<rank<<" reciever exiting step 3"<<std::endl;
+	std::cout<<"rank "<<rank<<" reciever exiting step 3"<<std::endl;
 	// step 3 whole world does a barrier
 	MPI_Barrier(adpsgdMPIComm); // 2019-03-17, it used to be MPI_COMM_WORLD
-	//std::cout<<"rank "<<rank<<" reciever exiting finished"<<std::endl;
+	std::cout<<"rank "<<rank<<" reciever exiting finished"<<std::endl;
 
 }
 
@@ -512,7 +518,7 @@ void AsyncP2PAtomSuper::gracefullyExit(){
 void AsyncP2PAtomSuper::logMiniBatch(){
 	miniBatch+=groupSize; // 2019-03-17, it used to be ++, since each logging is group size of batches, now it is +=groupSize
 	if(miniBatch%logFreq==0){
-		int msg =logFreq;
+	  int msg =logFreq*groupSize; // 2019-03-17, N.B., msg is how many batches this push includes
 		MPI_Send(&msg, 1, MPI_INT, logisticsMasterRank, minibatchTag, logisticsComm);
 		int _recvMsgs[2] = {-1,-1};
 		int _epoch = 0;
@@ -523,6 +529,7 @@ void AsyncP2PAtomSuper::logMiniBatch(){
 		//std::cout<<"[AsyncP2PAtomSuper] epoch"<<epoch<<" totalEpochs"<<totalEpochs<<std::endl;
 		MPI_Bcast(&epoch, 1, MPI_INT, 0, ncclMPIComm); // added on 2019-03-17, so all other learners in the group can see epoch
 		MPI_Bcast(&totalMBsRecieved, 1, MPI_INT, 0, ncclMPIComm);
+		
 		if(epoch> totalEpochs){
 		  //std::cout<<"[AsyncP2PAtomSuper]rank "<<rank<<" about to gracefully exit"<<std::endl;
 			this->gracefullyExit();

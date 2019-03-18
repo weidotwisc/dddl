@@ -32,7 +32,7 @@ public:
   int getMBs(); // added 2019-01-19
   void setMinibatchPerEpoch(int mbpe);
   void set_total_epochs(int _t){totalEpochs = _t;}
-  virtual ~AsyncP2PAtom();
+  virtual ~AsyncP2PAtomSuper();
 
 private:
   int rank; // not the world rank, but the rank in adpsgd super learner group, meaning changed on 2019-03-17

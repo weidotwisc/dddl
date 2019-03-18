@@ -100,6 +100,7 @@ void AsyncP2PAtomSuper::initADPSGDGrp(int _elemNum){
 }
 
 void AsyncP2PAtomSuper::initWBuf(float *weightsOnDevice) {
+	assert(isSuperLearner);
   std::cout<<"[AsyncP2PAtomSuper] initWbuf about to cpy device to host"<<std::endl;
   CudaUtils::memcpyDevice2Host(wBuf, weightsOnDevice, elemSz);
 // modified on 2019-02-01 so that initWBuf is the call that will start the comm thds
@@ -548,14 +549,15 @@ void AsyncP2PAtomSuper::setMinibatchPerEpoch(int mbpe){
 /* end of main thread*/
 
 AsyncP2PAtomSuper::~AsyncP2PAtomSuper() {
-  //delete[] wBuf;
-	CudaUtils::mycudaFree(this->wBuf);
-  delete[] sendBuf1;
-  delete[] sendBuf2;
-  delete[] recvBuf1;
-  delete[] recvBuf2;
-  if(sender){
-	  delete [] senderQueueBuf;
+  if(isSuperLearner){
+	  CudaUtils::mycudaFree(this->wBuf); // even though wBuf is allocated on cpu, we used cuda mem allcoator, so we use cudafree here
+	  delete[] sendBuf1;
+	  delete[] sendBuf2;
+	  delete[] recvBuf1;
+	  delete[] recvBuf2;
+	  if(sender){
+		  delete [] senderQueueBuf;
+	  }
   }
 }
 

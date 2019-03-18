@@ -36,8 +36,8 @@ TEST_ASYNC_ATOM_OBJS := $(TEST_ASYNC_ATOM_SRC:%.cpp=%.o)
 
 NVCC ?= nvcc
 
-DLCOMM_CXXFLAGS := $(CXXFLAGS) -std=c++11 -O3 -I$(CUDA_HOME)/include/ -I$(DLCOMM_HOME)/src   -fpic -shared  -ftree-vectorize -ffast-math # -march=native -mtune=native
-DLCOMM_LDFLAGS := $(LDFLAGS) -L$(CUDA_HOME)/lib64 -L$(CUDA_HOME)/lib -lpthread -lcudart -lcublas
+DLCOMM_CXXFLAGS := $(CXXFLAGS) -std=c++11 -O3 -I$(CUDA_HOME)/include/ -I ${NCCL_HOME}/include -I$(DLCOMM_HOME)/src   -fpic -shared  -ftree-vectorize -ffast-math # -march=native -mtune=native
+DLCOMM_LDFLAGS := $(LDFLAGS) -L$(CUDA_HOME)/lib64 -L$(CUDA_HOME)/lib  -L ${NCCL_HOME}/lib -lpthread -lcudart -lcublas -lnccl 
 
 ifeq ($(DLCOMM_PLATFORM), MAC)
 	# MAC
@@ -72,6 +72,10 @@ DLCOMMLIB := $(LIBDIR)/libdlcomm.so
 	$(MPICXX)  -fpic -shared -c $(DLCOMM_CXXFLAGS) $< -o $@
 	
 ./src/asyncp2patom/%.o: ./src/asyncp2patom/%.cpp
+	echo $(DLCOMM_CXXFLAGS)
+	$(MPICXX)  -fpic -shared -c $(DLCOMM_CXXFLAGS) $< -o $@
+	
+./src/asyncp2patomsuper/%.o: ./src/asyncp2patomsuper/%.cpp
 	echo $(DLCOMM_CXXFLAGS)
 	$(MPICXX)  -fpic -shared -c $(DLCOMM_CXXFLAGS) $< -o $@
 

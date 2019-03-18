@@ -8,6 +8,7 @@
 #include "dlcommC.h"
 #include "asyncp2p/AsyncP2P.h"
 #include "asyncp2patom/AsyncP2PAtom.h"
+#include "asyncp2patomsuper/AsyncP2PAtomSuper.h"
 #include "asyncp2padv/AsyncP2PAdv.h"
 #include "chord/Chord.h"
 #include "compression/CC.h"
@@ -174,7 +175,63 @@ int asyncp2p_blc_get_mbs(){
 	}
 }
 
+//////////////////
+// ASYNC SUPER D-PSGD //
+//////////////////
+dlcomm::AsyncP2PAtomSuper *asyncP2PSuper;
+int asyncp2psuper_total_epochs=0; // 2019-03-17 temporary variables, hold the variables values and use them for the latent initialization calls
+int asyncp2psuper_mbpe=0;
+void asyncp2psuper_init(int elemenNum, int groupSize) { // device id is set up in the app world, so we don't need the gpus per server info, we can get
+	// also get gpus per server from OMPI_COMM_WORLD_LOCAL_SIZE  env var
+  int rank = getRank();
+  int worldSize = getWorldSize();
+  asyncP2PSuper = new dlcomm::AsyncP2PAtomSuper(rank, worldSize, elemenNum, groupSize);
+}
 
+void asyncp2psuper_init_wbuf(float *wBufOnDevice) {
+  asyncP2PSuper->initWBuf(wBufOnDevice);
+}
+void asyncp2psuper_push_weights(float *weights) { asyncP2PSuper->pushWeights(weights); }
+void asyncp2psuper_pull_weights(float *weights) { asyncP2PSuper->pullWeights(weights); }
+int asyncp2psuper_get_epoch(){return asyncP2PSuper->getEpoch();}
+void asyncp2psuper_set_minibatch_per_epoch(int mbpe){asyncP2PSuper->setMinibatchPerEpoch(mbpe);}
+void  asyncp2psuper_set_total_epochs(int _t){asyncP2PSuper->set_total_epochs(_t);}
+
+void asyncp2psuper_blc_set_minibatch_per_epoch(int mbpe){
+	asyncp2psuper_mbpe = mbpe;
+}
+void asyncp2psuper_blc_set_total_epochs(int _t){
+	asyncp2psuper_total_epochs = _t;
+}
+
+int asyncp2psuper_init_flag = 0;
+void asyncp2psuper_blc_pull_weights(float *weights, int elemNum, int groupSize){
+	if(asyncp2psuper_init_flag == 0){
+		asyncp2psuper_init(elemNum, groupSize);
+		asyncp2psuper_set_minibatch_per_epoch(asyncp2psuper_mbpe);
+		asyncp2psuper_set_total_epochs(asyncp2psuper_total_epochs);
+		int rank = getRank();
+		if(rank % groupSize == 0){
+			asyncp2psuper_init_wbuf(weights); // 2019-03-17 only super learners set up weights buffer on cpu and start global counter logging comm
+		}
+		asyncp2psuper_init_flag = 1;
+	}
+	asyncp2psuper_pull_weights(weights);
+}
+void asyncp2psuper_blc_push_weights(float *weights, int elemNum){
+	asyncp2psuper_push_weights(weights);
+}
+int asyncp2psuper_blc_get_epoch(){
+	return asyncp2psuper_get_epoch();
+}
+
+int asyncp2psuper_blc_get_mbs(){
+	if(asyncp2psuper_init_flag == 0){
+		return 0;
+	}else{
+		return asyncP2PSuper->getMBs();
+	}
+}
 
 ///////////////
 // Utils function print a pytorch tensor added 2018-11-27

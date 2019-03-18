@@ -231,8 +231,14 @@ def epoch(net,optimizer,criterion,source):
         pyblc.sncBroadcastmulti(wdscr,bhdld,1.0)
         pyblc.p2p_asyncSetMinibatchPerEpoch(quota_per_learner*_world_size) # added 2019-02-01 add the set logistics call in the beginning
         pyblc.p2p_asyncSetTotalEpochs(1)
-    
-        
+    elif sync_mode==88: # asyncp2psuper 2019-03-17
+        wdscr,bsize = bld_descr(net)
+        print("Prep buf for number of bytes in parameters "+str(bsize))
+        bhdld = pyblc.sncPrepareCudaDevBuffer(bsize)
+        print("prepared dev buffer")
+        pyblc.sncBroadcastmulti(wdscr,bhdld,1.0)
+        pyblc.p2p_asyncSuperSetMinibatchPerEpoch(quota_per_learner*_world_size) # added 2019-02-01 add the set logistics call in the beginning
+        pyblc.p2p_asyncSuperSetTotalEpochs(1)
     elif sync_mode == 16: # asyncadv
         wdscr,bsize = bld_descr(net) # added 2019-02-01 for asynp2padv add the bcast call at the begining. TODO:TESTING
         print("Prep buf for number of bytes in parameters "+str(bsize))
@@ -289,7 +295,8 @@ def epoch(net,optimizer,criterion,source):
         
             
             
-            if(iter == 1 and (sync_mode==10 or sync_mode==11 or sync_mode==12 or sync_mode == 13 or sync_mode == 14 or sync_mode ==15 or sync_mode==16)): # added by Wei 2019-12-19
+            if(iter == 1 and (sync_mode==10 or sync_mode==11 or sync_mode==12 or sync_mode == 13 or sync_mode == 14 or 
+                              sync_mode ==15 or sync_mode==16)): # added by Wei 2019-12-19
                 _gParams,_gGrad=get_parameters(net)
                 _gElmnum = torch.numel(_gParams)
                 logger.debug("rank{} _gParams.data_ptr():{}, _gParams.storage().data_ptr():{}, _gElmnum{}".format(_rank, _gParams.data_ptr(), _gParams.storage().data_ptr(), _gElmnum))
@@ -339,6 +346,10 @@ def epoch(net,optimizer,criterion,source):
             elif sync_mode==8:
                 pull_timer_start = time.perf_counter()
                 pyblc.p2p_asyncPullWeights(wdscr,bhdld)
+                pull_timer_end = time.perf_counter()
+            elif sync_mode==88: # added on 2019-03-17
+                pull_timer_start = time.perf_counter()
+                pyblc.p2p_asyncSuperPullWeights(wdscr,bhdld, group_size)
                 pull_timer_end = time.perf_counter()
             elif sync_mode == 10: # Wei added 2018-12-19 gradients based allreduce
                 if(iter >=1):
@@ -413,6 +424,10 @@ def epoch(net,optimizer,criterion,source):
                 push_timer_start = time.perf_counter()
                 pyblc.p2p_asyncPushWeights(wdscr, bhdld)
                 push_timer_end = time.perf_counter()
+            elif sync_mode==88:
+                push_timer_start = time.perf_counter()
+                pyblc.p2p_asyncSuperPushWeights(wdscr, bhdld)
+                push_timer_end = time.perf_counter()
             elif sync_mode == 11: # Wei added 2018-12-19, weights based allreduce
                 if(iter >=1):
                     pyblc.p2p_weiAllreduce(_gParams.storage().data_ptr(), _gElmnum)
@@ -448,6 +463,13 @@ def epoch(net,optimizer,criterion,source):
                 if(_epoch > 1):
                     finished = 1
                     break
+            if(sync_mode == 88):
+                globalcnt_timer_start = time.perf_counter()
+                _epoch = pyblc.p2p_asyncSuperGetEpoch();
+                globalcnt_timer_end = time.perf_counter()
+                if(_epoch > 1):
+                    finished = 1
+                    break
             if(sync_mode == 16):
                 globalcnt_timer_start = time.perf_counter()
                 if(iter >=1):
@@ -471,7 +493,7 @@ def epoch(net,optimizer,criterion,source):
             
            
         ## end of for fea,label in source loop
-        if(sync_mode != 8 and sync_mode != 16): # 2019-01-14, WEI, loop termination condition for sync_mode 16 added
+        if(sync_mode != 8 and sync_mode != 16 and sync_mode != 88): # 2019-01-14, WEI, loop termination condition for sync_mode 16 added
             finished = 1
     # ULI
     if sync_mode==2 and rhdl==0 and iter!=0:
@@ -484,7 +506,7 @@ def epoch(net,optimizer,criterion,source):
         pyddl.ddl_retrievereduce(rhdl)
         pyblc.sncDistribFloatBuffers(wdscr,bhdld,1.0/Nranks) 
         
-    if sync_mode == 6 or sync_mode ==7 or sync_mode ==8:
+    if sync_mode == 6 or sync_mode ==7 or sync_mode ==8 or sync_mode ==88:
         pyblc.sncAllreducemulti(wdscr,bhdld,1.0/Nranks) # added by Wei 2018-10-05 for decentralized one we average weights in the end
     if sync_mode == 16: # added by Wei , 2019-01-14 do an allreduce in the end
         pyblc.p2p_weiAllreduce(_gParams.storage().data_ptr(), _gElmnum) # it is just a plain allreduce
@@ -533,9 +555,11 @@ parser.add_argument('--factor',default=math.sqrt(0.5),type=float,
 parser.add_argument('--perf', action='store_true')
 parser.add_argument('--syncmode', default=0, type=int, help='sync mode [0-16]')
 parser.add_argument('--extraLines', default=0, type=int, help='extraLines, 0 means asyncadv, -1 means chord, others mean the extra comm lines added in asyncpadv')
+parser.add_argument('--groupsize', default=4,  type=int, help="group size in sync mode 88, means how many learners in a nccl group")
 args = parser.parse_args()
 
 sync_mode=args.syncmode # added by Wei 2018-10-11
+group_size = args.groupsize # added by Wei 2019-03-17
 print("sync_mode:", str(sync_mode))
 
 # configuration modifier
@@ -547,8 +571,8 @@ if cfg.momentum == 0.0:
     cfg.nesterov = False
 # scale down learning rate based on momentum (aim for same steady-state)
 cfg.lr       = args.lr * (1.0 - cfg.momentum)
-if(args.itr == 0):
-    cfg.lr = cfg.lr / 2 # Wei's hack 2018-4-14, use half learning rate to warmup
+#if(args.itr == 0):
+    #cfg.lr = cfg.lr / 2 # Wei's hack 2018-4-14, use half learning rate to warmup, on 2019-03-17, Wei decided to forgo this hack, as it was 
 cfg.paramDir = os.path.join(cfg.paramDir,str(cfg.batchN),str(args.lr),
                             str(cfg.dropout),str(args.momentum),
                             str(args.anneal))
@@ -622,7 +646,7 @@ beg = int(args.part * inc) # Wei instead of i, we put args.part here
 end = len(indexL) if args.part == args.partN - 1 else int((args.part+1)*inc)
 partL=randL[beg:end]
 ##if(args.solver != 'single'):
-if sync_mode==1 or sync_mode==2 or sync_mode==4 or sync_mode==3 or sync_mode==5 or sync_mode==6 or sync_mode==7 or sync_mode ==8 or sync_mode ==9 or sync_mode == 10 or sync_mode == 11 or sync_mode==12 or sync_mode==13 or sync_mode==14 or sync_mode==15 or sync_mode==16 or sync_mode==21 or sync_mode==22: # don't forget to add sync_mode support here to distribute training data! 2018-12-19
+if sync_mode==1 or sync_mode==2 or sync_mode==4 or sync_mode==3 or sync_mode==5 or sync_mode==6 or sync_mode==7 or sync_mode ==8 or sync_mode ==9 or sync_mode == 10 or sync_mode == 11 or sync_mode==12 or sync_mode==13 or sync_mode==14 or sync_mode==15 or sync_mode==16 or sync_mode==21 or sync_mode==22 or sync_mode == 88: # don't forget to add sync_mode support here to distribute training data! 2018-12-19
     partFile = os.path.join(cfg.paramDir,'part.epoch%d'%(args.itr))
     if(_rank == 0):
         with open(partFile,'wb') as partF:

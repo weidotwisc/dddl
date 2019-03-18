@@ -915,6 +915,130 @@ pyblc_p2pAsyncSetTotalEpochs(PyObject *self, PyObject *args) {
   return Py_BuildValue("l", 1);
 }
 
+
+/******* start of asyncp2psuper *****/
+/*******************************************************************************
+ * Takes a list of size, address, size, address, ... int64 numbers for buffers
+ * on GPU. AsyncP2PSuper pull weights
+ *******************************************************************************/
+static PyObject *
+pyblc_p2pAsyncSuperPullWeights(PyObject *self, PyObject *args){
+  PyArrayObject *vec;
+  uint64_t *cvec;
+  unsigned long bhdl;
+  int groupSize; // added on 2019-03-17, how many learners in the nccl group
+  if (!PyArg_ParseTuple(args, "O!li",&PyArray_Type,  &vec, &bhdl, &groupSize))
+    return NULL;
+  if (NULL == vec)  return NULL;
+  if (vec->descr->type_num != NPY_UINT64) {
+    fprintf(stderr, "async p2p descr type check failed \n");
+    return NULL;                           /* needs to be float */
+  }
+  if (vec->nd!=1) {
+    fprintf(stderr, "asyncp2p array not dimension 1\n");
+    return NULL;
+  }
+  long L = vec->dimensions[0]; // L/2 is number of layers
+  cvec = (uint64_t *)vec->data; // get the nparray that holds pairs of len, ptr
+  //  fprintf(stderr, "Received vector for allreducemulti\n");
+
+  float *pBuf = (float *) bhdl;
+  long j,numW=0;
+  for (j=0;j<L;j+=2)
+    numW += cvec[j];                                                     /* compute number of floats to reduce */
+  numW /= sizeof(float);
+  //blcsnc_DeviceSync();
+
+  float scl_factor = 1.0f;
+  asyncp2psuper_blc_pull_weights(pBuf, numW, groupSize); // Wei 2018-09-25, use *blc* interface, which is a unified interface
+  blcsnc_FloatDistribGPUTensors(pBuf,cvec,L,scl_factor); // Wei: note we do averaging on CUDA by scl_factor
+
+  return Py_BuildValue("l", 1);
+}
+
+/*******************************************************************************
+ * Takes a list of size, address, size, address, ... int64 numbers for buffers
+ * on GPU, push the weights to the two neighbors. AsyncP2PSuper push weights
+ *******************************************************************************/
+static PyObject *
+pyblc_p2pAsyncSuperPushWeights(PyObject *self, PyObject *args){
+  PyArrayObject *vec;
+  uint64_t *cvec;
+  unsigned long bhdl;
+  if (!PyArg_ParseTuple(args, "O!l",&PyArray_Type,  &vec, &bhdl))
+    return NULL;
+  if (NULL == vec)  return NULL;
+  if (vec->descr->type_num != NPY_UINT64) {
+    fprintf(stderr, "sync p2p descr type check failed \n");
+    return NULL;                           /* needs to be float */
+  }
+  if (vec->nd!=1) {
+    fprintf(stderr, "syncp2p array not dimension 1\n");
+    return NULL;
+  }
+  long L = vec->dimensions[0]; // L/2 is number of layers
+  cvec = (uint64_t *)vec->data; // get the nparray that holds pairs of len, ptr
+  //  fprintf(stderr, "Received vector for allreducemulti\n");
+
+  float *pBuf = (float *) bhdl;
+  long j,numW=0;
+  for (j=0;j<L;j+=2)
+    numW += cvec[j];                                                     /* compute number of floats to reduce */
+  numW /= sizeof(float);
+  //blcsnc_DeviceSync(); // originally was here
+  blcsnc_FloatGatherGPUTensors(pBuf, cvec, L); // gather weights buffer from gpu to gpu pBuf, which is a flattened buffer
+  //blcsnc_DeviceSync();
+  asyncp2psuper_blc_push_weights(pBuf, numW); // Wei 2018-09-25, use *blc* interface, which is a unified interface, by 'unified', we mean in the python code, we only call push pull, w/o explicitly calling initialization code
+  return Py_BuildValue("l", 1);
+}
+
+/*******************************************************************************
+ * query how many epochs in asyncp2psuper
+ *******************************************************************************/
+static PyObject*
+pyblc_p2pAsyncSuperGetEpoch(PyObject *self, PyObject *args) {
+  int epoch = asyncp2psuper_blc_get_epoch();
+  return Py_BuildValue("i", epoch);
+}
+
+/*******************************************************************************
+ * query how many MBs in asyncp2psuper
+ *******************************************************************************/
+static PyObject*
+pyblc_p2pAsyncSuperGetMBs(PyObject *self, PyObject *args) {
+  int mbs = asyncp2psuper_blc_get_mbs();
+  return Py_BuildValue("i", mbs);
+}
+
+
+/*******************************************************************************
+ * Set how many minibatches to process per epoch in asyncp2psuper
+ *******************************************************************************/
+static PyObject*
+pyblc_p2pAsyncSuperSetMinibatchPerEpoch(PyObject *self, PyObject *args) {
+  int mbpe;
+  if (!PyArg_ParseTuple(args, "i",&mbpe))
+    return NULL;
+  asyncp2psuper_blc_set_minibatch_per_epoch(mbpe);
+  return Py_BuildValue("l", 1);
+}
+
+
+
+/*******************************************************************************
+ * Set total epochs in asyncp2psuper
+ *******************************************************************************/
+static PyObject*
+pyblc_p2pAsyncSuperSetTotalEpochs(PyObject *self, PyObject *args) {
+  int totalEpochs;
+  if (!PyArg_ParseTuple(args, "i",&totalEpochs))
+    return NULL;
+  asyncp2psuper_blc_set_total_epochs(totalEpochs);
+  return Py_BuildValue("l", 1);
+}
+
+/******* end of asyncp2psuper *****/
+
 /******* start of asyncp2padv *****/
 /*******************************************************************************
  * Initialize CPU states
@@ -1090,12 +1214,15 @@ static PyMethodDef PyblcMethods[] = {
   {"sncN2Broadcast", pyblc_sncN2Broadcast, METH_VARARGS," Single buffer broadcast, type agnostic, size in bytes"},
   {"sncGatherBuffers", pyblc_sncGatherBuffers, METH_VARARGS," Gathers content via map into buffer, type agnostic, sizes in bytes"},
   {"sncDistribBuffers", pyblc_sncDistribBuffers, METH_VARARGS," Distributes buffer as defined by map, type agnostic, sizes in bytes"},
-  {"p2p_syncPushPullWeights", pyblc_p2pSyncPushPullWeights, METH_VARARGS, " decentralized synchronous push and pull we\
-  ights"},
-  {"p2p_syncAdvPushWeights", pyblc_p2pSyncAdvPushWeights, METH_VARARGS, " decentralized synchronous advanced push we\
-    ights"},
+
+  /** syncp2p */
+  {"p2p_syncPushPullWeights", pyblc_p2pSyncPushPullWeights, METH_VARARGS, " decentralized synchronous push and pull weights"},
+
+  /** syncp2padv */
+  {"p2p_syncAdvPushWeights", pyblc_p2pSyncAdvPushWeights, METH_VARARGS, " decentralized synchronous advanced push weights"},
   {"p2p_syncAdvPullWeights", pyblc_p2pSyncAdvPullWeights, METH_VARARGS, " decentralized synchronous advanced pull we\
 	    ights"},
+   /**asyncp2p*/
    {"p2p_asyncPushWeights", pyblc_p2pAsyncPushWeights, METH_VARARGS, " decentralized asynchronous (atom) push we\
 		    ights"},
    {"p2p_asyncPullWeights", pyblc_p2pAsyncPullWeights, METH_VARARGS, " decentralized asynchronous (atom) pull we\
@@ -1105,7 +1232,19 @@ static PyMethodDef PyblcMethods[] = {
   {"p2p_asyncSetMinibatchPerEpoch", pyblc_p2pAsyncSetMinibatchPerEpoch, METH_VARARGS, " decentralized asynchronous (atom) set minibatch per epoch"},
   {"p2p_asyncSetTotalEpochs", pyblc_p2pAsyncSetTotalEpochs, METH_VARARGS, " decentralized asynchronous (atom) set total epochs"},
 
-  /** p2p async adv methods*/
+  /**asyncp2psuper, nccl on the same node, asyncp2p across nodes */
+     {"p2p_asyncSuperPushWeights", pyblc_p2pAsyncSuperPushWeights, METH_VARARGS, " decentralized asynchronous (atom super) push we\
+  		    ights"},
+     {"p2p_asyncSuperPullWeights", pyblc_p2pAsyncSuperPullWeights, METH_VARARGS, " decentralized asynchronous (atom super) pull we\
+  			    ights"},
+    {"p2p_asyncSuperGetEpoch", pyblc_p2pAsyncSuperGetEpoch, METH_VARARGS, " decentralized asynchronous (atom super) get epoch number"},
+    {"p2p_asyncSuperGetMBs", pyblc_p2pAsyncSuperGetMBs, METH_VARARGS, " decentralized asynchronous (atom super) get total minibatches"},
+    {"p2p_asyncSuperSetMinibatchPerEpoch", pyblc_p2pAsyncSuperSetMinibatchPerEpoch, METH_VARARGS, " decentralized asynchronous (atom super) set minibatch per epoch"},
+    {"p2p_asyncSuperSetTotalEpochs", pyblc_p2pAsyncSuperSetTotalEpochs, METH_VARARGS, " decentralized asynchronous (atom super) set total epochs"},
+
+
+
+  /** asyncp2padv*/
   {"p2p_asyncAdvInitCPUOptimizer",  pyblc_p2pAsyncAdvInitCPUOptimizer, METH_VARARGS, "decentralized asynchronous (adv) initialize cpu optimizers "},
   {"p2p_asyncAdvSetMinibatchPerEpoch", pyblc_p2pAsyncAdvSetMinibatchPerEpoch, METH_VARARGS, " decentralized asynchronous (adv) set minibatch per epoch"},
   {"p2p_asyncAdvSetTotalEpochs", pyblc_p2pAsyncAdvSetTotalEpochs, METH_VARARGS, " decentralized asynchronous (adv) set total epochs"},
@@ -1115,7 +1254,7 @@ static PyMethodDef PyblcMethods[] = {
   {"p2p_asyncAdvPushGradients", pyblc_p2pAsyncAdvPushGradients, METH_VARARGS, " decentralized asynchronous (adv) push gradients"},
   {"p2p_asyncAdvGetEpoch", pyblc_p2pAsyncAdvGetEpoch, METH_VARARGS, " decentralized asynchronous (adv) get epoch number"},
   
-  /** end of p2p async adv methods */
+
 
   {"p2p_tensorPrint", pyblc_p2pTensorPrint, METH_VARARGS, "print a tensor , given a ptr and size, print it "},
   {"p2p_weiAllreduce", pyblc_p2pWeiAllreduce, METH_VARARGS, "plain allreduce "},

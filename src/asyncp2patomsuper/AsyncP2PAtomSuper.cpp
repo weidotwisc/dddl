@@ -11,6 +11,7 @@
 #include "../cuda/CudaUtils.h"
 #include "AsyncP2PAtomSuper.h"
 #include <assert.h>
+#include <stdlib.h>
 namespace dlcomm {
 #define CUDACHECK(cmd) do {                         \
   cudaError_t e = cmd;                              \
@@ -168,7 +169,7 @@ struct comm_thd_args {
  * reciever's atomicity is protected via the caller(i.e. recieverThdBody)
  */
 void AsyncP2PAtomSuper::avgWeights(float * __restrict__ sendBuf, float * __restrict__ recvBuf) {
-
+ 
 #ifndef __APPLE__
 #pragma omp parallel for 
 #endif
@@ -220,6 +221,7 @@ void AsyncP2PAtomSuper::recieverThdBody() {
 }
 
 void AsyncP2PAtomSuper::_senderSend(int idx) {
+  //if(rand()%2 != 0) return;
   // step 1 send to my neighbour
   float *sBuf;
   int dest, tag;

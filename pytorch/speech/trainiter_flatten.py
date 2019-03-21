@@ -468,8 +468,16 @@ def epoch(net,optimizer,criterion,source):
                 _epoch = pyblc.p2p_asyncSuperGetEpoch();
                 globalcnt_timer_end = time.perf_counter()
                 if(_epoch > 1):
-                    finished = 1
-                    break
+                    end = time.perf_counter()  
+                    #logger.debug("total time = {:.12f}s cnt {}".format(end-start, wei_cnt))
+                    logger.debug("rank{} total time = {:.12f}s cnt {}".format(_rank,end-start, wei_cnt))
+                    logger.debug("rank {:d} about to allreduce".format(_rank))
+                    pyblc.sncAllreducemulti(wdscr,bhdld,1.0/Nranks) # added by Wei 2018-10-05 for decentralized one we average weights in the end
+
+                    return totLoss/count
+                    # print("quit r"+str(_rank)+"\n")
+                    # finished = 1
+                    # break
             if(sync_mode == 16):
                 globalcnt_timer_start = time.perf_counter()
                 if(iter >=1):
@@ -482,8 +490,8 @@ def epoch(net,optimizer,criterion,source):
             wei_cnt = wei_cnt + 1
             iter = iter + 1
             if(_rank == 0):
-                logger.debug("loss = {:.12f}".format(totLoss/count))
-                logger.debug("one iter time = {:.12f}s".format(iter_timer_end - iter_timer_start))
+                logger.debug("r{:d} loss = {:.12f}".format(_rank, totLoss/count))
+                #logger.debug("one iter time = {:.12f}s".format(iter_timer_end - iter_timer_start))
             iter_timer_stats.append(iter_timer_end - iter_timer_start)
             pull_timer_stats.append(pull_timer_end - pull_timer_start)
             push_timer_stats.append(push_timer_end - push_timer_start)
@@ -507,7 +515,8 @@ def epoch(net,optimizer,criterion,source):
         pyblc.sncDistribFloatBuffers(wdscr,bhdld,1.0/Nranks) 
         
     if sync_mode == 6 or sync_mode ==7 or sync_mode ==8 or sync_mode ==88:
-        pyblc.sncAllreducemulti(wdscr,bhdld,1.0/Nranks) # added by Wei 2018-10-05 for decentralized one we average weights in the end
+        logger.debug("rank {:d} about to allreduce".format(_rank))
+        #pyblc.sncAllreducemulti(wdscr,bhdld,1.0/Nranks) # added by Wei 2018-10-05 for decentralized one we average weights in the end
     if sync_mode == 16: # added by Wei , 2019-01-14 do an allreduce in the end
         pyblc.p2p_weiAllreduce(_gParams.storage().data_ptr(), _gElmnum) # it is just a plain allreduce
         _gParams.div_(_world_size) # INPLACE division!! 
@@ -733,7 +742,7 @@ logger.debug('Total # clipping events= %d' % (rnn.clipN))
 logger.info('train loss = %f'%(trnLoss))
 dumpPerfLog(args.itr, _rank)
 #sys.exit(0) # hacks added by Wei, added on 2018-02-27
-# compute held-out loss
+#compute held-out loss
 logger.debug('Computing held-out loss')
 hldLoss = loss(rnn, xent,hldLoader) # Wei added on 2018-03-08
 print('Loss=',hldLoss)

@@ -73,22 +73,29 @@ iter_timer_stats = []
 
 
 ## set up mpi rank and gpuid
-pyblc.sncInitMPI("dummystring")
-rank = pyblc.sncQRank()
-Nranks = pyblc.sncQNranks()
-print('rank:'+str(rank)+' Nranks:'+str(Nranks))
-_rank=rank
-_world_size=Nranks
-if "OMPI_COMM_WORLD_LOCAL_RANK" in os.environ:
-    locrank = int(os.environ["OMPI_COMM_WORLD_LOCAL_RANK"])
-    print("Setting device to "+str(locrank))
-    gpuid = locrank
-    # print("setting cuda visible devices to "+str(gpuid))
-    # os.environ["CUDA_VISIBLE_DEVICES"] = str(gpuid)
-    torch.cuda.set_device(gpuid)
-    print("torch device set to: "+str(torch.cuda.current_device()))
+if(sync_mode !=0): # 2019-03-23, add support for single gpu run
+    pyblc.sncInitMPI("dummystring")
+    rank = pyblc.sncQRank()
+    Nranks = pyblc.sncQNranks()
+    print('rank:'+str(rank)+' Nranks:'+str(Nranks))
+    _rank=rank
+    _world_size=Nranks
+    if "OMPI_COMM_WORLD_LOCAL_RANK" in os.environ:
+        locrank = int(os.environ["OMPI_COMM_WORLD_LOCAL_RANK"])
+        print("Setting device to "+str(locrank))
+        gpuid = locrank
+        # print("setting cuda visible devices to "+str(gpuid))
+        # os.environ["CUDA_VISIBLE_DEVICES"] = str(gpuid)
+        torch.cuda.set_device(gpuid)
+        print("torch device set to: "+str(torch.cuda.current_device()))
+    else:
+        gpuid = 0
 else:
-    gpuid = 0
+    rank = 0
+    Nranks = 1
+    _rank = rank
+    _world_size=NRanks
+
 
     
 
@@ -491,7 +498,7 @@ def epoch(net,optimizer,criterion,source):
             iter = iter + 1
             if(_rank == 0):
                 logger.debug("r{:d} loss = {:.12f}".format(_rank, totLoss/count))
-                #logger.debug("one iter time = {:.12f}s".format(iter_timer_end - iter_timer_start))
+                logger.debug("one iter time = {:.12f}s".format(iter_timer_end - iter_timer_start))
             iter_timer_stats.append(iter_timer_end - iter_timer_start)
             pull_timer_stats.append(pull_timer_end - pull_timer_start)
             push_timer_stats.append(push_timer_end - push_timer_start)
@@ -718,18 +725,20 @@ if args.itr != 0 or args.part != 0:
     logger.info('Loading %s'%(os.path.join(cfg.paramDir,'%d.opt'%(ckpt))))
     optimizer.load_state_dict(torch.load(os.path.join(cfg.paramDir,'%d.opt'%(ckpt))))
 
-if args.itr < args.anneal:
+if (args.itr < args.anneal and sync_mode != 0): # 2019-03-23, add support for single gpu run
     _lr_scaling = float(_world_size * cfg.batchN) / 256.0 # TODO TOCHECK: Wei 2018-09-12 
     last_lr = optimizer.param_groups[0]['lr']
     orig_lr = args.lr * (1.0 - cfg.momentum)
-    logger.debug('last_lr %f orig_lr %f at epoch %d' %(last_lr, orig_lr, args.itr))
+    #logger.debug('last_lr %f orig_lr %f at epoch %d' %(last_lr, orig_lr, args.itr))
     optimizer.param_groups[0]['lr'] = last_lr + (orig_lr*(_lr_scaling-1)/(args.anneal))
-    logger.debug('real_lr %f at epoch %d' %(optimizer.param_groups[0]['lr'], args.itr))
+    #logger.debug('real_lr %f at epoch %d' %(optimizer.param_groups[0]['lr'], args.itr))
     cfg.lr = optimizer.param_groups[0]['lr'] # added 2019-01-14, so that the real lr used in cpu optimizer is the real lr
 
 if args.itr >= args.anneal and args.part == 0:
     optimizer.param_groups[0]['lr'] *= args.factor
     cfg.lr = optimizer.param_groups[0]['lr'] # added 2019-01-14, so that the real lr used in cpu optimizer is the real lr
+
+logger.debug('real_lr %f at epoch %d' %(optimizer.param_groups[0]['lr'], args.itr))
 
 xent = nn.CrossEntropyLoss()
 xent.cuda()

@@ -221,7 +221,7 @@ void AsyncP2PAtomSuper::recieverThdBody() {
 }
 
 void AsyncP2PAtomSuper::_senderSend(int idx) {
-  if(idx ==0){ return;} 
+  //if(idx ==0){ return;} 
   //if(rand()%2 != 0) return;
   // step 1 send to my neighbour
   float *sBuf;

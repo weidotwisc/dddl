@@ -26,7 +26,7 @@ from speechdata import SpeechHDF5Dataset
 import model
 from torch.autograd import Variable
 from get_para import get_parameters
-
+import torch.distributions as tdist
 # To replace w/ PYBLC
 #from python_cpp.python._ext import c_side
 # To replace w/ PYBLC
@@ -114,6 +114,12 @@ def scale_parms(model,factor):
     for param in model.parameters():
         if param.requires_grad:
             param.data.mul_(factor)
+            
+def noise_perturb(model, mean, sigma):
+    for param in model.parameters():
+        if param.requires_grad:
+            sz=param.numel()
+            param.data.add_(tdist.Normal(mean, sigma).sample(sz,))
 
 def bld_descr(model):
     L = []
@@ -413,6 +419,8 @@ def epoch(net,optimizer,criterion,source):
                 if rv != 0:
                     print(" PyDDL return code not 0! "+str(rv))
                 pyblc.sncDistribFloatBuffers(wdscr,bhdld,1.0/Nranks)
+                if(args.syncnoise != 0):
+                    noise_perturb(net, 0, args.syncnoise)
                 pull_timer_end = time.perf_counter()
             elif sync_mode==5:
                 push_timer_start = time.perf_counter()
@@ -572,6 +580,7 @@ parser.add_argument('--perf', action='store_true')
 parser.add_argument('--syncmode', default=0, type=int, help='sync mode [0-16]')
 parser.add_argument('--extraLines', default=0, type=int, help='extraLines, 0 means asyncadv, -1 means chord, others mean the extra comm lines added in asyncpadv')
 parser.add_argument('--groupsize', default=4,  type=int, help="group size in sync mode 88, means how many learners in a nccl group")
+parser.add_argument('--syncnoise', default=0, type=float, help="sync mode noise (sigma) so that may get sgd out of local optimim")
 args = parser.parse_args()
 
 sync_mode=args.syncmode # added by Wei 2018-10-11

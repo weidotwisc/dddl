@@ -553,7 +553,7 @@ def loss(net,criterion,source):
         fea = Variable(fea.cuda(),volatile=True)
         lab = Variable(lab.long().view(-1).cuda())
         out = net(fea)
-        loss += criterion(out,lab).data[0] * fea.data.size()[0]
+        loss += criterion(out,lab).data.item() * fea.data.size()[0]
         count += fea.data.size()[0]
     return loss/count
 

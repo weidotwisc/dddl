@@ -150,6 +150,7 @@ def flatten_and_bcast(net):
     print("Prep buf for number of bytes in parameters "+str(bsize))
     bhdld = pyblc.sncPrepareCudaDevBuffer(bsize)
     pyblc.sncBroadcastmulti(wdscr,bhdld,1.0)
+    print("bcast is finished ...")
     return wdscr,bsize,bhdld
 
 def scale_parms(model,factor):
@@ -158,18 +159,37 @@ def scale_parms(model,factor):
         if param.requires_grad:
             param.data.mul_(factor)
             
-def allreduce(wdscr, bsize, bhdld):
+def allreduce(net, wdscr, bsize, bhdld):
+    print("in allreduce ...")
     pyblc.sncGatherBuffers(wdscr,bhdld)
+    print("finished snc gather buffer")
     pyblc.sncN2Allreduce(bhdld,int(bsize/4),0)
+    print("finished nccl allreduce")
     pyblc.sncDistribBuffers(wdscr,bhdld)
+    print("finished snc distrib buffers")
     scale_parms(net,1.0/Nranks)
+    print("finished scale params")
     
 gen_wdscr=[]
 gen_bsize=0
 gen_bhdld=0
 disc_wdscr=[]
 disc_bsize=0
-gen_bhdld=0
+disc_bhdld=0
+
+def init_mpi():
+    print("init mpi ...")
+    pyblc.sncInitMPI("dummystring")
+    rank = pyblc.sncQRank()
+    Nranks = pyblc.sncQNranks()
+    if "OMPI_COMM_WORLD_LOCAL_RANK" in os.environ:
+        locrank = int(os.environ["OMPI_COMM_WORLD_LOCAL_RANK"])
+        print("Setting device to "+str(locrank))
+        gpuid = locrank
+        # print("setting cuda visible devices to "+str(gpuid))
+        # os.environ["CUDA_VISIBLE_DEVICES"] = str(gpuid)
+        torch.cuda.set_device(gpuid)
+        print("torch device set to: "+str(torch.cuda.current_device()))
 
 def main():
     '''Main entrypoint function for training.'''
@@ -181,13 +201,22 @@ def main():
     ax[1][1].set_title('Gen_Loss')
     # Parse command-line arguments
     args = parse_args()
-
+    print("args.sync_mode ", args.sync_mode)
+    if(args.sync_mode != cfg.SINGLE):
+        init_mpi()
+    
     if args.restart is True:
         pass
     else:
-        torch.manual_seed(args.seed)
-        torch.cuda.manual_seed(args.seed)
-        np.random.seed(args.seed)
+        if(args.sync_mode == cfg.SINGLE):
+            torch.manual_seed(args.seed)
+            torch.cuda.manual_seed(args.seed)
+            np.random.seed(args.seed)
+        else:
+            torch.manual_seed(rank)
+            torch.cuda.manual_seed(rank)
+            np.random.seed(rank)
+
         fid_list       = []
         is_list        = []
         disc_loss_list = []
@@ -260,14 +289,10 @@ def main():
         start_epoch = 0
 
         print('starting from epoch {}'.format(start_epoch))
-    if(args.sync_mode != cfg.SINGLE):
-        pyblc.sncInitMPI("dummystring")
-        rank = pyblc.sncQRank()
-        Nranks = pyblc.sncQNranks()
         
     for epoch in range(start_epoch, args.epochs+start_epoch):
         if(epoch == start_epoch and args.sync_mode == cfg.SYNC):
-            gen_wdscr, gen_bsize, gen_bhldd = flatten_and_bcast(genertor)
+            gen_wdscr, gen_bsize, gen_bhldd = flatten_and_bcast(generator)
             disc_wdscr, disc_bsize, disc_bhldd = flatten_and_bcast(discriminator)
 
         generator.train()
@@ -284,15 +309,17 @@ def main():
                 disc_loss = calculate_disc_gradients(
                     discriminator, generator, real_var, lipschitz_constraint)
                 avg_disc_loss += disc_loss.item()
+                print("disc_loss ", disc_loss)
                 optim_disc.step()
                 if(args.sync_mode == cfg.SYNC):
-                    allreduce(disc_wdscr, disc_bsize, disc_bhdld)
+                    allreduce(discriminator, disc_wdscr, disc_bsize, disc_bhdld)
             # Train the generator
             gen_loss = calculate_gen_gradients(discriminator, generator, args.batch_size, args.device)
+            print("gen_loss ",gen_loss)
             avg_gen_loss += gen_loss.item()
             optim_gen.step()
             if(args.sync_mode == cfg.SYNC):
-                allreduce(gen_wdscr, gen_bsize, gen_bhdld)
+                allreduce(generator, gen_wdscr, gen_bsize, gen_bhdld)
             gen_scheduler.step()
             disc_scheduler.step()
 

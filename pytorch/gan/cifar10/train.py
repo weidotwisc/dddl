@@ -115,7 +115,7 @@ def parse_args():
     parser.add_argument('--progress', action='store_true' , help='print progress bar')
     
     # added 2019-06-17 weiz #
-    parser.add_argument('--dataroot', default='/speech7/multimodal/datasets/cifar10', help='data directory where cifar wars stored')
+    parser.add_argument('--dataroot', default='./datasets/cifar10', help='data directory where cifar wars stored')
     parser.add_argument('--sync_mode', type=int, default=0, help='sync mode, 0 is single learner mode, 1 is SSGD')
     # end of added 2019-06-17 weiz#
     

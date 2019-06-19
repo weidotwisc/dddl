@@ -166,7 +166,9 @@ def allreduce(net, wdscr, bsize, bhdld):
     print("finished nccl allreduce")
     pyblc.sncDistribBuffers(wdscr,bhdld)
     print("finished snc distrib buffers")
-    scale_parms(net,1.0/Nranks)
+    print("Nranks in allreduce ", Nranks)
+    print("1.0/Nranks ", 1.0/Nranks)
+    scale_parms(net,float(1.0/Nranks))
     print("finished scale params")
     
 gen_wdscr=[]
@@ -177,10 +179,13 @@ disc_bsize=0
 disc_bhdld=0
 
 def init_mpi():
+    global rank # sick python scoping
+    global Nranks
     print("init mpi ...")
     pyblc.sncInitMPI("dummystring")
     rank = pyblc.sncQRank()
     Nranks = pyblc.sncQNranks()
+    print("Nranks in init_mpi ", Nranks)
     if "OMPI_COMM_WORLD_LOCAL_RANK" in os.environ:
         locrank = int(os.environ["OMPI_COMM_WORLD_LOCAL_RANK"])
         print("Setting device to "+str(locrank))

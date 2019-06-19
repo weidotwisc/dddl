@@ -150,7 +150,6 @@ def flatten_and_bcast(net):
     print("Prep buf for number of bytes in parameters "+str(bsize))
     bhdld = pyblc.sncPrepareCudaDevBuffer(bsize)
     pyblc.sncBroadcastmulti(wdscr,bhdld,1.0)
-    print("bcast is finished ...")
     return wdscr,bsize,bhdld
 
 def scale_parms(model,factor):
@@ -292,9 +291,9 @@ def main():
         
     for epoch in range(start_epoch, args.epochs+start_epoch):
         if(epoch == start_epoch and args.sync_mode == cfg.SYNC):
-            gen_wdscr, gen_bsize, gen_bhldd = flatten_and_bcast(generator)
-            disc_wdscr, disc_bsize, disc_bhldd = flatten_and_bcast(discriminator)
-
+            gen_wdscr, gen_bsize, gen_bhdld = flatten_and_bcast(generator)
+            disc_wdscr, disc_bsize, disc_bhdld = flatten_and_bcast(discriminator)
+            
         generator.train()
         discriminator.train()
         avg_disc_loss = 0

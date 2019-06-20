@@ -159,17 +159,11 @@ def scale_parms(model,factor):
             param.data.mul_(factor)
             
 def allreduce(net, wdscr, bsize, bhdld):
-    print("in allreduce ...")
-    pyblc.sncGatherBuffers(wdscr,bhdld)
-    print("finished snc gather buffer")
+    pyblc.sncGatherBuffers(wdscr,bhdld)    
     pyblc.sncN2Allreduce(bhdld,int(bsize/4),0)
-    print("finished nccl allreduce")
     pyblc.sncDistribBuffers(wdscr,bhdld)
-    print("finished snc distrib buffers")
-    print("Nranks in allreduce ", Nranks)
-    print("1.0/Nranks ", 1.0/Nranks)
     scale_parms(net,float(1.0/Nranks))
-    print("finished scale params")
+
     
 gen_wdscr=[]
 gen_bsize=0
@@ -313,13 +307,13 @@ def main():
                 disc_loss = calculate_disc_gradients(
                     discriminator, generator, real_var, lipschitz_constraint)
                 avg_disc_loss += disc_loss.item()
-                print("disc_loss ", disc_loss)
+                #print("disc_loss ", disc_loss)
                 optim_disc.step()
                 if(args.sync_mode == cfg.SYNC):
                     allreduce(discriminator, disc_wdscr, disc_bsize, disc_bhdld)
             # Train the generator
             gen_loss = calculate_gen_gradients(discriminator, generator, args.batch_size, args.device)
-            print("gen_loss ",gen_loss)
+            #print("gen_loss ",gen_loss)
             avg_gen_loss += gen_loss.item()
             optim_gen.step()
             if(args.sync_mode == cfg.SYNC):

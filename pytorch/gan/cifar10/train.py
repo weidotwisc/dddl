@@ -89,7 +89,7 @@ def parse_args():
         help='number of epochs between fid calc (default=25)')
     parser.add_argument('--epochs', type=int, default=1000, metavar='N',
         help='number of epochs to train (default=1000)')
-    parser.add_argument('--gen-iters', type=int, default=100, metavar='N',
+    parser.add_argument('--gen_iters', type=int, default=100, metavar='N',
         help='generator iterations per epoch (default=100)')
     parser.add_argument('--seed', type=int, default=1234, metavar='N',
         help='set random seed')

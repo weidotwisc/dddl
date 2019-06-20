@@ -153,7 +153,7 @@ if __name__ == '__main__':
             optimizer.load_state_dict(checkpoint['optimizer'])
     
     print('run')
-    if(cfg.sync_mode != cfg.SINGLE):
+   
         
     for i in range(opt.begin_epoch, opt.n_epochs + 1):
         if not opt.no_train:

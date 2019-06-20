@@ -1,0 +1,17 @@
+CUDA_VISIBLE_DEVICES=0,1,2,3 python main.py \
+--root_path '' \
+--video_path /nvme0/QFAN/Moments_30fps/training_256 \
+--video_path_val /nvme0/QFAN/Moments_30fps/validation_256 \
+--annotation_path /mnt/glusterfs/GVolStrp1/userhomes/rpanda18/3D-ResNets-PyTorch/tmp/moments2.json \
+--result_path /mnt/glusterfs/GVolStrp1/userhomes/rpanda18/3D-ResNets-PyTorch/trained_models/moments/nlresnet-101-moments-ft-0-lr-0.01-224 \
+--dataset moments \
+--n_classes 339 \
+--model nlresnet \
+--model_depth 101 \
+--resnet_shortcut B \
+--batch_size 32 \
+--sample_size 224 \
+--learning_rate 0.01 \
+--n_epochs 20 \
+--n_threads 4 \
+--checkpoint 5

@@ -1,0 +1,19 @@
+CUDA_VISIBLE_DEVICES=4,5,6,7 python main.py \
+--root_path '' \
+--video_path /nvme0/QFAN/Moments_30fps/training_256 \
+--video_path_val /nvme0/QFAN/Moments_30fps/validation_256 \
+--annotation_path /mnt/glusterfs/GVolStrp1/userhomes/rpanda18/3D-ResNets-PyTorch/tmp/moments2.json \
+--result_path /mnt/glusterfs/GVolStrp1/userhomes/rpanda18/3D-ResNets-PyTorch/trained_models/moments/i3d-kinetics-moments-lr-0.01-ft2 \
+--pretrain_path /mnt/glusterfs/GVolStrp1/userhomes/rpanda18/3D-ResNets-PyTorch/pretrained_models/rgb_imagenet.pt \
+--dataset moments \
+--n_classes 400 \
+--n_finetune_classes 339 \
+--model i3d \
+--finetune_prefixes 'logits,Mixed_5' \
+--batch_size 64 \
+--sample_size 224 \
+--sample_duration 32 \
+--learning_rate 0.01 \
+--n_epochs 10 \
+--n_threads 8 \
+--checkpoint 5

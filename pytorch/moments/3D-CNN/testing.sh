@@ -1,0 +1,19 @@
+python main.py \
+--root_path '' \
+--video_path_val /nvme0/QFAN/Moments_30fps/validation_256 \
+--annotation_path /mnt/glusterfs/GVolStrp1/userhomes/rpanda18/3D-ResNets-PyTorch/tmp/moments2.json \
+--result_path /mnt/glusterfs/GVolStrp1/userhomes/rpanda18/3D-ResNets-PyTorch/trained_models/moments/resnext-101-kinetics-moments-ft-0-lr-0.01-224 \
+--resume_path /mnt/glusterfs/GVolStrp1/userhomes/rpanda18/3D-ResNets-PyTorch/trained_models/moments/resnext-101-kinetics-moments-ft-0-lr-0.01-224/save_35.pth \
+--dataset moments \
+--n_classes 339 \
+--no_train \
+--no_val \
+--test \
+--test_subset val \
+--model resnext \
+--model_depth 101 \
+--resnet_shortcut B \
+--resnext_cardinality 32 \
+--batch_size 64 \
+--sample_size 224 \
+--n_threads 4 \

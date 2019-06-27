@@ -27,7 +27,7 @@ if __name__ == '__main__':
     opt = parse_opts()
     # step 1: init mpi and set up gpus 2019-06-20 weiz
     cfg.sync_mode = opt.sync_mode
-    if(opt.sync_mode != cfg.SINGLE):
+    if(opt.sync_mode == cfg.SYNC):
         cfg.init_mpi()
     # end of step 1 weiz
     if opt.root_path != '':
@@ -52,10 +52,10 @@ if __name__ == '__main__':
             json.dump(vars(opt), opt_file)
 
     # step 2 set random seed 2019-06-20 weiz
-    if(opt.sync_mode ==  cfg.SINGLE):
-        torch.manual_seed(opt.manual_seed)
-    else:
+    if(opt.sync_mode ==  cfg.SYNC):
         torch.manual_seed(cfg.gpuid)
+    else:
+        torch.manual_seed(opt.manual_seed)
     # end of step 2
     
     # step 4 get the right model on gpu 2019-06-20 weiz
@@ -63,7 +63,8 @@ if __name__ == '__main__':
     # end of step 4
     
     #  step 5 flatten model 2019-06-20 weiz
-    cfg.flatten_and_bcast(model)
+    if(cfg.sync_mode == cfg.SYNC):
+        cfg.flatten_and_bcast(model)
     # end of step 5
     
     if(cfg.rank == 0):

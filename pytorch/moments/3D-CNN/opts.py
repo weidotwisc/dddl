@@ -243,7 +243,7 @@ def parse_opts():
     parser.add_argument(
         '--manual_seed', default=1, type=int, help='Manually set random seed')
     parser.add_argument(
-        '--sync_mode', default=0, type=int, help='sync mode, 0 means DPT, 1 means DistributedDPT,  2 means pyblc sync-allreduce')
+        '--sync_mode', default=-1, type=int, help='sync mode, -1 means DPT, -2 means DistributedDPT, 0 means single, 1 means pyblc sync-allreduce')
 
     args = parser.parse_args()
 

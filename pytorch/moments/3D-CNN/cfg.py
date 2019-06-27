@@ -1,9 +1,12 @@
+import os
 import pyblc
 import torch
-sync_mode = 0 # Wei, added 2019-06-12
-SINGLE=0 # it is actually DPT 
-DDPT=1
-SYNC=2 
+import numpy as np
+sync_mode = -1 # Wei, added 2019-06-12, default is dpt
+DPT=-1 # it is actually DPT 
+DDPT=-2
+SINGLE=0
+SYNC=1 
 
 Nranks=1
 rank=0

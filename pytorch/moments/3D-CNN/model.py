@@ -213,18 +213,20 @@ def generate_model(opt):
                 parameters_to_train = get_fine_tuning_parameters(model, opt.finetune_prefixes)
                 model = model.cuda()
                 # step 4 get  model on the right gpu
-                if(cfg.sync_mode == cfg.SINGLE): # added 2019-06-12, when sync mode is SINGLE weiz
+                if(cfg.sync_mode == cfg.DPT): # added 2019-06-12, when sync mode is SINGLE weiz
                     model = nn.DataParallel(model, device_ids=None)
                 # end of step 4
                 return model, parameters_to_train
             else:
                 model = model.cuda()
-                model = nn.DataParallel(model, device_ids=None)
+                if(cfg.sync_mode == cfg.DPT):
+                    model = nn.DataParallel(model, device_ids=None)
             return model
 
         else:
             model = model.cuda()
-            model = nn.DataParallel(model, device_ids=None)
+            if(cfg.sync_mode == cfg.DPT):
+                model = nn.DataParallel(model, device_ids=None)
             #print('data parallel working')
             if opt.pretrain_path:
                 print('loading pretrained model {}'.format(opt.pretrain_path))

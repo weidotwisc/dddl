@@ -225,26 +225,44 @@ def generate_model(opt):
 
         else:
             model = model.cuda()
-            if(cfg.sync_mode == cfg.DPT):
+            if(opt.sync_mode == cfg.DPT):
                 model = nn.DataParallel(model, device_ids=None)
             #print('data parallel working')
             if opt.pretrain_path:
                 print('loading pretrained model {}'.format(opt.pretrain_path))
                 pretrain = torch.load(opt.pretrain_path)
                 pretrained_weights = pretrain['state_dict']
-                
-                model.load_state_dict(pretrained_weights)
+                print('!!!!')
+                from collections import OrderedDict
+                new_state_dict = OrderedDict()
+                for k, v in pretrained_weights.items():
+                    print(k)
+                    name = k[7:] # remove 'module.' of dataparallel
+                    print(name)
+                    new_state_dict[name]=v
+                print('!!!!')
+                model.load_state_dict(new_state_dict)
+                #model.load_state_dict(pretrained_weights)
 
                 # Setup finetuning layer for different number of classes
                 # Note: the DataParallel adds 'module' dict to complicate things...
                 print('Replacing model logits with {} output classes.'.format(opt.n_finetune_classes))
 
                 if opt.model == 'densenet':
-                    model.module.classifier = nn.Linear(model.module.classifier.in_features, opt.n_finetune_classes)
-                    model.module.classifier = model.module.classifier.cuda()
+                    if(opt.sync_mode == cfg.DPT):
+                        model.module.classifier = nn.Linear(model.module.classifier.in_features, opt.n_finetune_classes)
+                        model.module.classifier = model.module.classifier.cuda()
+                    else:
+                        model.classifier = nn.Linear(model.classifier.in_features, opt.n_finetune_classes)
+                        model.classifier = model.classifier.cuda()
+                        
                 else:
-                    model.module.fc = nn.Linear(model.module.fc.in_features, opt.n_finetune_classes)
-                    model.module.fc = model.module.fc.cuda()
+                    if(opt.sync_mode == cfg.DPT):
+                        model.module.fc = nn.Linear(model.module.fc.in_features, opt.n_finetune_classes)
+                        model.module.fc = model.module.fc.cuda()
+                    else:
+                        model.fc = nn.Linear(model.fc.in_features, opt.n_finetune_classes)
+                        model.fc = model.fc.cuda()
 
                 # Setup which layers to train
                 parameters_to_train = get_fine_tuning_parameters(model, opt.ft_begin_index)

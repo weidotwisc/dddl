@@ -25,6 +25,7 @@ def train_epoch(epoch, data_loader, model, criterion, optimizer, opt,
         if not opt.no_cuda:
             targets = targets.cuda()
         inputs = Variable(inputs)
+        inputs = inputs.cuda() # Wei 2019-06-28
         targets = Variable(targets)
         outputs = model(inputs)
         if opt.model == 'i3d':

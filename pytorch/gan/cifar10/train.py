@@ -95,11 +95,11 @@ def parse_args():
         help='set random seed')
     parser.add_argument('--disc_iters', type=int, default=5, metavar='N',
         help='discriminator iterations per generator iteration (default=5)')
-    parser.add_argument('--batch-size', type=int, default=64, metavar='N',
+    parser.add_argument('--batch_size', type=int, default=64, metavar='N',
         help='input batch size (default=64)')
-    parser.add_argument('--disc-lr', type=float, default=2e-4, metavar='LR',
+    parser.add_argument('--disc_lr', type=float, default=2e-4, metavar='LR',
         help='discriminator learning rate (default=2e-4)')
-    parser.add_argument('--gen-lr', type=float, default=2e-4, metavar='LR',
+    parser.add_argument('--gen_lr', type=float, default=2e-4, metavar='LR',
         help='generator learning rate (default=2e-4)')
     parser.add_argument('--use_torch', action='store_true',
         help='use torch for fid calculation (gpu implementation)')
@@ -243,8 +243,12 @@ def main():
     get_inception_metrics = inception_utils.prepare_inception_metrics(args.dataset, args.parallel, args.no_fid)
     data_iter = iter(dataloader)
     # Initialise CIFAR-10 data loader
-    inf_train_data = loop_data_loader(dataloader)
-
+    inf_train_data = loop_data_loader(dataloader)      
+    # 2019-06-28, weiz, handle data loader in 
+    if(opt.sync_mode != cfg.SYNC):
+        total_data_sz = len(inf_train_data.dataset)
+        print('total_data_sz')
+    # end  of 2019-06-28, weiz
     # Build neural network models and copy them onto the GPU
     generator = Generator().to(device=args.device)
     discriminator = Discriminator().to(device=args.device)

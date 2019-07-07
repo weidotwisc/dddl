@@ -156,7 +156,7 @@ def flatten_and_bcast(net):
 def scale_parms(model,factor):
     # for name, param in model.state_dict().items():
     for param in model.parameters():
-        if param.requires_grad:
+        if param.requires_grad or True:
             param.data.mul_(factor)
             
 def allreduce(net, wdscr, bsize, bhdld):
@@ -262,7 +262,8 @@ def main():
         lipschitz_constraint = lipschitz.GradientPenalty(discriminator)
 
     # Initialise the parameter optimisers
-    optim_all = OSGD([{'params':generator.parameters()}, {'params':discriminator.parameters()}], lr=2e-5, betas=(0.0, 0.9))
+    #optim_all = OSGD([{'params':generator.parameters()}, {'params':discriminator.parameters()}], lr=2e-5, betas=(0.0, 0.9))
+    optim_all = OSGD([{'params':generator.parameters()}, {'params':discriminator.parameters()}], lr=2e-4)
     lamb = lambda epoch:  max(0, 1-epoch/(args.epochs*args.gen_iters))
     gen_scheduler = lr_scheduler.LambdaLR(optim_all, lr_lambda=lamb)
 

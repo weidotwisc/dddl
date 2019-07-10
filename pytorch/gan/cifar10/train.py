@@ -21,10 +21,7 @@ import functools
 import big_utils as utils
 import numpy as np
 import time
-import pyblc
-import cfg
-rank=0
-Nranks=1
+from optimistic_adam.optim import OAdam, OSGD
 def calculate_disc_gradients(discriminator, generator, real_var, lipschitz_constraint):
     '''Calculate gradients and loss for the discriminator.'''
 
@@ -33,6 +30,7 @@ def calculate_disc_gradients(discriminator, generator, real_var, lipschitz_const
         param.requires_grad = True
 
     # Set discriminator parameter gradients to zero
+    global gen_loss_doc 
     discriminator.zero_grad()
 
     lipschitz_constraint.prepare_discriminator()
@@ -49,6 +47,7 @@ def calculate_disc_gradients(discriminator, generator, real_var, lipschitz_const
     loss_penalty = lipschitz_constraint.calculate_loss_penalty(real_var, fake_var)
 
     disc_loss = fake_out - real_out + loss_penalty
+    gen_loss_doc = real_out.detach() - fake_out.detach()
     disc_loss.backward()
     return disc_loss
 
@@ -103,6 +102,10 @@ def parse_args():
         help='generator learning rate (default=2e-4)')
     parser.add_argument('--use_torch', action='store_true',
         help='use torch for fid calculation (gpu implementation)')
+    parser.add_argument('--adam', action='store_true',
+        help='use adam instead of SGD')
+    parser.add_argument('--optimistic', action='store_true',
+        help='use optimistic optimization')
     parser.add_argument('--unimproved', default=False, action='store_true',
         help='disable gradient penalty and use weight clipping instead')
     parser.add_argument('--dataset', default='cifar10_stats.npz', help='path to stored cifar data')
@@ -113,12 +116,7 @@ def parse_args():
     parser.add_argument('--parallel', action='store_true' , help='turn on parrallel for fid')
     parser.add_argument('--restart', action='store_true' , help='restart training from most recent epoch')
     parser.add_argument('--progress', action='store_true' , help='print progress bar')
-    
-    # added 2019-06-17 weiz #
-    parser.add_argument('--dataroot', default='./datasets/cifar10', help='data directory where cifar wars stored')
-    parser.add_argument('--sync_mode', type=int, default=0, help='sync mode, 0 is single learner mode, 1 is SSGD')
-    # end of added 2019-06-17 weiz#
-    
+
     args = parser.parse_args()
 
     return args
@@ -127,68 +125,6 @@ def get_rate(optimizer):
     for params in optimizer.param_groups:
 
         return params['lr']
- 
-def bld_descr(model):
-    L = []
-    sz = 0
-    print(">>>>>>>>>>>>>>>>>>>>")
-    # for name, param in model.state_dict().items():
-    for param in model.parameters():
-        # print("  ~ "+name)
-        if param.requires_grad:
-            L.append(4*torch.numel(param))
-            L.append(param.data_ptr())
-            sz += 4*torch.numel(param)
-    L = np.asarray(L,dtype=np.uint64)
-    print(type(L))
-    print(L)
-    print("<<<<<<<<<<<<<<<<<<<<<")
-    return L,sz
-    
-def flatten_and_bcast(net):
-    wdscr,bsize = bld_descr(net)
-    print("Prep buf for number of bytes in parameters "+str(bsize))
-    bhdld = pyblc.sncPrepareCudaDevBuffer(bsize)
-    pyblc.sncBroadcastmulti(wdscr,bhdld,1.0)
-    return wdscr,bsize,bhdld
-
-def scale_parms(model,factor):
-    # for name, param in model.state_dict().items():
-    for param in model.parameters():
-        if param.requires_grad:
-            param.data.mul_(factor)
-            
-def allreduce(net, wdscr, bsize, bhdld):
-    pyblc.sncGatherBuffers(wdscr,bhdld)    
-    pyblc.sncN2Allreduce(bhdld,int(bsize/4),0)
-    pyblc.sncDistribBuffers(wdscr,bhdld)
-    scale_parms(net,float(1.0/Nranks))
-
-    
-gen_wdscr=[]
-gen_bsize=0
-gen_bhdld=0
-disc_wdscr=[]
-disc_bsize=0
-disc_bhdld=0
-
-def init_mpi():
-    global rank # sick python scoping
-    global Nranks
-    print("init mpi ...")
-    pyblc.sncInitMPI("dummystring")
-    rank = pyblc.sncQRank()
-    Nranks = pyblc.sncQNranks()
-    print("Nranks in init_mpi ", Nranks)
-    if "OMPI_COMM_WORLD_LOCAL_RANK" in os.environ:
-        locrank = int(os.environ["OMPI_COMM_WORLD_LOCAL_RANK"])
-        print("Setting device to "+str(locrank))
-        gpuid = locrank
-        # print("setting cuda visible devices to "+str(gpuid))
-        # os.environ["CUDA_VISIBLE_DEVICES"] = str(gpuid)
-        torch.cuda.set_device(gpuid)
-        print("torch device set to: "+str(torch.cuda.current_device()))
-
 def main():
     '''Main entrypoint function for training.'''
 
@@ -199,22 +135,13 @@ def main():
     ax[1][1].set_title('Gen_Loss')
     # Parse command-line arguments
     args = parse_args()
-    print("args.sync_mode ", args.sync_mode)
-    if(args.sync_mode != cfg.SINGLE):
-        init_mpi()
-    
+
     if args.restart is True:
         pass
     else:
-        if(args.sync_mode == cfg.SINGLE):
-            torch.manual_seed(args.seed)
-            torch.cuda.manual_seed(args.seed)
-            np.random.seed(args.seed)
-        else:
-            torch.manual_seed(rank)
-            torch.cuda.manual_seed(rank)
-            np.random.seed(rank)
-
+        torch.manual_seed(args.seed)
+        torch.cuda.manual_seed(args.seed)
+        np.random.seed(args.seed)
         fid_list       = []
         is_list        = []
         disc_loss_list = []
@@ -229,7 +156,7 @@ def main():
                                torchvision.transforms.ToTensor(),
                                torchvision.transforms.Normalize((0.5, 0.5, 0.5), (0.5, 0.5, 0.5)) ])
 
-    dataroot= args.dataroot
+    dataroot='/speech7/multimodal/datasets/cifar10'
     dataset     = dset.CIFAR10(root=dataroot, download=False, transform=transform)
     val_dataset = dset.CIFAR10(root=dataroot, train=False,   transform=transform) 
 
@@ -243,12 +170,8 @@ def main():
     get_inception_metrics = inception_utils.prepare_inception_metrics(args.dataset, args.parallel, args.no_fid)
     data_iter = iter(dataloader)
     # Initialise CIFAR-10 data loader
-    inf_train_data = loop_data_loader(dataloader)      
-    # 2019-06-28, weiz, handle data loader in 
-    if(opt.sync_mode != cfg.SYNC):
-        total_data_sz = len(inf_train_data.dataset)
-        print('total_data_sz')
-    # end  of 2019-06-28, weiz
+    inf_train_data = loop_data_loader(dataloader)
+
     # Build neural network models and copy them onto the GPU
     generator = Generator().to(device=args.device)
     discriminator = Discriminator().to(device=args.device)
@@ -260,8 +183,25 @@ def main():
         lipschitz_constraint = lipschitz.GradientPenalty(discriminator)
 
     # Initialise the parameter optimisers
-    optim_gen = optim.Adam(generator.parameters(), lr=2e-4, betas=(0.0, 0.9))
-    optim_disc = optim.Adam(discriminator.parameters(), lr=2e-4, betas=(0.0, 0.9))
+    if args.optimistic:
+        if args.adam:
+            optim_gen = OAdam(generator.parameters(), lr=args.gen_lr, betas=(0.0, 0.9))
+            optim_disc = OAdam(discriminator.parameters(), lr=args.disc_lr, betas=(0.0, 0.9))
+            print('Using OAdam')
+        else:
+            optim_gen = OSGD(generator.parameters(), lr=args.gen_lr)
+            optim_disc = OSGD(discriminator.parameters(), lr=args.disc_lr)
+            print('Using OSGD')
+    else:
+        if args.adam:
+            optim_gen = optim.Adam(generator.parameters(), lr=args.gen_lr, betas=(0.0, 0.9))
+            optim_disc = optim.Adam(discriminator.parameters(), lr=args.disc_lr, betas=(0.0, 0.9))
+            print('Using Adam')
+        else:
+            optim_gen = optim.SGD(generator.parameters(), lr=args.gen_lr)
+            optim_disc = optim.SGD(discriminator.parameters(), lr=args.disc_lr)
+            print('Using SGD')
+
     lamb = lambda epoch:  max(0, 1-epoch/args.iters)
     lamb1 = lambda epoch:  max(0, 1-epoch/args.iters)
     gen_scheduler = lr_scheduler.LambdaLR(optim_gen, lr_lambda=lamb)
@@ -291,12 +231,7 @@ def main():
         start_epoch = 0
 
         print('starting from epoch {}'.format(start_epoch))
-        
     for epoch in range(start_epoch, args.epochs+start_epoch):
-        if(epoch == start_epoch and args.sync_mode == cfg.SYNC):
-            gen_wdscr, gen_bsize, gen_bhdld = flatten_and_bcast(generator)
-            disc_wdscr, disc_bsize, disc_bhdld = flatten_and_bcast(discriminator)
-            
         generator.train()
         discriminator.train()
         avg_disc_loss = 0
@@ -311,17 +246,12 @@ def main():
                 disc_loss = calculate_disc_gradients(
                     discriminator, generator, real_var, lipschitz_constraint)
                 avg_disc_loss += disc_loss.item()
-                #print("disc_loss ", disc_loss)
                 optim_disc.step()
-                if(args.sync_mode == cfg.SYNC):
-                    allreduce(discriminator, disc_wdscr, disc_bsize, disc_bhdld)
+
             # Train the generator
             gen_loss = calculate_gen_gradients(discriminator, generator, args.batch_size, args.device)
-            #print("gen_loss ",gen_loss)
-            avg_gen_loss += gen_loss.item()
+            avg_gen_loss += gen_loss_doc.item()
             optim_gen.step()
-            if(args.sync_mode == cfg.SYNC):
-                allreduce(generator, gen_wdscr, gen_bsize, gen_bhdld)
             gen_scheduler.step()
             disc_scheduler.step()
 
@@ -414,9 +344,6 @@ def main():
             'is_loss'      : is_list,  
             'epoch_list'    : epoch_list,  
         }, os.path.join('out', 'generator.pth'))
-    
-    if(args.sync_mode != cfg.SINGLE):
-        pyblc.sncBarrier()
-        pyblc.sncFinalizeMPI()
+
 if __name__ == '__main__':
     main()

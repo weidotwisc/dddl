@@ -41,17 +41,21 @@ class SubsetSequentialSampler(data.sampler.Sampler):
         return len(self.indices)
 
 class SpeechHDF5Dataset(data.Dataset):
-    def __init__(self,h5file,seqN,indexFile=None):
-        self.h5file = h5file
+    def __init__(self,h5file_str,seqN,indexFile=None):
+        self.h5file_str = h5file_str
+        self.h5file = None
         self.seqN = seqN
         self.ctxN = 2
         self.logger = logging.getLogger(__name__)
+        self.initFlag = false
         if indexFile is not None:
             with open(indexFile,'rb') as idxF:
                 self.len_ = pickle.load(idxF, encoding='latin1')
                 self.keyL = pickle.load(idxF, encoding='latin1')
                 self.segL = pickle.load(idxF, encoding='latin1')
         else:
+            if(self.initFlag == False):
+                self.weizInit()
             self.len_ = 0
             self.keyL = list()
             self.segL = list()
@@ -73,9 +77,13 @@ class SpeechHDF5Dataset(data.Dataset):
         return
 
     def __len__(self):
+        if(self.initFlag == False):
+            self.weizInit()
         return self.len_
 
     def __getitem__(self, idx):
+        if(self.initFlag == False):
+            self.weizInit()
         if idx >= self.len_:
             raise IndexError
         _start = time.perf_counter()
@@ -168,3 +176,7 @@ class SpeechHDF5Dataset(data.Dataset):
             pickle.dump(self.keyL,idxF,pickle.HIGHEST_PROTOCOL)
             pickle.dump(self.segL,idxF,pickle.HIGHEST_PROTOCOL)
         return
+    
+    def weizInit(self):
+        self.h5file = h5py.File(self.h5file_str,'r')
+        self.initFlag = True

@@ -644,23 +644,13 @@ trainData = cfg.trainData
 heldData = cfg.heldData
 # training data
 logger.debug('Setting up training data access')
-trnF = h5py.File(trainData,'r')
+
+# 2019-07-13, weiz used to open file eagerly , lets try open it lazily to avoid the shameful h5py not process safe problem 
+# trnF = h5py.File(trainData,'r')
+# 2019-07-13
+
 # assume index file is generated separately
-trnD = SpeechHDF5Dataset(trnF,cfg.seqN,cfg.indexFile)
-# if args.part == 0:
-#     step = scramble(cfg.seqN)[args.itr]
-#     indexL = [i for i in range(step,len(trnD),cfg.seqN)]
-#     randL  = [indexL[j] for j in torch.randperm(len(indexL))]
-#     inc = float(len(indexL)) / args.partN
-#     for i in range(args.partN):
-#         beg = int(i * inc)
-#         end = len(indexL) if i == args.partN - 1 else int((i+1)*inc)
-#         partFile = os.path.join(cfg.paramDir,'part.%d'%(i))
-#         with open(partFile,'wb') as partF:
-#             pickle.dump(randL[beg:end],partF,pickle.HIGHEST_PROTOCOL)
-# partFile = os.path.join(cfg.paramDir,'part.%d'%(args.part))
-# with open(partFile,'rb') as partF:
-#     partL = pickle.load(partF)
+trnD = SpeechHDF5Dataset(trainData,cfg.seqN,cfg.indexFile)
 
 # note below is Wei's hack so that we dont write into the same file
 step = scramble(cfg.seqN)[args.itr%cfg.seqN] # 2019-02-18, Wei add %cfg.seqN part so that index is within bound when we try more than 20 epochs

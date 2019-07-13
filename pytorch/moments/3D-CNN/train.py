@@ -77,7 +77,7 @@ def train_epoch(epoch, data_loader, model, criterion, optimizer, opt,
     })
 
     # step 7 checkpointing TODO should all rank-aware learners checkpoint the models
-    if(cfg.sync_mode == cfg.SINGLE):
+    if(cfg.sync_mode == cfg.DPT):
         if epoch % opt.checkpoint == 0:
             save_file_path = os.path.join(opt.result_path,
                                           'save_{}.pth'.format(epoch))

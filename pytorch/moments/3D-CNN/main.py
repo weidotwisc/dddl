@@ -98,6 +98,21 @@ if __name__ == '__main__':
         target_transform = ClassLabel()
         training_data = get_training_set(opt, spatial_transform,
                                          temporal_transform, target_transform)
+        
+        ####
+        #trnS = SubsetSequentialSampler(partL)
+        #quota_per_learner=math.ceil(float(len(partL))/float(cfg.batchN))
+        #logger.info('trnD len: %d, partL len: %d, quota_per_learner: %d', len(trnD), len(partL), quota_per_learner)
+        #trnLoader = DataLoader(trnD,batch_size=cfg.batchN,sampler=trnS,num_workers=1,pin_memory=True)
+        # 2019-07-11  
+        if(cfg.sync_mode == cfg.SYNC):
+            len=len(training_data)
+            randL  = torch.randperm(len)
+            randL_np=np.asarray(randL)
+            if(cfg.rank == 0):
+                
+        
+        ###
         train_loader = torch.utils.data.DataLoader(
             training_data,
             batch_size=opt.batch_size,

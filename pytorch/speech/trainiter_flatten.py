@@ -684,12 +684,13 @@ trnS = SubsetSequentialSampler(partL)
 quota_per_learner=math.ceil(float(len(partL))/float(cfg.batchN))
 logger.info('trnD len: %d, partL len: %d, quota_per_learner: %d', len(trnD), len(partL), quota_per_learner)
 
-trnLoader = DataLoader(trnD,batch_size=cfg.batchN,sampler=trnS,num_workers=1,pin_memory=True)
+trnLoader = DataLoader(trnD,batch_size=cfg.batchN,sampler=trnS,num_workers=3,pin_memory=True)
 
 # held-out data
 logger.debug('Setting up held-out data access')
-hldF = h5py.File(heldData,'r')
-hldD = SpeechHDF5Dataset(hldF,cfg.seqN)
+# 2019-07-13 weiz open file in SpeechHDF5Dataset class
+# hldF = h5py.File(heldData,'r')
+hldD = SpeechHDF5Dataset(heldData,cfg.seqN)
 hldS = SubsetSequentialSampler(hldD.nonoverlapping())
 hldLoader = DataLoader(hldD,batch_size=cfg.batchN,sampler=hldS,num_workers=1,pin_memory=True)
 
@@ -775,8 +776,10 @@ if torch.cuda.is_available():
     
 
 # clean up gracefully
-trnF.close()
-hldF.close()
+# 2019-07-13, weiz we should close h5py file, but i don't know how to ask all forked dataloader processes to close them TODO!!
+#trnF.close()
+#hldF.close()
+# 2019-07-13
 if(sync_mode != 0):
     pyblc.sncBarrier()
     pyblc.sncFinalizeMPI()

@@ -47,20 +47,21 @@ class SpeechHDF5Dataset(data.Dataset):
         self.seqN = seqN
         self.ctxN = 2
         self.logger = logging.getLogger(__name__)
-        self.initFlag = false
+        self.initFlag = False
         if indexFile is not None:
             with open(indexFile,'rb') as idxF:
                 self.len_ = pickle.load(idxF, encoding='latin1')
                 self.keyL = pickle.load(idxF, encoding='latin1')
                 self.segL = pickle.load(idxF, encoding='latin1')
         else:
-            if(self.initFlag == False):
-                self.weizInit()
+            #if(self.initFlag == False):
+            #    self.weizInit()
             self.len_ = 0
             self.keyL = list()
             self.segL = list()
+            _h5file = h5py.File(self.h5file_str,'r')
             ##for spkG in self.h5file.itervalues():
-            for spkG in self.h5file.values():
+            for spkG in _h5file.values():
                 spk = spkG.name
                 ##for name, elt in spkG.iteritems():
                 for name, elt in spkG.items():
@@ -74,11 +75,12 @@ class SpeechHDF5Dataset(data.Dataset):
                     self.keyL.append(self.len_)
                     self.segL.append((spk,uid))
                     self.len_ += frameN - self.seqN + 1
+            _h5file.close()
         return
 
     def __len__(self):
-        if(self.initFlag == False):
-            self.weizInit()
+        #if(self.initFlag == False):
+            #self.weizInit()
         return self.len_
 
     def __getitem__(self, idx):

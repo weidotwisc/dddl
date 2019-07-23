@@ -77,3 +77,21 @@ def init_mpi():
         # os.environ["CUDA_VISIBLE_DEVICES"] = str(gpuid)
         torch.cuda.set_device(gpuid)
         print("torch device set to: "+str(torch.cuda.current_device()))
+        
+def finalize_mpi():
+    pyblc.sncFinalizeMPI()
+    
+# return a sample list divided by _world_size of len size
+def ret_sample_list(_len, epoch_id, _rank, _world_size):
+    # step 1 
+    x_arr = torch.randperm(_len).data.numpy()
+    x_arr_float = x_arr.astype('float32')
+    x_arr_float_ptr = pyblc.auxGetNPAptr(x_arr_float)
+    pyblc.p2p_weiBcast(x_arr_float_ptr, len)
+    x_arr = x_arr_float.astype('int64')
+    partL = x_arr.tolist()
+    _len_per_learner = (_len//_world_size) + 1
+    _len_diff = _len_per_learner*_world_size-_len
+    partL = partL + [partL[i] for i in range(_len_diff)]
+    res = partL[_rank*_len_per_learner: (_rank+1)*_len_per_learner]
+    return res

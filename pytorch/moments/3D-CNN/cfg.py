@@ -1,12 +1,13 @@
 import os
 import pyblc
 import torch
+import torch.utils.data as data
 import numpy as np
 sync_mode = -1 # Wei, added 2019-06-12, default is dpt
 DPT=-1 # it is actually DPT 
-DDPT=-2
-SINGLE=0
-SYNC=1 
+DDPT=-2 # distributed dpt
+SINGLE=0 # single gpu, we may never run this 
+SYNC=1  # PYBLC sync
 
 Nranks=1
 rank=0
@@ -82,6 +83,7 @@ def finalize_mpi():
     pyblc.sncFinalizeMPI()
     
 # return a sample list divided by _world_size of len size
+# @_len total length 
 def ret_sample_list(_len, epoch_id, _rank, _world_size):
     # step 1 
     x_arr = torch.randperm(_len).data.numpy()
@@ -95,3 +97,20 @@ def ret_sample_list(_len, epoch_id, _rank, _world_size):
     partL = partL + [partL[i] for i in range(_len_diff)]
     res = partL[_rank*_len_per_learner: (_rank+1)*_len_per_learner]
     return res
+
+class SubsetSequentialSampler(data.sampler.Sampler):
+    """
+    Samples elements sequentially from a given list of indices.
+
+    Arguments:
+        indices (list): a list of indices
+    """
+
+    def __init__(self, indices):
+        self.indices = indices
+        
+    def __iter__(self):
+        return (self.indices[i] for i in range(len(self.indices)))
+
+    def __len__(self):
+        return len(self.indices)

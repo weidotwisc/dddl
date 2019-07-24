@@ -99,33 +99,36 @@ if __name__ == '__main__':
         training_data = get_training_set(opt, spatial_transform,
                                          temporal_transform, target_transform)
         
-        ####
-        #trnS = SubsetSequentialSampler(partL)
-        #quota_per_learner=math.ceil(float(len(partL))/float(cfg.batchN))
-        #logger.info('trnD len: %d, partL len: %d, quota_per_learner: %d', len(trnD), len(partL), quota_per_learner)
-        #trnLoader = DataLoader(trnD,batch_size=cfg.batchN,sampler=trnS,num_workers=1,pin_memory=True)
-        # 2019-07-11  
-        if(cfg.sync_mode == cfg.SYNC):
-            len=len(training_data)
-            randL  = torch.randperm(len)
-            randL_np=np.asarray(randL)
-            if(cfg.rank == 0):
-                
-        
-        ###
-        train_loader = torch.utils.data.DataLoader(
-            training_data,
-            batch_size=opt.batch_size,
-            shuffle=True,
-            num_workers=opt.n_threads,
-            pin_memory=True)
-        train_logger = Logger(
-            os.path.join(opt.result_path, 'train.log'),
-            ['epoch', 'loss', 'acc', 'lr'])
-        train_batch_logger = Logger(
-            os.path.join(opt.result_path, 'train_batch.log'),
-            ['epoch', 'batch', 'iter', 'loss', 'acc', 'lr'])
-
+        # 2019-07-24 add the sample w/o replacement datasampler for SYNC mode
+        if(cfg.sync_mode == cfg.DPT):
+            train_loader = torch.utils.data.DataLoader(
+                training_data,
+                batch_size=opt.batch_size,
+                shuffle=True,
+                num_workers=opt.n_threads,
+                pin_memory=True)
+            train_logger = Logger(
+                os.path.join(opt.result_path, 'train.log'),
+                ['epoch', 'loss', 'acc', 'lr'])
+            train_batch_logger = Logger(
+                    os.path.join(opt.result_path, 'train_batch.log'),
+                ['epoch', 'batch', 'iter', 'loss', 'acc', 'lr'])
+        elif(cfg.sync_mode == cfg.SYNC):
+            _len = len(training_data)
+            print('data size len: ', _len)
+            epoch_id = -1
+            partL = cfg.ret_sample_list(_len, epoch_id, cfg.rank, cfg.Nranks)
+            trnS = SubsetSequentialSampler(partL)
+            train_loader = DataLoader(training_data,
+                                   batch_size=opt.batch_size,
+                                   sampler=trnS,
+                                   num_workers=opt.n_threads,pin_memory=True)
+            train_logger = Logger(
+                os.path.join(opt.result_path, 'train.log', '.r',str(cfg.rank)),
+                ['epoch', 'loss', 'acc', 'lr'])
+            train_batch_logger = Logger(
+                    os.path.join(opt.result_path, 'train_batch.log', '.r',str(cfg.rank)),
+                ['epoch', 'batch', 'iter', 'loss', 'acc', 'lr'])
         if opt.nesterov:
             dampening = 0
         else:
@@ -173,6 +176,19 @@ if __name__ == '__main__':
         
     for i in range(opt.begin_epoch, opt.n_epochs + 1):
         if not opt.no_train:
+            # added 2019-07-24
+            if(cfg.sync_mode == cfg.SYNC):
+                _len = len(training_data)
+                print('data size len: ', _len)
+                epoch_id = -1
+                partL = cfg.ret_sample_list(_len, epoch_id, cfg.rank, cfg.Nranks)
+                trnS = SubsetSequentialSampler(partL)
+                train_loader = DataLoader(training_data,
+                                   batch_size=opt.batch_size,
+                                   sampler=trnS,
+                                   num_workers=opt.n_threads,pin_memory=True)
+            # end of added 2019-07-24
+            
             train_epoch(i, train_loader, model, criterion, optimizer, opt,
                         train_logger, train_batch_logger)
         if not opt.no_val:

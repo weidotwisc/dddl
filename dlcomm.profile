@@ -73,14 +73,14 @@ then
      
 else
      echo "Default"
-     export MPI_HOME=/usr
+     #export MPI_HOME=/usr
      export MPICXX=${MPI_HOME}/bin/mpicxx
      export MPI_INCL_DIR=${MPI_HOME}/include
      export MPI_LIB_DIR=${MPI_HOME}/lib
-     export CUDA_HOME=/opt/cuda
+     #export CUDA_HOME=/opt/cuda
      export CXX=g++
 fi
 export BLC_PY_OPENMPI=${MPI_HOME}
-export LD_LIBRARY_PATH=${DLCOMM_HOME}/lib:$LD_LIBRARY_PATH
+export LD_LIBRARY_PATH=${DLCOMM_HOME}/lib:${DLCOMM_HOME}/PyBlc:${MPI_HOME}/lib:${NCCL_HOME}/lib:$LD_LIBRARY_PATH
 export LUA_CPATH="$DLCOMM_HOME/lib/?.so;$DLCOMM_HOME/lua/dlcomm/?.so;"$LUA_CPATH
 export LUA_PATH="$DLCOMM_HOME/lua/?/init.lua;"$LUA_PATH

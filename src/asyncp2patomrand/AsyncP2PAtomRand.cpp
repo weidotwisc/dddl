@@ -11,6 +11,7 @@
 #include <time.h>
 #include <math.h>
 #include <stdlib.h>
+#include <assert.h>
 #include "../cuda/CudaUtils.h"
 namespace dlcomm {
 

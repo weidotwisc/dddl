@@ -39,7 +39,7 @@ private:
   int worldSize;
   int elemNum;
   int elemSz;
-  const int *recieverRankArr;
+  int *recieverRankArr;
   int recieversNum;
   void initMPIRelated();
   float *sendBuf; // on CPU

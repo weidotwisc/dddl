@@ -194,7 +194,7 @@ def trainloop(model,optimizer,start_iter,chkpt_save_path, data_path, num_iters, 
     _global_iter=0
     _last_print_cnt=0
     _last_chkpt_cnt=0
-    
+    processed_batches=0
     while(0 == finished):
         for itr in range(start_iter,num_iters):                                           # go through iterations
             if(sync_mode == 8):
@@ -234,7 +234,8 @@ def trainloop(model,optimizer,start_iter,chkpt_save_path, data_path, num_iters, 
                 pyblc.p2p_asyncPullWeights(wdscr,bhdld)
 
             debug_print_weights(model,"before step")
-            optimizer.step()                                                     # applies gradients
+            optimizer.step()                                 
+            processed_batches = processed_batches+1                 
             debug_print_weights(model,"after step")
         
             if sync_mode==1:
@@ -331,6 +332,7 @@ def trainloop(model,optimizer,start_iter,chkpt_save_path, data_path, num_iters, 
         pyblc.sncDistribFloatBuffers(wdscr,bhdld,1.0/Nranks) 
     if sync_mode ==8:
         pyblc.sncAllreducemulti(wdscr,bhdld,1.0/Nranks) # added by Wei 2018-10-05, for decentralized one we average weights in the end
+    print("rank ", rank, " processed ", processed_batches)
     pyblc.ldrFinalize(train_loader);
     return
 

@@ -37,6 +37,6 @@ mkdir -p ./logs
 # evalModel ${parentPath}/32gpu_bs32_epoch90_syncmode3/CHECKPOINTS 1250 90 ./logs/32gpu_bs32_epoch90_syncmode3.eval.log 0 &
 # evalModel ${parentPath}/32gpu_bs32_epoch90_syncmode8/CHECKPOINTS 1250 90 ./logs/32gpu_bs32_epoch90_syncmode8.eval.log 1 &
 # evalModel ${parentPath}/32gpu_bs32_epoch64_syncmode3/CHECKPOINTS 1250 64 ./logs/32gpu_bs32_epoch64_syncmode3.eval.log 2 &
-evalModel ${parentPath}/32gpu_bs32_epoch64_syncmode8/CHECKPOINTS 1250 64 ./logs/32gpu_bs32_epoch64_syncmode8.eval.log 3 &
-
+#evalModel ${parentPath}/32gpu_bs32_epoch64_syncmode8/CHECKPOINTS 1250 64 ./logs/32gpu_bs32_epoch64_syncmode8.eval.log 3 &
+evalModel ${parentPath}/32gpu_bs32_epoch90_syncmode8_rand/CHECKPOINTS 1250 90 ./logs/32gpu_bs32_epoch90_syncmode8_rand.eval.log 1 &
 wait

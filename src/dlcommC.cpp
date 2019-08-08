@@ -21,6 +21,8 @@
 #include <mpi.h>
 #include <stdlib.h>
 #include <assert.h>
+#include <stdlib.h>
+#include <string.h>
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -125,15 +127,24 @@ void syncp2padv_blc_push_weights(float *weights, int elemNum){
 //////////////////
 // ASYNC D-PSGD //
 //////////////////
-//dlcomm::AsyncP2PAtom *asyncP2P; // TODO weiz 2019-08-01 to change back later
-dlcomm::AsyncP2PAtomRand *asyncP2P;
+dlcomm::AsyncP2PAtom *asyncP2P; // TODO weiz 2019-08-01 to change back later
+//dlcomm::AsyncP2PAtomRand *asyncP2P;
 int asyncp2p_total_epochs=0; // 2019-02-01 temporary variables, hold the variables values and use them for the latent initialization calls
 int asyncp2p_mbpe=0;
 void asyncp2p_init(int elemenNum) {
   int rank = getRank();
   int worldSize = getWorldSize();
-  //asyncP2P = new dlcomm::AsyncP2PAtom(rank, worldSize, elemenNum); // TODO weiz 2019-08-01 to change back later
-  asyncP2P = new dlcomm::AsyncP2PAtomRand(rank, worldSize, elemenNum);
+  char *val = getenv("DLCOMM_RAND");
+  if(val!=NULL && strcmp(val, "TRUE") == 0){
+	  asyncP2P = new dlcomm::AsyncP2PAtomRand(rank, worldSize, elemenNum);
+	  printf("asyncp2patomrand is generated \n");
+    }else{
+    		asyncP2P = new dlcomm::AsyncP2PAtom(rank, worldSize, elemenNum); // TODO weiz 2019-08-01 to change back later
+    		printf("asyncp2patom is generated \n");
+    }
+
+
+
 }
 
 void asyncp2p_init_wbuf(float *wBufOnDevice) {

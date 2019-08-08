@@ -9,10 +9,11 @@
 #define SRC_ASYNCP2P_ASYNCP2PATOMRAND_H_
 #include <mpi.h>
 #include <pthread.h>
+#include "../asyncp2patom/AsyncP2PAtom.h"
 #define ASYNCP2PATOMRAND_TAG 4
 namespace dlcomm {
 
-class AsyncP2PAtomRand {
+class AsyncP2PAtomRand : public AsyncP2PAtom {
 public:
   AsyncP2PAtomRand(int rank, int worldSize, int elemNum);
   // at the very beginning, copy the weights from device to wBuf on host

@@ -159,7 +159,7 @@ def trainloop(model,optimizer,start_iter,chkpt_save_path, data_path, num_iters, 
         bhdl = pyblc.sncPrepareCudaHostBuffer(bsize)
         print("prepared host buffer")
         pyblc.sncBroadcastmulti(wdscr,bhdl,1.0)
-    elif sync_mode==6 or sync_mode==8:
+    elif sync_mode==6 or sync_mode ==7 or sync_mode==8:
         wdscr,bsize = bld_descr(model)
         print("Prep buf for number of bytes in parameters "+str(bsize))
         bhdld = pyblc.sncPrepareCudaDevBuffer(bsize)
@@ -230,6 +230,8 @@ def trainloop(model,optimizer,start_iter,chkpt_save_path, data_path, num_iters, 
             if sync_mode==5 and rhdl!=0:
                 pyddl.ddl_retrievereduce(rhdl)
                 pyblc.sncDistribFloatBuffers(wdscr,bhdld,1.0/Nranks)             # spread host buf to dev bufs and scale
+            if sync_mode==7:
+                pyblc.p2p_syncAdvPullWeights(wdscr,bhdld)
             if sync_mode==8:
                 pyblc.p2p_asyncPullWeights(wdscr,bhdld)
 
@@ -260,6 +262,8 @@ def trainloop(model,optimizer,start_iter,chkpt_save_path, data_path, num_iters, 
                 pyblc.sncN2Allreduce(bhdld,bsize/4,0)
                 pyblc.sncDistribBuffers(wdscr,bhdld)
                 scale_parms(model,1.0/Nranks)
+            elif sync_mode==7:
+                pyblc.p2p_syncAdvPushWeights(wdscr, bhdld)
             elif sync_mode==8:
                 pyblc.p2p_asyncPushWeights(wdscr, bhdld)
 

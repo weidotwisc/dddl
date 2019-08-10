@@ -10,6 +10,7 @@
 #include <mpi.h>
 #include <pthread.h>
 #include "../asyncp2patom/AsyncP2PAtom.h"
+#include <stdlib.h>
 #define ASYNCP2PATOMRAND_TAG 4
 namespace dlcomm {
 
@@ -123,7 +124,8 @@ private:
   void recieverMainThdPushWeights(float *weights);
   /*main thread*/
   int logFreq;
-
+  struct drand48_data randBuffer;
+  double randValue;
 };
 
 } /* namespace dlcomm */

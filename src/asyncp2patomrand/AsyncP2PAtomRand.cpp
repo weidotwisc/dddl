@@ -21,7 +21,9 @@ AsyncP2PAtomRand::AsyncP2PAtomRand(int _rank, int _worldSize, int _elemNum)
 
   sender = ((rank % 2 == 1) ? true : false); // odd  rank is sender, even rank is reciever
   /* 2019-07-31 weiz add logic for randomization*/
-  srand(time(NULL));
+  //srand(time(NULL));
+  //srand(_rank); // 2019-08-09, use rank as seed in as time(NULL) seems to return timeofday in secs ,not good for all learners
+  srand48_r(0, &(randBuffer));
   initRecieverRankArr(_worldSize);
   /* 2019-07-31 weiz add logic for randomization*/
   logFreq = 1;
@@ -47,8 +49,12 @@ void AsyncP2PAtomRand::initRecieverRankArr(int _worldSize){
 }
 
 int AsyncP2PAtomRand::pickAReciever(){
-	int idx = rand() % recieversNum;
-	int r = recieverRankArr[idx];
+	//int idx = rand() % recieversNum;
+	//int r = recieverRankArr[idx];
+	drand48_r(&randBuffer, &randValue);
+
+	int dist = 1+((int)randValue%(int)(worldSize/2))*2;
+	int r = (rank + dist) % worldSize;
 	return r;
 }
 

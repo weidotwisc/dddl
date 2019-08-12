@@ -104,6 +104,7 @@ void syncp2padv_init(int elemenNum) {
   char *val = getenv("DLCOMM_RAND");
   if(val!=NULL && strcmp(val, "TRUE") == 0){
 	  syncP2PAdv = new dlcomm::SyncP2PAdvRand(rank, worldSize, elemenNum);
+	  printf("syncp2padvrand is generated\n");
   }else{
 	  syncP2PAdv = new dlcomm::SyncP2PAdv(rank, worldSize, elemenNum);
   }

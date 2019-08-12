@@ -212,7 +212,11 @@ void SyncP2PAdvRand::pickNeighbours(int selfRank, int worldSize, int *leftPtr, i
 	// step 1 generate the random permutation, by using Fisher–Yates shuffle Algorithm
 	for(int i = worldSize -1; i > 0; i--){
 		drand48_r(&randBuffer, &randValue);
-		int idxToSwap = (int) randValue % (i+1); // index is from 0 to i
+		int randValueScaled = randValue*(i+1); // randValueScaled is between 0 to i
+		int idxToSwap = randValueScaled;
+		if(rank == 0){
+			printf("idxToSwap %d \n", idxToSwap);
+		}
 		int temp = randpermArr[i]; // swap randpermArr[i] with randpermArr[idxToSwap]
 		randpermArr[i] = randpermArr[idxToSwap];
 		randpermArr[idxToSwap] = temp;

@@ -24,7 +24,7 @@ public:
 
   /*aggregate weights */
   void pullWeights(float *weights);
-
+  virtual ~SyncP2PAdvRand();
 private:
   int rank;
   int leftRank;
@@ -74,7 +74,7 @@ private:
   void pickNeighbours(int selfRank, int worldSize, int *leftPtr, int *rightPtr);
   void setupCommBeforeIRecv(); // setup comm meta variables before calling into Irecvs
   int *randpermArr;
-  virtual ~SyncP2PAdvRand();
+
 
 };
 

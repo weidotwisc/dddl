@@ -22,7 +22,7 @@ public:
 
   /*aggregate weights */
   void pullWeights(float *weights);
-
+  virtual ~SyncP2PAdv();
 private:
   int rank;
   int leftRank;
@@ -67,7 +67,7 @@ private:
   pthread_mutex_t pullMtx;
   pthread_cond_t pullCV;
   int pullCnt;
-  virtual ~SyncP2PAdv();
+
 };
 
 } /* namespace dlcomm */

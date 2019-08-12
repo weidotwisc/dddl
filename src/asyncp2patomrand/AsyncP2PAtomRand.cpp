@@ -52,8 +52,8 @@ int AsyncP2PAtomRand::pickAReciever(){
 	//int idx = rand() % recieversNum;
 	//int r = recieverRankArr[idx];
 	drand48_r(&randBuffer, &randValue);
-
-	int dist = 1+((int)randValue%(int)(worldSize/2))*2;
+	int randValueScaled = randValue * (int) (worldSize/2); // randValued scaled is [0, worldsize/2-1]
+	int dist = 1+randValueScaled*2; // dist is [1, 3,5,7,worldisze-1]
 	int r = (rank + dist) % worldSize;
 	return r;
 }

@@ -222,7 +222,7 @@ void SyncP2PAdvRand::pickNeighbours(int selfRank, int worldSize, int *leftPtr, i
 		for(int i = 0; i < worldSize; ++i){
 			printf("%d ", randpermArr[i]);
 		}
-		printf("\n")
+		printf("\n");
 	}
 
 	// step 2 find my left neighbor and right neighbor

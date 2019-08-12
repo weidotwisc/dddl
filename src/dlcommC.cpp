@@ -15,6 +15,7 @@
 #include "compression/CC.h"
 #include "syncp2p/SyncP2P.h"
 #include "syncp2padv/SyncP2PAdv.h"
+#include "syncp2padvrand/SyncP2PAdvRand.h"
 #include "utils/OPTIM.h"
 #include "cuda/CudaUtils.h"
 #include <iostream>
@@ -100,7 +101,12 @@ int syncp2padv_init_flag = 0;
 void syncp2padv_init(int elemenNum) {
   int rank = getRank();
   int worldSize = getWorldSize();
-  syncP2PAdv = new dlcomm::SyncP2PAdv(rank, worldSize, elemenNum);
+  char *val = getenv("DLCOMM_RAND");
+  if(val!=NULL && strcmp(val, "TRUE") == 0){
+	  syncP2PAdv = new dlcomm::SyncP2PAdvRand(rank, worldSize, elemenNum);
+  }else{
+	  syncP2PAdv = new dlcomm::SyncP2PAdv(rank, worldSize, elemenNum);
+  }
 }
 void syncp2padv_pull_weights(float *weights) {
   syncP2PAdv->pullWeights(weights);

@@ -96,7 +96,7 @@ void syncp2p_blc_push_pull_weights(float *weights, int elemNum){
 ///////////////////////////////////////////////////
 // SYNC D-PSGD COMMUNICATION/COMPUTATION OVERLAP //
 ///////////////////////////////////////////////////
-dlcomm::SyncP2PAdvRand *syncP2PAdv; // TODO changed back when i figured out the inheritance rule here
+dlcomm::SyncP2PAdv *syncP2PAdv;
 int syncp2padv_init_flag = 0;
 void syncp2padv_init(int elemenNum) {
   int rank = getRank();
@@ -106,7 +106,7 @@ void syncp2padv_init(int elemenNum) {
 	  syncP2PAdv = new dlcomm::SyncP2PAdvRand(rank, worldSize, elemenNum);
 	  printf("syncp2padvrand is generated\n");
   }else{
-	  //syncP2PAdv = new dlcomm::SyncP2PAdv(rank, worldSize, elemenNum);
+	  syncP2PAdv = new dlcomm::SyncP2PAdv(rank, worldSize, elemenNum);
   }
 }
 void syncp2padv_pull_weights(float *weights) {

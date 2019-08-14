@@ -100,14 +100,14 @@ void SyncP2PAdvRand::_pushWeights() {
     if (idx == 0 || idx == 1) {
       // send finished
     		if(idx==0){
-    			printf("r%d sent left r%d\n", rank, leftRank);
+
     		}else{
-    			printf("r%d sent right r%d\n", rank, rightRank);
+
     		}
     } else if (idx == 2) { // got weights from left
-    		printf("r%d recv from left r%d \n", rank, leftRank);
+
     } else { // got weights from right side
-    		printf("r%d recv from right r%d\n", rank, rightRank);
+
     }
     ackedNum++;
   }
@@ -221,20 +221,11 @@ void SyncP2PAdvRand::pickNeighbours(int selfRank, int worldSize, int *leftPtr, i
 		drand48_r(&randBuffer, &randValue);
 		int randValueScaled = randValue*(i+1); // randValueScaled is between 0 to i
 		int idxToSwap = randValueScaled;
-		if(rank == 0){
-			printf("idxToSwap %d \n", idxToSwap);
-		}
 		int temp = randpermArr[i]; // swap randpermArr[i] with randpermArr[idxToSwap]
 		randpermArr[i] = randpermArr[idxToSwap];
 		randpermArr[idxToSwap] = temp;
 	}
-	if(1){
-		printf("randperm: ");
-		for(int i = 0; i < worldSize; ++i){
-			printf("%d ", randpermArr[i]);
-		}
-		printf("\n");
-	}
+
 
 	// step 2 find my left neighbor and right neighbor
 	for(int i =0; i < worldSize; ++i){
@@ -244,17 +235,14 @@ void SyncP2PAdvRand::pickNeighbours(int selfRank, int worldSize, int *leftPtr, i
 			break;
 		}
 	}
-	printf("r%d left:%d right %d\n", rank, leftRank, rightRank);
+
 }
 
 void SyncP2PAdvRand::setupCommBeforeIRecv(){
 	pickNeighbours(rank,  worldSize, &(leftRank), &(rightRank));
-	leftRank = (rank + worldSize - 1) % worldSize;
-	  rightRank = (rank + 1) % worldSize;
 	r1Tag = leftRank;
 	r2Tag = rightRank;
-	//r1Tag = MPI_ANY_TAG;
-	//r2Tag = MPI_ANY_TAG;
+
 }
 
 SyncP2PAdvRand::~SyncP2PAdvRand() {

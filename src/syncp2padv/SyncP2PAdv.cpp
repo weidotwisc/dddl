@@ -60,7 +60,8 @@ void SyncP2PAdv::initPthreadRelated() {
 
 struct push_thd_args {
   SyncP2PAdv *instance;
-  push_thd_args(SyncP2PAdv *_instance) : instance(_instance) {}
+int deviceID;
+  push_thd_args(SyncP2PAdv *_instance, int did) : instance(_instance), deviceID(did) {}
   ~push_thd_args() {
     // do nothing, just reclaim this struct's pointer
   }
@@ -144,13 +145,17 @@ void SyncP2PAdv::commThdBody() {
 void *SyncP2PAdv::staticCommThdHelper(void *voidArgs) {
   push_thd_args *pta = (push_thd_args *)voidArgs;
   SyncP2PAdv *instance = pta->instance;
+  int did = pta->deviceID;
+  CudaUtils::setDevice(did);
   instance->commThdBody();
   delete pta;
   pthread_exit(NULL);
 }
 
 void SyncP2PAdv::startCommThd() {
-  push_thd_args *pta = new push_thd_args(this);
+	int did;
+		CudaUtils::mycudaGetDevice(&did);
+  push_thd_args *pta = new push_thd_args(this, did);
   int pcerr = pthread_create(&commTid, NULL, &(SyncP2PAdv::staticCommThdHelper),
                              (void *)pta);
   if (!pcerr) {

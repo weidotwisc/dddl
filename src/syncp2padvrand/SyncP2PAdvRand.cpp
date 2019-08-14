@@ -99,9 +99,15 @@ void SyncP2PAdvRand::_pushWeights() {
     }
     if (idx == 0 || idx == 1) {
       // send finished
+    		if(idx==0){
+    			printf("r%d sent left r%d\n", rank, leftRank);
+    		}else{
+    			printf("r%d sent right r%d\n", rank, rightRank);
+    		}
     } else if (idx == 2) { // got weights from left
-
+    		printf("r%d recv from left r%d \n", rank, leftRank);
     } else { // got weights from right side
+    		printf("r%d recv from right r%d\n", rank, rightRank);
     }
     ackedNum++;
   }

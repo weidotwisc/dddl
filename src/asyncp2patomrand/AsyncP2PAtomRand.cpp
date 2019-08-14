@@ -55,6 +55,8 @@ int AsyncP2PAtomRand::pickAReciever(){
 	int randValueScaled = randValue * (int) (worldSize/2); // randValued scaled is [0, worldsize/2-1]
 	int dist = 1+randValueScaled*2; // dist is [1, 3,5,7,worldisze-1]
 	int r = (rank + dist) % worldSize;
+	//printf("%d picked %d \n", rank, r);
+	std::cout<<"r"<<rank<<" picked r"<<r<<std::endl;
 	return r;
 }
 
@@ -202,6 +204,8 @@ void AsyncP2PAtomRand::senderThdBody() {
     pthread_cond_signal(&senderPCEmpty);
     pthread_mutex_unlock(&senderPCMtx);
     int recieverRank = pickAReciever();
+    printf("recieverRank for r%d is r%d \n", rank, recieverRank);
+    fflush(stdout); 
     _senderSend(recieverRank);
 
 

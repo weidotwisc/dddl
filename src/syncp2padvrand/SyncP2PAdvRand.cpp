@@ -14,7 +14,7 @@
 namespace dlcomm {
 
 SyncP2PAdvRand::SyncP2PAdvRand(int _rank, int _worldSize, int _elemNum)
-    : SyncP2PAdv(_rank, _worldSize, _elemNum), rank(_rank), worldSize(_worldSize), elemNum(_elemNum) {
+    : rank(_rank), worldSize(_worldSize), elemNum(_elemNum) {
   leftRank = (_rank + _worldSize - 1) % _worldSize;
   rightRank = (_rank + 1) % _worldSize;
   // allocate memory

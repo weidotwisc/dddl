@@ -221,7 +221,7 @@ void SyncP2PAdvRand::pickNeighbours(int selfRank, int worldSize, int *leftPtr, i
 		randpermArr[i] = randpermArr[idxToSwap];
 		randpermArr[idxToSwap] = temp;
 	}
-	if(rank == 0){
+	if(1){
 		printf("randperm: ");
 		for(int i = 0; i < worldSize; ++i){
 			printf("%d ", randpermArr[i]);
@@ -237,6 +237,7 @@ void SyncP2PAdvRand::pickNeighbours(int selfRank, int worldSize, int *leftPtr, i
 			break;
 		}
 	}
+	printf("r%d left:%d right %d\n", rank, leftRank, rightRank);
 }
 
 void SyncP2PAdvRand::setupCommBeforeIRecv(){

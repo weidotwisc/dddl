@@ -248,8 +248,10 @@ void SyncP2PAdvRand::pickNeighbours(int selfRank, int worldSize, int *leftPtr, i
 
 void SyncP2PAdvRand::setupCommBeforeIRecv(){
 	pickNeighbours(rank,  worldSize, &(leftRank), &(rightRank));
-	r1Tag = leftRank;
-	r2Tag = rightRank;
+	//r1Tag = leftRank;
+	//r2Tag = rightRank;
+	r1Tag = MPI_ANY_TAG;
+	r2Tag = MPI_ANY_TAG;
 }
 
 SyncP2PAdvRand::~SyncP2PAdvRand() {

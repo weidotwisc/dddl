@@ -122,6 +122,7 @@ void SyncP2PAdvRand::_pushWeights() {
  * comm thread
  */
 void SyncP2PAdvRand::commThdBody() {
+  printf("[SYNCP2PADVRAND] commThdBody \n");
    setupCommBeforeIRecv(); // added 2019-08-12, after this call, leftRank, r1Tag; rightRank, r2Tag are all properly setup
   // register two Irecvs first
   MPI_Irecv(recvBuf1, elemNum, dType, leftRank, r1Tag, r1Comm, r1Request);

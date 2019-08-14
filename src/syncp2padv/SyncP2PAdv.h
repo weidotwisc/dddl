@@ -16,6 +16,10 @@ namespace dlcomm {
  */
 class SyncP2PAdv {
 public:
+	SyncP2PAdv(){
+		// provide a default constructor so that the inherited class will be happy calling this constructor and doesnt have to call the real parent constructor, which starts
+		// the communication threads
+	}
   SyncP2PAdv(int rank, int worldSize, int elemNum);
   /* send the weights to the neighbors */
   void pushWeights(float *weights);

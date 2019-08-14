@@ -18,6 +18,9 @@ namespace dlcomm {
  */
 class SyncP2PAdvRand : public SyncP2PAdv {
 public:
+	SyncP2PAdvRand():SyncP2PAdv(){
+
+	}
   SyncP2PAdvRand(int rank, int worldSize, int elemNum);
   /* send the weights to the neighbors */
   void pushWeights(float *weights);

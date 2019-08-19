@@ -101,7 +101,7 @@ def main():
     # added 2019-08-19 weiz
     print("args.sync_mode ", args.sync_mode)
     if(args.sync_mode != cfg.SINGLE):
-        init_mpi()
+        cfg.init_mpi()
     
     
     if args.restart is True:
@@ -112,9 +112,9 @@ def main():
             torch.cuda.manual_seed(args.seed)
             np.random.seed(args.seed)
         else:
-            torch.manual_seed(rank)
-            torch.cuda.manual_seed(rank)
-            np.random.seed(rank)
+            torch.manual_seed(cfg.rank)
+            torch.cuda.manual_seed(cfg.rank)
+            np.random.seed(cfg.rank)
         # end of aded 2019-08-19
         fid_list       = []
         is_list        = []
@@ -199,7 +199,7 @@ def main():
         print('starting from epoch {}'.format(start_epoch))
     
     # 2019-08-19, weiz
-    if(args.sync_mode == cfg.SYNC  or args.sync_mode == cfg.DPSGD):
+    if(args.sync_mode == cfg.SYNC  or args.sync_mode == cfg.DPSGD_ADV):
         weiz_wdscr, weiz_bsize, weiz_bhdld = cfg.flatten_and_bcast(generator, discriminator)
     # end of 2019-08-19, weiz
     for epoch in range(start_epoch, args.epochs+start_epoch):
@@ -261,12 +261,12 @@ def main():
             disc_loss = fake_out - real_out + loss_penalty
             disc_loss.backward()
             # 2019-08-19 weiz
-            if(args.sync_mode == cfg.DPSGD):
+            if(args.sync_mode == cfg.DPSGD_ADV):
                 pyblc.p2p_syncAdvPullWeights(weiz_wdscr,weiz_bhdld)
             # end of 2019-08-19 weiz
             optim_all.step()
             # 2019-08-19 weiz
-            if(args.sync_mode== cfg.DPSGD):
+            if(args.sync_mode== cfg.DPSGD_ADV):
                 pyblc.p2p_syncAdvPushWeights(weiz_wdscr, weiz_bhdld)
             # end of 2019-08-19 weiz
             optim_all.zero_grad() 

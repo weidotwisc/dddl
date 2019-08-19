@@ -27,7 +27,7 @@ import torch.backends.cudnn as cudnn
 import torch.optim
 import resnet
 
-num_classes=1000
+num_classes=1000 # 21841 
 print_debug_weights=0
 
 ################################################################################

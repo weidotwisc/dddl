@@ -156,7 +156,7 @@ def flatten_and_bcast(net):
 def scale_parms(model,factor):
     # for name, param in model.state_dict().items():
     for param in model.parameters():
-        if param.requires_grad or True:
+        if param.requires_grad or True: # 2019-08-18, weiz, note we set or True because the set gradients to false when train another model
             param.data.mul_(factor)
             
 def allreduce(net, wdscr, bsize, bhdld):

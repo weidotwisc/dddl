@@ -13,21 +13,24 @@ namespace dlcomm {
 
 class AsyncP2PAtom {
 public:
+	AsyncP2PAtom(){
+		// a default constructor for the child classes' constructors to call into
+	}
   AsyncP2PAtom(int rank, int worldSize, int elemNum);
   // at the very beginning, copy the weights from device to wBuf on host
-  void initWBuf(float *weightsOnDevice);
+  virtual void initWBuf(float *weightsOnDevice); // set all these public methods as public, so that child class will execute their own code
   /* send the weights to the neighbors */
-  void pushWeights(float *weights);
+  virtual void pushWeights(float *weights);
 
   /*aggregate weights */
-  void pullWeights(float *weights);
+  virtual void pullWeights(float *weights);
 
   /* get epoch */
-  int getEpoch();
+  virtual int getEpoch();
   /* get minibatches procsses*/
-  int getMBs(); // added 2019-01-19
-  void setMinibatchPerEpoch(int mbpe);
-  void set_total_epochs(int _t){totalEpochs = _t;}
+  virtual int getMBs(); // added 2019-01-19
+  virtual void setMinibatchPerEpoch(int mbpe);
+  virtual void set_total_epochs(int _t){totalEpochs = _t;}
   virtual ~AsyncP2PAtom();
 
 private:

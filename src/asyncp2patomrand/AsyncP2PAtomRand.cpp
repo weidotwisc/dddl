@@ -16,7 +16,7 @@
 namespace dlcomm {
 
 AsyncP2PAtomRand::AsyncP2PAtomRand(int _rank, int _worldSize, int _elemNum)
-: AsyncP2PAtom(_rank, _worldSize, _elemNum), rank(_rank), worldSize(_worldSize), elemNum(_elemNum), outstanding(0),
+:  rank(_rank), worldSize(_worldSize), elemNum(_elemNum), outstanding(0),
       sendMsgCnt(0) , epoch(1),totalEpochs(1), miniBatch(0),senderExitFlag(false), recieverExitFlag(false), totalMBsRecieved(0) {
 
   sender = ((rank % 2 == 1) ? true : false); // odd  rank is sender, even rank is reciever

@@ -22,10 +22,10 @@ public:
 	}
   SyncP2PAdv(int rank, int worldSize, int elemNum);
   /* send the weights to the neighbors */
-  void pushWeights(float *weights);
+  virtual void pushWeights(float *weights); // weiz 2019-09-09, make it virtual, so the derived class can do lazy binding
 
   /*aggregate weights */
-  void pullWeights(float *weights);
+  virtual void pullWeights(float *weights);
   virtual ~SyncP2PAdv();
 private:
   int rank;

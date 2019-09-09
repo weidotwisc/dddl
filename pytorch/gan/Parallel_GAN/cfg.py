@@ -7,8 +7,7 @@ import numpy as np
 SINGLE=0
 SYNC=1
 DPSGD_ADV=2 
-sync_mode = SINGLE # Wei, added 2019-06-12, default is dpt
-
+sync_mode = SINGLE # Wei, added 2019-06-12, 
 
 Nranks=1
 rank=0

@@ -25,6 +25,7 @@ import time
 from optimistic_adam.optim import OAdam, OSGD
 import cfg
 import pyblc
+import time
 def loop_data_loader(data_loader):
     '''Create an infinitely looping generator for a data loader.'''
 
@@ -202,6 +203,7 @@ def main():
     if(args.sync_mode == cfg.SYNC  or args.sync_mode == cfg.DPSGD_ADV):
         weiz_wdscr, weiz_bsize, weiz_bhdld = cfg.flatten_and_bcast(generator, discriminator)
     # end of 2019-08-19, weiz
+    job_start_time = time.perf_counter()
     for epoch in range(start_epoch, args.epochs+start_epoch):
         generator.train()
         discriminator.train()
@@ -370,6 +372,8 @@ def main():
     # 2019-08-19 weiz 
     if(args.sync_mode != cfg.SINGLE):
         cfg.finalize()
+    job_end_time = time.perf_counter()
+    print("r", cfg.rank, " job takes ", (job_end_time- job_start_time), " sec")
     # end of 2019-08-19 weiz
 if __name__ == '__main__':
     main()

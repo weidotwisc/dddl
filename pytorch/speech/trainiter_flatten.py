@@ -651,6 +651,7 @@ logger.debug('Setting up training data access')
 
 # assume index file is generated separately
 trnD = SpeechHDF5Dataset(trainData,cfg.seqN,cfg.indexFile)
+#trnD = SpeechHDF5Dataset(trainData,cfg.seqN) # weiz 2019-09-11
 
 # note below is Wei's hack so that we dont write into the same file
 step = scramble(cfg.seqN)[args.itr%cfg.seqN] # 2019-02-18, Wei add %cfg.seqN part so that index is within bound when we try more than 20 epochs
@@ -680,10 +681,12 @@ if sync_mode==1 or sync_mode==2 or sync_mode==4 or sync_mode==3 or sync_mode==5 
         partL = partLs[_rank]
 
 # end of Wei's hack
-trnS = SubsetSequentialSampler(partL)
+#trnS = SubsetSequentialSampler(partL)
 quota_per_learner=math.ceil(float(len(partL))/float(cfg.batchN))
 logger.info('trnD len: %d, partL len: %d, quota_per_learner: %d', len(trnD), len(partL), quota_per_learner)
 
+partL = partL+partL+partL # weiz 2019-09-11, weiz, a hack to make dataloader in the end not overkill
+trnS = SubsetSequentialSampler(partL)
 trnLoader = DataLoader(trnD,batch_size=cfg.batchN,sampler=trnS,num_workers=3,pin_memory=True)
 
 # held-out data

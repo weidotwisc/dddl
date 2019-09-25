@@ -110,11 +110,11 @@ void SyncP2PAdvHalfRand::_pushWeights() {
  * comm thread
  */
 void SyncP2PAdvHalfRand::commThdBody() {
-  printf("[SYNCP2PADVRAND] commThdBody \n");
-   setupCommBeforeIRecv(); // added 2019-08-12, after this call, leftRank, r1Tag; rightRank, r2Tag are all properly setup
-  // register two Irecvs first
-  MPI_Irecv(recvBuf1, elemNum, dType, leftRank, r1Tag, r1Comm, r1Request);
-  MPI_Irecv(recvBuf2, elemNum, dType, rightRank, r2Tag, r2Comm, r2Request);
+  printf("[SYNCP2PADVHALFRAND] commThdBody \n");
+   setupCommBeforeIRecv(); // added 2019-08-12, after this call, neighborRank, r1Tag;  are all properly setup
+  // register one Irecv first
+  MPI_Irecv(recvBuf1, elemNum, dType, neighborRank, r1Tag, r1Comm, r1Request);
+
   while (true) {
     // step 1, try push weights out
     pthread_mutex_lock(&pushMtx);
@@ -197,7 +197,7 @@ void SyncP2PAdvHalfRand::pullWeights(float *weights) {
 #pragma omp parallel for
 #endif
   for (int i = 0; i < elemNum; ++i) {
-    wBuf[i] += (recvBuf1[i] + recvBuf2[i]);
+    wBuf[i] += (recvBuf1[i]); // 2019-09-25, weiz, only add one buffer one-sided neighbor
   }
   CudaUtils::memcpyHost2Device(weights, wBuf, elemSz);
   pullCnt--;
@@ -243,9 +243,7 @@ void SyncP2PAdvHalfRand::setupCommBeforeIRecv(){
 SyncP2PAdvHalfRand::~SyncP2PAdvHalfRand() {
   delete[] wBuf;
   delete[] sendBuf1;
-  delete[] sendBuf2;
   delete[] recvBuf1;
-  delete[] recvBuf2;
   delete[] randpermArr;
 }
 

@@ -685,7 +685,8 @@ if sync_mode==1 or sync_mode==2 or sync_mode==4 or sync_mode==3 or sync_mode==5 
 quota_per_learner=math.ceil(float(len(partL))/float(cfg.batchN))
 logger.info('trnD len: %d, partL len: %d, quota_per_learner: %d', len(trnD), len(partL), quota_per_learner)
 
-partL = partL+partL+partL # weiz 2019-09-11, weiz, a hack to make dataloader in the end not overkill
+if(sync_mode==8 or sync_mode==88): # bug fixed, only async mode, we apply this trick
+    partL = partL+partL+partL # weiz 2019-09-11, weiz, a hack to make dataloader in the end not overkill
 trnS = SubsetSequentialSampler(partL)
 trnLoader = DataLoader(trnD,batch_size=cfg.batchN,sampler=trnS,num_workers=3,pin_memory=True)
 

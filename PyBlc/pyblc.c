@@ -785,14 +785,13 @@ pyblc_p2pSyncAdvPullWeights(PyObject *self, PyObject *args){
   numW /= sizeof(float);
   //blcsnc_DeviceSync();
   float scl_factor = 1.0f/syncp2padv_scaling_factor; // weiz, 2019-09-25, we use different scaling factor for half and full
-  if(pyblc_syncp2padv_init_flag != 1){
-    printf("syncp2padv_scaling_factor: %f, scl_factor: %f \n", syncp2padv_scaling_factor, scl_factor);
-  }
   syncp2padv_blc_pull_weights(pBuf, numW); // Wei 2018-09-25, use *blc* interface, which is a unified interface
   if(pyblc_syncp2padv_init_flag == 1){
     blcsnc_FloatDistribGPUTensors(pBuf,cvec,L,scl_factor); // Wei: note we do averaging on CUDA by scl_factor
   }else{
     pyblc_syncp2padv_init_flag = 1;
+    scl_factor = 1.0f/syncp2padv_scaling_factor;
+    printf("syncp2padv_scaling_factor: %f, scl_factor: %f \n", syncp2padv_scaling_factor, scl_factor);
   }
   
   return Py_BuildValue("l", 1);

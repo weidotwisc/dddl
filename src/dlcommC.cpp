@@ -16,6 +16,7 @@
 #include "syncp2p/SyncP2P.h"
 #include "syncp2padv/SyncP2PAdv.h"
 #include "syncp2padvrand/SyncP2PAdvRand.h"
+#include "syncp2padvhalfrand/SyncP2PAdvHalfRand.h"
 #include "utils/OPTIM.h"
 #include "cuda/CudaUtils.h"
 #include <iostream>
@@ -103,13 +104,21 @@ int syncp2padv_init_flag = 0;
 void syncp2padv_init(int elemenNum) {
   int rank = getRank();
   int worldSize = getWorldSize();
-  char *val = getenv("DLCOMM_RAND");
-  if(val!=NULL && strcmp(val, "TRUE") == 0){
-    syncP2PAdv = new dlcomm::SyncP2PAdvRand(rank, worldSize, elemenNum);
-	printf("syncp2padvrand is generated\n");
+  char *randVal = getenv("DLCOMM_RAND");
+  char *halfVal =  getenv("DLCOMM_HALF");
+  if(halfVal != NULL && strcmp(halfVal, "TRUE")==0){ // added 2019-09-25, weiz, simulate only communicate with one side neighbors
+	  syncP2PAdv = new dlcomm::SyncP2PAdvHalfRand(rank, worldSize, elemenNum);
+	  printf("syncp2padvhalfrand is generated\n");
+	  syncp2padv_scaling_factor = 2.0f; // 2019-09-25 weiz, we only need to divide by two in this case
   }else{
-    syncP2PAdv = new dlcomm::SyncP2PAdv(rank, worldSize, elemenNum);
-    printf("syncp2padv is generated\n");
+	  if(randVal!=NULL && strcmp(randVal, "TRUE") == 0){
+		  syncP2PAdv = new dlcomm::SyncP2PAdvRand(rank, worldSize, elemenNum);
+		  printf("syncp2padvrand is generated\n");
+	  }else{
+		  syncP2PAdv = new dlcomm::SyncP2PAdv(rank, worldSize, elemenNum);
+		  printf("syncp2padv is generated\n");
+	  }
+	  syncp2padv_scaling_factor = 3.0f; // 2019-09-25, weiz
   }
 }
 void syncp2padv_pull_weights(float *weights) {

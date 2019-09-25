@@ -36,6 +36,7 @@ void syncp2p_blc_push_pull_weights(float *weights, int elemNum);
 /*************************************************/
 /* SYNC D-PSGD COMMUNICATION/COMPUTATION OVERLAP */
 /*************************************************/
+float syncp2padv_scaling_factor; // added 2019-09-25 so half (talk to one side neighbor) and full (talk to two side neighbor) are different
 void syncp2padv_init(int elementNum);
 void syncp2padv_push_weights(float *weights);
 void syncp2padv_pull_weights(float *weights);

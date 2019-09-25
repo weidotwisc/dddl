@@ -784,7 +784,7 @@ pyblc_p2pSyncAdvPullWeights(PyObject *self, PyObject *args){
     numW += cvec[j];                                                     /* compute number of floats to reduce */
   numW /= sizeof(float);
   //blcsnc_DeviceSync();
-  float scl_factor = 1.0f/3.0f;
+  float scl_factor = 1.0f/syncp2padv_scaling_factor; // weiz, 2019-09-25, we use different scaling factor for half and full
   
   syncp2padv_blc_pull_weights(pBuf, numW); // Wei 2018-09-25, use *blc* interface, which is a unified interface
   if(pyblc_syncp2padv_init_flag == 1){

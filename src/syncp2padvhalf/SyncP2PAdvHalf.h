@@ -31,7 +31,10 @@ public:
   virtual ~SyncP2PAdvHalf();
 private:
   int rank;
+  int leftNeighborRank;
+  int rightNeighborRank;
   int neighborRank;
+  int iters;
   int worldSize;
   int elemNum;
   int elemSz;

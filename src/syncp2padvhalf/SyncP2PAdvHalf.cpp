@@ -16,7 +16,10 @@ namespace dlcomm {
 
 SyncP2PAdvHalf::SyncP2PAdvHalf(int _rank, int _worldSize, int _elemNum)
     : rank(_rank), worldSize(_worldSize), elemNum(_elemNum) {
-	neighborRank = (rank % 2 ==0)?(_rank+1):(_rank-1); // always assume N learners, where N%2==0 and N>=2 for syncp2padv
+	leftNeighborRank = (_rank+_worldSize-1)%_worldSize; // always assume N learners, where N%2==0 and N>=2 for syncp2padv
+	rightNeighborRank = (_rank+1)%_worldSize;
+	neighborRank=(_rank%2 ==0)?rightNeighborRank:leftNeighborRank;
+	iters=0;
   // allocate memory
   elemSz = _elemNum * sizeof(float);
   this->sendBuf1 = new float[_elemNum];
@@ -202,7 +205,20 @@ void SyncP2PAdvHalf::pullWeights(float *weights) {
  * pick the
  */
 void SyncP2PAdvHalf::pickNeighbours(int selfRank, int worldSize, int *neighborPtr){
-  *neighborPtr = neighborRank;
+	if(iters%2==0){
+		if(selfRank%2==0){
+			*neighborPtr = rightNeighborRank;
+		}else{
+			*neighborPtr = leftNeighborRank;
+		}
+	}else{
+		if(selfRank%2==0){
+			*neighborPtr = leftNeighborRank;
+		}else{
+			*neighborPtr = rightNeighborRank;
+		}
+	}
+	iters++;
 }
 
 void SyncP2PAdvHalf::setupCommBeforeIRecv(){

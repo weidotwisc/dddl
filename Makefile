@@ -7,6 +7,10 @@ DLCOMM_SYNCP2P_OBJS := $(DLCOMM_SYNCP2P_SRC:%.cpp=%.o)
 DLCOMM_SYNCP2PADV_SRC := ./src/syncp2padv/SyncP2PAdv.cpp
 DLCOMM_SYNCP2PADV_OBJS := $(DLCOMM_SYNCP2PADV_SRC:%.cpp=%.o)
 
+DLCOMM_SYNCP2PADVHALF_SRC := ./src/syncp2padvhalf/SyncP2PAdvHalf.cpp
+DLCOMM_SYNCP2PADVHALF_OBJS := $(DLCOMM_SYNCP2PADVHALF_SRC:%.cpp=%.o)
+
+
 DLCOMM_SYNCP2PADVRAND_SRC := ./src/syncp2padvrand/SyncP2PAdvRand.cpp
 DLCOMM_SYNCP2PADVRAND_OBJS := $(DLCOMM_SYNCP2PADVRAND_SRC:%.cpp=%.o)
 
@@ -86,6 +90,10 @@ DLCOMMLIB := $(LIBDIR)/libdlcomm.so
 ./src/syncp2padv/%.o: ./src/syncp2padv/%.cpp
 	echo $(DLCOMM_CXXFLAGS)
 	$(MPICXX)  -fpic -shared -c $(DLCOMM_CXXFLAGS) $< -o $@
+	
+./src/syncp2padvhalf/%.o: ./src/syncp2padvhalf/%.cpp
+	echo $(DLCOMM_CXXFLAGS)
+	$(MPICXX)  -fpic -shared -c $(DLCOMM_CXXFLAGS) $< -o $@
 
 ./src/syncp2padvrand/%.o: ./src/syncp2padvrand/%.cpp
 	echo $(DLCOMM_CXXFLAGS)
@@ -135,8 +143,8 @@ DLCOMMLIB := $(LIBDIR)/libdlcomm.so
 
 all:libdlcomm
 
-$(DLCOMMLIB):	$(DLCOMM_OBJS)  $(DLCOMM_SYNCP2P_OBJS) $(DLCOMM_SYNCP2PADV_OBJS) $(DLCOMM_SYNCP2PADVRAND_OBJS) $(DLCOMM_SYNCP2PADVHALFRAND_OBJS) $(DLCOMM_ASYNCP2P_OBJS) $(DLCOMM_ASYNCP2PADV_OBJS) $(DLCOMM_CHORD_OBJS)  $(DLCOMM_ASYNCP2PATOM_OBJS) $(DLCOMM_ASYNCP2PATOMRAND_OBJS) $(DLCOMM_ASYNCP2PATOMSUPER_OBJS) $(DLCOMM_COMPRESSION_OBJS) $(CUDA_OBJS) $(UTILS_OBJS)	$(LIBDIR) 
-	$(MPICXX) -fpic -shared $(DLCOMM_OBJS) $(DLCOMM_SYNCP2P_OBJS) $(DLCOMM_SYNCP2PADV_OBJS) $(DLCOMM_SYNCP2PADVRAND_OBJS) $(DLCOMM_SYNCP2PADVHALFRAND_OBJS) $(DLCOMM_ASYNCP2P_OBJS)  $(DLCOMM_ASYNCP2PADV_OBJS) $(DLCOMM_CHORD_OBJS) $(DLCOMM_ASYNCP2PATOM_OBJS) $(DLCOMM_ASYNCP2PATOMRAND_OBJS) $(DLCOMM_ASYNCP2PATOMSUPER_OBJS) $(DLCOMM_COMPRESSION_OBJS) $(CUDA_OBJS) $(UTILS_OBJS)	 -L${MPI_HOME}/lib -L${MPI_HOME}/lib64 -o $@ $(DLCOMM_LDFLAGS) 
+$(DLCOMMLIB):	$(DLCOMM_OBJS)  $(DLCOMM_SYNCP2P_OBJS) $(DLCOMM_SYNCP2PADV_OBJS) $(DLCOMM_SYNCP2PADVHALF_OBJS) $(DLCOMM_SYNCP2PADVRAND_OBJS) $(DLCOMM_SYNCP2PADVHALFRAND_OBJS) $(DLCOMM_ASYNCP2P_OBJS) $(DLCOMM_ASYNCP2PADV_OBJS) $(DLCOMM_CHORD_OBJS)  $(DLCOMM_ASYNCP2PATOM_OBJS) $(DLCOMM_ASYNCP2PATOMRAND_OBJS) $(DLCOMM_ASYNCP2PATOMSUPER_OBJS) $(DLCOMM_COMPRESSION_OBJS) $(CUDA_OBJS) $(UTILS_OBJS)	$(LIBDIR) 
+	$(MPICXX) -fpic -shared $(DLCOMM_OBJS) $(DLCOMM_SYNCP2P_OBJS) $(DLCOMM_SYNCP2PADV_OBJS) $(DLCOMM_SYNCP2PADVHALF_OBJS) $(DLCOMM_SYNCP2PADVRAND_OBJS) $(DLCOMM_SYNCP2PADVHALFRAND_OBJS) $(DLCOMM_ASYNCP2P_OBJS)  $(DLCOMM_ASYNCP2PADV_OBJS) $(DLCOMM_CHORD_OBJS) $(DLCOMM_ASYNCP2PATOM_OBJS) $(DLCOMM_ASYNCP2PATOMRAND_OBJS) $(DLCOMM_ASYNCP2PATOMSUPER_OBJS) $(DLCOMM_COMPRESSION_OBJS) $(CUDA_OBJS) $(UTILS_OBJS)	 -L${MPI_HOME}/lib -L${MPI_HOME}/lib64 -o $@ $(DLCOMM_LDFLAGS) 
 
 
 $(LIBDIR): $(DLCOMM_OBJS) 
@@ -154,4 +162,4 @@ dlcommtest: $(DLCOMMLIB) $(TEST_OBJS)
 testasync: $(DLCOMMLIB) $(TEST_ASYNC_ATOM_OBJS)
 	$(CXX)  $(TEST_ASYNC_ATOM_OBJS) -o "$@" -L${DLCOMM_HOME}/lib -ldlcomm
 clean:
-	$(RM) -fr dlcommtest ./lib ./include *.o ./src/*.o ./src/syncp2p/*.o ./src/syncp2padv/*.o ./src/syncp2padvrand/*.o ./src/syncp2padvhalfrand/*.o ./src/asyncp2p/*.o ./src/asyncp2padv/*.o ./src/chord/*.o ./src/asyncp2patom/*.o  ./src/asyncp2patomrand/*.o ./src/asyncp2patomsuper/*.o ./src/compression/*.o ./test/*.o ./cuda/*.o ./utils/*.o
+	$(RM) -fr dlcommtest ./lib ./include *.o ./src/*.o ./src/syncp2p/*.o ./src/syncp2padv/*.o ./src/synp2padvhalf/*.o ./src/syncp2padvrand/*.o ./src/syncp2padvhalfrand/*.o ./src/asyncp2p/*.o ./src/asyncp2padv/*.o ./src/chord/*.o ./src/asyncp2patom/*.o  ./src/asyncp2patomrand/*.o ./src/asyncp2patomsuper/*.o ./src/compression/*.o ./test/*.o ./cuda/*.o ./utils/*.o

@@ -202,11 +202,7 @@ void SyncP2PAdvHalf::pullWeights(float *weights) {
  * pick the
  */
 void SyncP2PAdvHalf::pickNeighbours(int selfRank, int worldSize, int *neighborPtr){
-	if(selfRank%2==0){
-		*neighborPtr = selfRank + 1;
-	}else{
-		neighborPtr = selfRank -1;
-	}
+  *neighborPtr = neighborRank;
 }
 
 void SyncP2PAdvHalf::setupCommBeforeIRecv(){

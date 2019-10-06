@@ -35,7 +35,7 @@ namespace dlcomm {
 AsyncP2PAtomSuperRand::AsyncP2PAtomSuperRand(int _rank, int _worldSize, int _elemNum, int _groupSize)
     : worldRank(_rank), worldSize(_worldSize), elemNum(_elemNum), outstanding(0),
       sendMsgCnt(0) , epoch(1),totalEpochs(1), miniBatch(0),senderExitFlag(false), recieverExitFlag(false), totalMBsRecieved(0), groupSize(_groupSize),
-	  rank(-1), leftRank(-1),rightRank(-1), logisticsMasterRank(0){
+	  rank(-1), logisticsMasterRank(0){
 	isSuperLearner = (_rank%_groupSize == 0);
 	initNCCLGrp();
 	initADPSGDGrp(_elemNum);

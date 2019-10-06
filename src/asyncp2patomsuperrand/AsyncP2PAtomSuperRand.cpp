@@ -230,46 +230,20 @@ void AsyncP2PAtomSuperRand::recieverThdBody() {
 
 }
 
-void AsyncP2PAtomSuperRand::_senderSend(int idx) {
-  //if(idx ==0){ return;} 
-  //if(rand()%2 != 0) return;
-  // step 1 send to my neighbour
-  float *sBuf;
-  int dest, tag;
-  MPI_Comm comm;
-  if (idx == 0) {
-    sBuf = sendBuf1;
-    dest = leftRank;
-    tag = s1Tag;
-    comm = s1Comm;
-  } else {
-    sBuf = sendBuf2;
-    dest = rightRank;
-    tag = s2Tag;
-    comm = s2Comm;
-  }
+void AsyncP2PAtomSuperRand::_senderSend(int dstRank) {
+	 float *sBuf = sendBuf;
+	  MPI_Send(sBuf, elemNum, dType, dstRank, ASYNCP2PATOMSUPERRAND_TAG, sComm);
 
-  MPI_Send(sBuf, elemNum, dType, dest, tag, comm);
+	  // step 2 recieve from my neighbour
+	  float *rBuf = recvBuf;
+	  int source = dstRank;
+	  MPI_Status status;
+	  MPI_Recv(rBuf, elemNum, dType, source, ASYNCP2PATOMSUPERRAND_TAG, rComm, &status);
 
-  // step 2 recieve from my neighbour
-  float *rBuf;
-  int source;
-  MPI_Status status;
-  if (idx == 0) {
-    rBuf = recvBuf1;
-    source = leftRank;
-    tag = r1Tag;
-    comm = r1Comm;
-  } else {
-    rBuf = recvBuf2;
-    source = rightRank;
-    tag = r2Tag;
-    comm = r2Comm;
-  }
-  MPI_Recv(rBuf, elemNum, dType, source, tag, comm, &status);
+	  // step 3 average weights
+	  avgWeights(sBuf, rBuf);
 
-  // step 3 average weights
-  avgWeights(sBuf, rBuf);
+
 }
 
 void AsyncP2PAtomSuperRand::senderThdBody() {
@@ -573,13 +547,12 @@ void AsyncP2PAtomSuperRand::setMinibatchPerEpoch(int mbpe){
 AsyncP2PAtomSuperRand::~AsyncP2PAtomSuperRand() {
   if(isSuperLearner){
 	  CudaUtils::mycudaFree(this->wBuf); // even though wBuf is allocated on cpu, we used cuda mem allcoator, so we use cudafree here
-	  delete[] sendBuf1;
-	  delete[] sendBuf2;
-	  delete[] recvBuf1;
-	  delete[] recvBuf2;
+	  delete[] sendBuf;
+	  delete[] recvBuf;
 	  if(sender){
 		  delete [] senderQueueBuf;
 	  }
+	  delete [] recieverRankArr;
   }
 }
 

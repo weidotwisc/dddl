@@ -92,7 +92,7 @@ private:
   /// reciever learner
   void recieverThdBody();
   // sender learner
-  void _senderSend(int idx);
+  void _senderSend(int neighborRank);
   void senderThdBody();
 
   void commThdBody();

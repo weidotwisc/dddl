@@ -141,7 +141,7 @@ void AsyncP2PAtomRand::recieverThdBody() {
   int idx=0;
   MPI_Status status;
   int flag = 0;
-  int toAckNum = 2;
+  int toAckNum = 1; // weiz, fixed 2019-10-05, it was 2 before
   while (true) {
 
 	  //int err = MPI_Waitany(toAckNum, array_of_requests, &idx, &status);

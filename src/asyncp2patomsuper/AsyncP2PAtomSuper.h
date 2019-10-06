@@ -17,21 +17,22 @@ namespace dlcomm {
 
 class AsyncP2PAtomSuper {
 public:
+	AsyncP2PAtomSuper(){}
   AsyncP2PAtomSuper(int rank, int worldSize, int elemNum, int groupSize);
   // at the very beginning, copy the weights from device to wBuf on host
-  void initWBuf(float *weightsOnDevice);
+  virtual void initWBuf(float *weightsOnDevice);
   /* send the weights to the neighbors */
-  void pushWeights(float *weights);
+  virtual void pushWeights(float *weights);
 
   /*aggregate weights */
-  void pullWeights(float *weights);
+  virtual void pullWeights(float *weights);
 
   /* get epoch */
-  int getEpoch();
+  virtual int getEpoch();
   /* get minibatches procsses*/
-  int getMBs(); // added 2019-01-19
-  void setMinibatchPerEpoch(int mbpe);
-  void set_total_epochs(int _t){totalEpochs = _t;}
+  virtual int getMBs(); // added 2019-01-19
+  virtual void setMinibatchPerEpoch(int mbpe);
+  virtual void set_total_epochs(int _t){totalEpochs = _t;}
   virtual ~AsyncP2PAtomSuper();
 
 private:

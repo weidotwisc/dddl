@@ -9,6 +9,7 @@
 #include "asyncp2p/AsyncP2P.h"
 #include "asyncp2patom/AsyncP2PAtom.h"
 #include "asyncp2patomsuper/AsyncP2PAtomSuper.h"
+#include "asyncp2patomsuperrand/AsyncP2PAtomSuperRand.h"
 #include "asyncp2patomrand/AsyncP2PAtomRand.h"
 #include "asyncp2padv/AsyncP2PAdv.h"
 #include "chord/Chord.h"
@@ -224,7 +225,15 @@ void asyncp2psuper_init(int elemenNum, int groupSize) { // device id is set up i
 	// also get gpus per server from OMPI_COMM_WORLD_LOCAL_SIZE  env var
   int rank = getRank();
   int worldSize = getWorldSize();
-  asyncP2PSuper = new dlcomm::AsyncP2PAtomSuper(rank, worldSize, elemenNum, groupSize);
+  char *val = getenv("DLCOMM_RAND");
+  if(val!=NULL && strcmp(val, "TRUE") == 0){
+	  asyncP2PSuper = new dlcomm::AsyncP2PAtomSuperRand(rank, worldSize, elemenNum, groupSize);
+	  printf("asyncp2patomsuperrand is generated \n");
+  }else{
+	  asyncP2PSuper = new dlcomm::AsyncP2PAtomSuper(rank, worldSize, elemenNum, groupSize);
+	  printf("asyncp2patomsuper is generated \n");
+  }
+
 }
 
 void asyncp2psuper_init_wbuf(float *wBufOnDevice) {
@@ -250,7 +259,8 @@ void asyncp2psuper_blc_pull_weights(float *weights, int elemNum, int groupSize){
 		asyncp2psuper_set_minibatch_per_epoch(asyncp2psuper_mbpe);
 		asyncp2psuper_set_total_epochs(asyncp2psuper_total_epochs);
 		int rank = getRank();
-		if(rank % groupSize == 0){
+		if(rank % groupSize == 0){ // further note by weiz 2019-10-05, only super learner is going to call init_wbuf, which will call
+			// the open threads, create send/recv buffers stuff
 			asyncp2psuper_init_wbuf(weights); // 2019-03-17 only super learners set up weights buffer on cpu and start global counter logging comm
 		}
 		asyncp2psuper_init_flag = 1;

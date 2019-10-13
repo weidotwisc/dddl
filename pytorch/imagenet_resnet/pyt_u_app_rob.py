@@ -247,7 +247,7 @@ def trainloop(model,optimizer,start_iter,chkpt_save_path, data_path, num_iters, 
             if sync_mode==22: # added 2019-10-13 , simulating async weights via ddl for now, just use a buffer 
                 pyblc.sncN2Allreduce(bhdld_lastround,int(bsize/4),0)
                 pyblc.sncDistribBuffers(wdscr,bhdld_lastround)
-                scale_parms(net,1.0/Nranks)
+                scale_parms(model,1.0/Nranks)
                 
 
             debug_print_weights(model,"before step")
@@ -286,7 +286,7 @@ def trainloop(model,optimizer,start_iter,chkpt_save_path, data_path, num_iters, 
                 pyblc.sncGatherBuffers(wdscr,bhdld)
                 pyblc.sncN2Allreduce(bhdld,int(bsize/4),0)
                 pyblc.sncDistribBuffers(wdscr,bhdld)
-                scale_parms(net,1.0/Nranks)
+                scale_parms(model,1.0/Nranks)
                 pull_timer_end = time.perf_counter()
             elif sync_mode==22: # added 2019-02-24, simulation of async weights via nccl
                 pyblc.sncGatherBuffers(wdscr,bhdld_lastround)

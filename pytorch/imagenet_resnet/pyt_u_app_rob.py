@@ -178,6 +178,16 @@ def trainloop(model,optimizer,start_iter,chkpt_save_path, data_path, num_iters, 
         bhdld = pyblc.sncPrepareCudaDevBuffer(bsize)
         print("prepared dev buffer")
         pyblc.sncBroadcastmulti(wdscr,bhdld,1.0)
+    elif sync_mode==21: # allreduce via nccl2
+        wdscr,bsize = bld_descr(model)
+        print("Prep buf for number of bytes in parameters "+str(bsize))
+        bhdld = pyblc.sncPrepareCudaDevBuffer(bsize)
+        pyblc.sncBroadcastmulti(wdscr,bhdld,1.0)
+    elif sync_mode==22: # allreduce via nccl2
+        wdscr,bsize = bld_descr(model)
+        print("Prep buf for number of bytes in parameters "+str(bsize))
+        bhdld_lastround = pyblc.sncPrepareCudaDevBuffer(bsize)
+        pyblc.sncBroadcastmulti(wdscr,bhdld_lastround,1.0)
 
     rhdl = 0
     train_loader = CreateLoader(0x13,10,batch_size,data_path,rank,Nranks)
@@ -234,6 +244,11 @@ def trainloop(model,optimizer,start_iter,chkpt_save_path, data_path, num_iters, 
                 pyblc.p2p_syncAdvPullWeights(wdscr,bhdld)
             if sync_mode==8:
                 pyblc.p2p_asyncPullWeights(wdscr,bhdld)
+            if sync_mode==22: # added 2019-10-13 , simulating async weights via ddl for now, just use a buffer 
+                pyblc.sncN2Allreduce(bhdld_lastround,int(bsize/4),0)
+                pyblc.sncDistribBuffers(wdscr,bhdld_lastround)
+                scale_parms(net,1.0/Nranks)
+                
 
             debug_print_weights(model,"before step")
             optimizer.step()                                 
@@ -266,7 +281,15 @@ def trainloop(model,optimizer,start_iter,chkpt_save_path, data_path, num_iters, 
                 pyblc.p2p_syncAdvPushWeights(wdscr, bhdld)
             elif sync_mode==8:
                 pyblc.p2p_asyncPushWeights(wdscr, bhdld)
-
+            elif sync_mode==21: # added 2019-10-13
+                pull_timer_start = time.perf_counter()
+                pyblc.sncGatherBuffers(wdscr,bhdld)
+                pyblc.sncN2Allreduce(bhdld,int(bsize/4),0)
+                pyblc.sncDistribBuffers(wdscr,bhdld)
+                scale_parms(net,1.0/Nranks)
+                pull_timer_end = time.perf_counter()
+            elif sync_mode==22: # added 2019-02-24, simulation of async weights via nccl
+                pyblc.sncGatherBuffers(wdscr,bhdld_lastround)
 
             debug_print_weights(model,"after sync")
 

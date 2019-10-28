@@ -41,14 +41,16 @@ class SubsetSequentialSampler(data.sampler.Sampler):
         return len(self.indices)
 
 class SpeechHDF5Dataset(data.Dataset):
-    def __init__(self,h5file,seqN,indexFile=None):
+    def __init__(self,h5file_str,seqN,indexFile=None):
         self.cachedLab=None
         self.cachedOut=None
         self.cachedFlag=False
-        self.h5file = h5file
+        self.h5file = None
+        self.h5file_str = h5file_str
         self.seqN = seqN
         self.ctxN = 2
         self.logger = logging.getLogger(__name__)
+        self.initFlag = False
         if indexFile is not None:
             with open(indexFile,'rb') as idxF:
                 self.len_ = pickle.load(idxF, encoding='latin1')
@@ -58,8 +60,9 @@ class SpeechHDF5Dataset(data.Dataset):
             self.len_ = 0
             self.keyL = list()
             self.segL = list()
+            _h5file = h5py.File(self.h5file_str, 'r')
             ##for spkG in self.h5file.itervalues():
-            for spkG in self.h5file.values():
+            for spkG in _h5file.values():
                 spk = spkG.name
                 ##for name, elt in spkG.iteritems():
                 for name, elt in spkG.items():
@@ -73,12 +76,15 @@ class SpeechHDF5Dataset(data.Dataset):
                     self.keyL.append(self.len_)
                     self.segL.append((spk,uid))
                     self.len_ += frameN - self.seqN + 1
+            _h5file.close()
         return
 
     def __len__(self):
         return self.len_
 
     def __getitem__(self, idx):
+        if(self.initFlag == False):
+            self.weizInit()
         if((self.cachedFlag != False)):
             return self.cachedOut, self.cachedLab
         if idx >= self.len_:
@@ -176,3 +182,7 @@ class SpeechHDF5Dataset(data.Dataset):
             pickle.dump(self.keyL,idxF,pickle.HIGHEST_PROTOCOL)
             pickle.dump(self.segL,idxF,pickle.HIGHEST_PROTOCOL)
         return
+
+    def weizInit(self):
+        self.h5file = h5py.File(self.h5file_str,'r')
+        self.initFlag = True

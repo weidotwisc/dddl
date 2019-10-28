@@ -1,0 +1,20 @@
+d1	cs-host-f48-sm1
+d2	cs-host-f48-sm2
+d3	cs-host-f48-sm3
+d4	cs-host-f48-sm4
+d5	cs-host-f49-sm1
+d6	cs-host-f49-sm2
+d7	cs-host-f49-sm5
+d8	cs-host-f4a-sm1
+d9	cs-host-f49-sm3
+d10	cs-host-f49-sm4
+d11	cs-host-f49-sm6
+d12	cs-host-f4a-sm3
+d13	cs-host-f4a-sm4
+d14	cs-host-f4a-sm2
+d15	cs-host-f48-sm5	(6 P100s 2 V100s)
+d16	cs-host-f48-sm6
+d17	cs-host-f48-sm7
+d18	cs-host-f4a-sm5 (P100s)
+d19	cs-host-f4a-sm6 
+d20	cs-host-f4a-sm7

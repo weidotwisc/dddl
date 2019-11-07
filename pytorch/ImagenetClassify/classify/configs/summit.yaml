@@ -1,0 +1,38 @@
+TRAIN:
+
+    data_root: /ccs/home/rsferis/project_root/dataset/imagenet22k
+    data_type: imagenet22k
+    model_dir: output/resnext101
+
+    workers: 16
+    batch_size: 32
+    epochs: 40
+    
+    lr_mode : poly
+    base_lr: 1.3
+    warmup_epochs: 2
+    warmup_lr: 0.1
+    targetlr : 0.0
+
+    momentum: 0.9
+    weight_decay: 0.00005
+
+    arch: resnext101_32x8d
+    pretrained: False
+    net_type : small
+    channels : 78
+    nodes : 32
+    graph_model : WS
+    K : 4
+    P : 0.75
+    seed : 1
+
+    print_freq: 100    
+    profiling: False
+
+    resume: True
+    evaluate: False
+    start_epoch: 34
+    checkpoint_path: output/resnext101/model.pth-34
+
+

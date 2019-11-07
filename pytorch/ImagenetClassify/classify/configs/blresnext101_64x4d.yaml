@@ -1,0 +1,38 @@
+TRAIN:
+
+    data_root: /gpfs/wscgpfs02/mmerler/data/imagenet22K
+    data_type: imagenet22k
+    model_dir: output/blresnext101_64x4d
+
+    workers: 16
+    batch_size: 32
+    epochs: 10
+    
+    lr_mode : poly
+    base_lr: 1.3
+    warmup_epochs: 2
+    warmup_lr: 0.1
+    targetlr : 0.0
+
+    momentum: 0.9
+    weight_decay: 0.00005
+
+    arch: blresnext101_64x4d
+    pretrained: False
+    net_type : small
+    channels : 78
+    nodes : 32
+    graph_model : WS
+    K : 4
+    P : 0.75
+    seed : 1
+
+    print_freq: 100    
+    profiling: False
+
+    resume: False
+    evaluate: False
+    start_epoch: 0
+    checkpoint_path: None
+
+

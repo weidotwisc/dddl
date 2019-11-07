@@ -1,0 +1,36 @@
+TRAIN:
+
+    data_root: /gpfs/wscgpfs02/mmerler/data/imagenet22K
+    data_type: imagenet22k
+    model_dir: /gpfs/wscgpfs02/huiwugsa/ImagenetClassify/output/cosine
+
+    workers: 16
+    batch_size: 32
+    epochs: 40
+
+    lr_mode : cosine
+    base_lr: 0.1
+    warmup_epochs: 0
+    warmup_lr: 0.0
+    targetlr : 0.0
+
+    momentum: 0.9
+    weight_decay: 0.00005
+
+    arch: resnext101_32x8d
+    pretrained: False
+    net_type : small
+    channels : 78
+    nodes : 32
+    graph_model : WS
+    K : 4
+    P : 0.75
+    seed : 1
+
+    print_freq: 200    
+    profiling: False
+    evaluate: False
+    resume: True
+    checkpoint_path: /gpfs/wscgpfs02/huiwugsa/ImagenetClassify/output/cosine/model.pth-39
+
+

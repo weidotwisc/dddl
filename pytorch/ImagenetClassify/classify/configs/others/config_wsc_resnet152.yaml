@@ -1,0 +1,38 @@
+TRAIN:
+
+    data_root: /gpfs/wscgpfs02/mmerler/data/imagenet22K
+    data_type: imagenet22k
+    model_dir: /gpfs/wscgpfs02/huiwugsa/ImagenetClassify/output/resnet152
+
+    workers: 16
+    batch_size: 32
+    epochs: 10
+    
+    lr_mode : poly
+    base_lr: 0.1
+    warmup_epochs: 0
+    warmup_lr: 0.0
+    targetlr : 0.0
+
+    momentum: 0.9
+    weight_decay: 0.00005
+
+    arch: resnet152
+    pretrained: False
+    net_type : small
+    channels : 78
+    nodes : 32
+    graph_model : WS
+    K : 4
+    P : 0.75
+    seed : 1
+
+    print_freq: 200    
+    profiling: False
+
+    resume: False
+    evaluate: False
+    start_epoch: 0
+    checkpoint_path: /gpfs/wscgpfs02/huiwugsa/ImagenetClassify/output/poly/model.pth-39
+
+

@@ -1,0 +1,300 @@
+nohup: ignoring input
+Experiment dir : output/exp-temp-20190809-111910
+08/09 11:19:10 AM Working directory = /mnt/glusterfs/GVolStrp1/userhomes/huiwugsa/workspace/ImagenetClassify
+08/09 11:19:10 AM args = Namespace(arch='resnext101_32x8d_wsl', batch_size=256, data='/mnt/glusterfs/GVolStrp1/userhomes/huiwugsa/dataset/imagenet', dist_backend='nccl', dist_url='tcp://192.168.143.77:5001', epochs=4, evaluate=False, finetune_ep0=False, gpu=None, lr=0.1, lr_decay='poly', momentum=0.9, multiprocessing_distributed=True, pretrained=True, print_freq=100, rank=1, resume='', save='output/exp-temp-20190809-111910', seed=None, start_epoch=0, weight_decay=0.0001, workers=96, world_size=4)
+Use GPU: 1 for training
+Initialize process group, backend nccl, init tcp://192.168.143.77:5001, world 32, rank 9
+GPU: 1, set model parallel, using device
+GPU: 1 model moved to gpu
+GPU: 1 created dataset
+GPU: 1, creating train loader
+GPU: 1, created train loader
+GPU: 1, about to start epoch
+GPU: 1, setting train_sampler
+GPU: 1, I just set train_sampler
+Learning rate is 0.100000. Poly decay.
+Using cache found in /mnt/glusterfs/GVolStrp1/userhomes/huiwugsa/.cache/torch/hub/facebookresearch_WSL-Images_master
+Use GPU: 6 for training
+Initialize process group, backend nccl, init tcp://192.168.143.77:5001, world 32, rank 14
+GPU: 6, set model parallel, using device
+GPU: 6 model moved to gpu
+GPU: 6 created dataset
+GPU: 6, creating train loader
+GPU: 6, created train loader
+GPU: 6, about to start epoch
+GPU: 6, setting train_sampler
+GPU: 6, I just set train_sampler
+Learning rate is 0.100000. Poly decay.
+Using cache found in /mnt/glusterfs/GVolStrp1/userhomes/huiwugsa/.cache/torch/hub/facebookresearch_WSL-Images_master
+Use GPU: 4 for training
+Initialize process group, backend nccl, init tcp://192.168.143.77:5001, world 32, rank 12
+GPU: 4, set model parallel, using device
+GPU: 4 model moved to gpu
+GPU: 4 created dataset
+GPU: 4, creating train loader
+GPU: 4, created train loader
+GPU: 4, about to start epoch
+GPU: 4, setting train_sampler
+GPU: 4, I just set train_sampler
+Learning rate is 0.100000. Poly decay.
+Using cache found in /mnt/glusterfs/GVolStrp1/userhomes/huiwugsa/.cache/torch/hub/facebookresearch_WSL-Images_master
+Use GPU: 0 for training
+Initialize process group, backend nccl, init tcp://192.168.143.77:5001, world 32, rank 8
+GPU: 0, set model parallel, using device
+GPU: 0 model moved to gpu
+GPU: 0 created dataset
+GPU: 0, creating train loader
+GPU: 0, created train loader
+GPU: 0, about to start epoch
+GPU: 0, setting train_sampler
+GPU: 0, I just set train_sampler
+Learning rate is 0.100000. Poly decay.
+Using cache found in /mnt/glusterfs/GVolStrp1/userhomes/huiwugsa/.cache/torch/hub/facebookresearch_WSL-Images_master
+Use GPU: 2 for training
+Initialize process group, backend nccl, init tcp://192.168.143.77:5001, world 32, rank 10
+GPU: 2, set model parallel, using device
+GPU: 2 model moved to gpu
+GPU: 2 created dataset
+GPU: 2, creating train loader
+GPU: 2, created train loader
+GPU: 2, about to start epoch
+GPU: 2, setting train_sampler
+GPU: 2, I just set train_sampler
+Learning rate is 0.100000. Poly decay.
+Using cache found in /mnt/glusterfs/GVolStrp1/userhomes/huiwugsa/.cache/torch/hub/facebookresearch_WSL-Images_master
+Use GPU: 5 for training
+Initialize process group, backend nccl, init tcp://192.168.143.77:5001, world 32, rank 13
+GPU: 5, set model parallel, using device
+GPU: 5 model moved to gpu
+GPU: 5 created dataset
+GPU: 5, creating train loader
+GPU: 5, created train loader
+GPU: 5, about to start epoch
+GPU: 5, setting train_sampler
+GPU: 5, I just set train_sampler
+Learning rate is 0.100000. Poly decay.
+Using cache found in /mnt/glusterfs/GVolStrp1/userhomes/huiwugsa/.cache/torch/hub/facebookresearch_WSL-Images_master
+Use GPU: 3 for training
+Initialize process group, backend nccl, init tcp://192.168.143.77:5001, world 32, rank 11
+GPU: 3, set model parallel, using device
+GPU: 3 model moved to gpu
+GPU: 3 created dataset
+GPU: 3, creating train loader
+GPU: 3, created train loader
+GPU: 3, about to start epoch
+GPU: 3, setting train_sampler
+GPU: 3, I just set train_sampler
+Learning rate is 0.100000. Poly decay.
+Using cache found in /mnt/glusterfs/GVolStrp1/userhomes/huiwugsa/.cache/torch/hub/facebookresearch_WSL-Images_master
+Use GPU: 7 for training
+Initialize process group, backend nccl, init tcp://192.168.143.77:5001, world 32, rank 15
+GPU: 7, set model parallel, using device
+GPU: 7 model moved to gpu
+GPU: 7 created dataset
+GPU: 7, creating train loader
+GPU: 7, created train loader
+GPU: 7, about to start epoch
+GPU: 7, setting train_sampler
+GPU: 7, I just set train_sampler
+Learning rate is 0.100000. Poly decay.
+Using cache found in /mnt/glusterfs/GVolStrp1/userhomes/huiwugsa/.cache/torch/hub/facebookresearch_WSL-Images_master
+Epoch: [0][   0/6917]	Time 167.172 (167.172)	Data 135.406 (135.406)	Loss 1.0147e+01 (1.0147e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+Evaluate partial set
+Epoch: [0][   0/6917]	Time 167.523 (167.523)	Data 133.823 (133.823)	Loss 1.0149e+01 (1.0149e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+Evaluate partial set
+Epoch: [0][   0/6917]	Time 167.145 (167.145)	Data 132.895 (132.895)	Loss 1.0262e+01 (1.0262e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+Evaluate partial set
+Epoch: [0][   0/6917]	Time 167.896 (167.896)	Data 136.577 (136.577)	Loss 1.0408e+01 (1.0408e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+Evaluate partial set
+Epoch: [0][   0/6917]	Time 166.797 (166.797)	Data 140.188 (140.188)	Loss 1.0174e+01 (1.0174e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+Evaluate partial set
+Epoch: [0][   0/6917]	Time 167.954 (167.954)	Data 138.109 (138.109)	Loss 1.0195e+01 (1.0195e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+Evaluate partial set
+Epoch: [0][   0/6917]	Time 167.156 (167.156)	Data 135.356 (135.356)	Loss 1.0177e+01 (1.0177e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+Evaluate partial set
+Epoch: [0][   0/6917]	Time 166.265 (166.265)	Data 139.582 (139.582)	Loss 1.0331e+01 (1.0331e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+Evaluate partial set
+Test: [     0/222001]	Time 148.864 (148.864)	Loss 1.1877e+01 (1.1877e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+ * Acc@1 0.000 Acc@5 0.000
+GPU: 3, setting train_sampler
+GPU: 3, I just set train_sampler
+Learning rate is 0.056250. Poly decay.
+Test: [     0/222001]	Time 149.208 (149.208)	Loss 1.1877e+01 (1.1877e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+ * Acc@1 0.000 Acc@5 0.000
+GPU: 5, setting train_sampler
+GPU: 5, I just set train_sampler
+Learning rate is 0.056250. Poly decay.
+Test: [     0/222001]	Time 148.650 (148.650)	Loss 1.1877e+01 (1.1877e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+ * Acc@1 0.000 Acc@5 0.000
+GPU: 7, setting train_sampler
+GPU: 7, I just set train_sampler
+Learning rate is 0.056250. Poly decay.
+Test: [     0/222001]	Time 149.441 (149.441)	Loss 1.1877e+01 (1.1877e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+ * Acc@1 0.000 Acc@5 0.000
+GPU: 4, setting train_sampler
+GPU: 4, I just set train_sampler
+Learning rate is 0.056250. Poly decay.
+Test: [     0/222001]	Time 149.002 (149.002)	Loss 1.1877e+01 (1.1877e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+ * Acc@1 0.000 Acc@5 0.000
+GPU: 6, setting train_sampler
+GPU: 6, I just set train_sampler
+Learning rate is 0.056250. Poly decay.
+Test: [     0/222001]	Time 148.701 (148.701)	Loss 1.1877e+01 (1.1877e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+ * Acc@1 0.000 Acc@5 0.000
+GPU: 2, setting train_sampler
+GPU: 2, I just set train_sampler
+Learning rate is 0.056250. Poly decay.
+Test: [     0/222001]	Time 148.831 (148.831)	Loss 1.1877e+01 (1.1877e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+ * Acc@1 0.000 Acc@5 0.000
+GPU: 1, setting train_sampler
+GPU: 1, I just set train_sampler
+Learning rate is 0.056250. Poly decay.
+Test: [     0/222001]	Time 149.958 (149.958)	Loss 1.1877e+01 (1.1877e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+ * Acc@1 0.000 Acc@5 0.000
+GPU: 0, setting train_sampler
+GPU: 0, I just set train_sampler
+Learning rate is 0.056250. Poly decay.
+Epoch: [1][   0/6917]	Time 148.431 (148.431)	Data 133.721 (133.721)	Loss 9.9274e+00 (9.9274e+00)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+Evaluate partial set
+Epoch: [1][   0/6917]	Time 148.327 (148.327)	Data 143.770 (143.770)	Loss 1.0005e+01 (1.0005e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+Evaluate partial set
+Epoch: [1][   0/6917]	Time 148.896 (148.896)	Data 133.539 (133.539)	Loss 9.9676e+00 (9.9676e+00)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+Evaluate partial set
+Epoch: [1][   0/6917]	Time 149.572 (149.572)	Data 138.962 (138.962)	Loss 9.9646e+00 (9.9646e+00)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+Evaluate partial set
+Epoch: [1][   0/6917]	Time 148.806 (148.806)	Data 143.725 (143.725)	Loss 1.0005e+01 (1.0005e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+Evaluate partial set
+Epoch: [1][   0/6917]	Time 146.171 (146.171)	Data 137.844 (137.844)	Loss 1.0015e+01 (1.0015e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+Evaluate partial set
+Epoch: [1][   0/6917]	Time 149.494 (149.494)	Data 134.023 (134.023)	Loss 9.9629e+00 (9.9629e+00)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+Evaluate partial set
+Epoch: [1][   0/6917]	Time 149.461 (149.461)	Data 147.716 (147.716)	Loss 1.0012e+01 (1.0012e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+Evaluate partial set
+Test: [     0/222001]	Time 143.580 (143.580)	Loss 1.0750e+01 (1.0750e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+ * Acc@1 0.000 Acc@5 0.000
+GPU: 5, setting train_sampler
+GPU: 5, I just set train_sampler
+Learning rate is 0.025000. Poly decay.
+Test: [     0/222001]	Time 143.972 (143.972)	Loss 1.0750e+01 (1.0750e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+ * Acc@1 0.000 Acc@5 0.000
+GPU: 6, setting train_sampler
+GPU: 6, I just set train_sampler
+Learning rate is 0.025000. Poly decay.
+Test: [     0/222001]	Time 144.014 (144.014)	Loss 1.0750e+01 (1.0750e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+ * Acc@1 0.000 Acc@5 0.000
+GPU: 7, setting train_sampler
+GPU: 7, I just set train_sampler
+Learning rate is 0.025000. Poly decay.
+Test: [     0/222001]	Time 144.266 (144.266)	Loss 1.0750e+01 (1.0750e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+ * Acc@1 0.000 Acc@5 0.000
+GPU: 4, setting train_sampler
+GPU: 4, I just set train_sampler
+Learning rate is 0.025000. Poly decay.
+Test: [     0/222001]	Time 144.814 (144.814)	Loss 1.0750e+01 (1.0750e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+ * Acc@1 0.000 Acc@5 0.000
+GPU: 3, setting train_sampler
+GPU: 3, I just set train_sampler
+Learning rate is 0.025000. Poly decay.
+Test: [     0/222001]	Time 144.722 (144.722)	Loss 1.0750e+01 (1.0750e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+ * Acc@1 0.000 Acc@5 0.000
+GPU: 1, setting train_sampler
+GPU: 1, I just set train_sampler
+Learning rate is 0.025000. Poly decay.
+Test: [     0/222001]	Time 145.396 (145.396)	Loss 1.0750e+01 (1.0750e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+ * Acc@1 0.000 Acc@5 0.000
+GPU: 2, setting train_sampler
+GPU: 2, I just set train_sampler
+Learning rate is 0.025000. Poly decay.
+Test: [     0/222001]	Time 143.925 (143.925)	Loss 1.0750e+01 (1.0750e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+ * Acc@1 0.000 Acc@5 0.000
+GPU: 0, setting train_sampler
+GPU: 0, I just set train_sampler
+Learning rate is 0.025000. Poly decay.
+Epoch: [2][   0/6917]	Time 154.983 (154.983)	Data 135.156 (135.156)	Loss 9.9196e+00 (9.9196e+00)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+Evaluate partial set
+Epoch: [2][   0/6917]	Time 155.292 (155.292)	Data 145.891 (145.891)	Loss 9.9410e+00 (9.9410e+00)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+Evaluate partial set
+Epoch: [2][   0/6917]	Time 156.473 (156.473)	Data 137.969 (137.969)	Loss 1.0006e+01 (1.0006e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+Evaluate partial set
+Epoch: [2][   0/6917]	Time 155.937 (155.937)	Data 135.619 (135.619)	Loss 9.9581e+00 (9.9581e+00)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+Evaluate partial set
+Epoch: [2][   0/6917]	Time 156.122 (156.122)	Data 140.790 (140.790)	Loss 9.9038e+00 (9.9038e+00)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+Evaluate partial set
+Epoch: [2][   0/6917]	Time 156.720 (156.720)	Data 136.564 (136.564)	Loss 9.9672e+00 (9.9672e+00)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+Evaluate partial set
+Epoch: [2][   0/6917]	Time 152.343 (152.343)	Data 138.210 (138.210)	Loss 9.9012e+00 (9.9012e+00)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+Evaluate partial set
+Epoch: [2][   0/6917]	Time 156.084 (156.084)	Data 136.933 (136.933)	Loss 9.9716e+00 (9.9716e+00)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+Evaluate partial set
+Test: [     0/222001]	Time 152.614 (152.614)	Loss 1.0138e+01 (1.0138e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+ * Acc@1 0.000 Acc@5 0.000
+GPU: 4, setting train_sampler
+GPU: 4, I just set train_sampler
+Learning rate is 0.006250. Poly decay.
+Test: [     0/222001]	Time 152.711 (152.711)	Loss 1.0138e+01 (1.0138e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+ * Acc@1 0.000 Acc@5 0.000
+GPU: 7, setting train_sampler
+GPU: 7, I just set train_sampler
+Learning rate is 0.006250. Poly decay.
+Test: [     0/222001]	Time 152.688 (152.688)	Loss 1.0138e+01 (1.0138e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+ * Acc@1 0.000 Acc@5 0.000
+GPU: 5, setting train_sampler
+GPU: 5, I just set train_sampler
+Learning rate is 0.006250. Poly decay.
+Test: [     0/222001]	Time 152.811 (152.811)	Loss 1.0138e+01 (1.0138e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+ * Acc@1 0.000 Acc@5 0.000
+GPU: 3, setting train_sampler
+GPU: 3, I just set train_sampler
+Learning rate is 0.006250. Poly decay.
+Test: [     0/222001]	Time 152.813 (152.813)	Loss 1.0138e+01 (1.0138e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+ * Acc@1 0.000 Acc@5 0.000
+GPU: 6, setting train_sampler
+GPU: 6, I just set train_sampler
+Learning rate is 0.006250. Poly decay.
+Test: [     0/222001]	Time 154.661 (154.661)	Loss 1.0138e+01 (1.0138e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+ * Acc@1 0.000 Acc@5 0.000
+GPU: 2, setting train_sampler
+GPU: 2, I just set train_sampler
+Learning rate is 0.006250. Poly decay.
+Test: [     0/222001]	Time 153.234 (153.234)	Loss 1.0138e+01 (1.0138e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+ * Acc@1 0.000 Acc@5 0.000
+GPU: 1, setting train_sampler
+GPU: 1, I just set train_sampler
+Learning rate is 0.006250. Poly decay.
+Test: [     0/222001]	Time 152.649 (152.649)	Loss 1.0138e+01 (1.0138e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+ * Acc@1 0.000 Acc@5 0.000
+GPU: 0, setting train_sampler
+GPU: 0, I just set train_sampler
+Learning rate is 0.006250. Poly decay.
+Epoch: [3][   0/6917]	Time 151.569 (151.569)	Data 138.170 (138.170)	Loss 9.9681e+00 (9.9681e+00)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+Evaluate full set
+Epoch: [3][   0/6917]	Time 152.561 (152.561)	Data 133.773 (133.773)	Loss 1.0016e+01 (1.0016e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+Evaluate full set
+Epoch: [3][   0/6917]	Time 151.601 (151.601)	Data 132.990 (132.990)	Loss 9.9472e+00 (9.9472e+00)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+Evaluate full set
+Epoch: [3][   0/6917]	Time 151.388 (151.388)	Data 139.145 (139.145)	Loss 9.9254e+00 (9.9254e+00)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+Evaluate full set
+Epoch: [3][   0/6917]	Time 151.437 (151.437)	Data 137.616 (137.616)	Loss 9.9818e+00 (9.9818e+00)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+Evaluate full set
+Epoch: [3][   0/6917]	Time 151.394 (151.394)	Data 141.483 (141.483)	Loss 9.9403e+00 (9.9403e+00)	Acc@1   0.00 (  0.00)	Acc@5   3.12 (  3.12)
+Evaluate full set
+Epoch: [3][   0/6917]	Time 152.145 (152.145)	Data 133.064 (133.064)	Loss 9.9978e+00 (9.9978e+00)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+Evaluate full set
+Epoch: [3][   0/6917]	Time 149.118 (149.118)	Data 137.377 (137.377)	Loss 9.9296e+00 (9.9296e+00)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+Evaluate full set
+Test: [     0/222001]	Time 160.580 (160.580)	Loss 1.0104e+01 (1.0104e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+ * Acc@1 0.000 Acc@5 0.000
+Test: [     0/222001]	Time 159.974 (159.974)	Loss 1.0104e+01 (1.0104e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+ * Acc@1 0.000 Acc@5 0.000
+Test: [     0/222001]	Time 159.664 (159.664)	Loss 1.0104e+01 (1.0104e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+ * Acc@1 0.000 Acc@5 0.000
+Test: [     0/222001]	Time 161.533 (161.533)	Loss 1.0104e+01 (1.0104e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+ * Acc@1 0.000 Acc@5 0.000
+Test: [     0/222001]	Time 160.382 (160.382)	Loss 1.0104e+01 (1.0104e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+ * Acc@1 0.000 Acc@5 0.000
+Test: [     0/222001]	Time 159.898 (159.898)	Loss 1.0104e+01 (1.0104e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+ * Acc@1 0.000 Acc@5 0.000
+Test: [     0/222001]	Time 161.028 (161.028)	Loss 1.0104e+01 (1.0104e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+ * Acc@1 0.000 Acc@5 0.000
+Test: [     0/222001]	Time 159.562 (159.562)	Loss 1.0104e+01 (1.0104e+01)	Acc@1   0.00 (  0.00)	Acc@5   0.00 (  0.00)
+ * Acc@1 0.000 Acc@5 0.000

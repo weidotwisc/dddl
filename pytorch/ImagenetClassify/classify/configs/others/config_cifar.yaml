@@ -1,0 +1,36 @@
+TRAIN:
+    data_root: /gpfs/wscgpfs02/mmerler/data/cifar-10/images
+    data_type: cifar-10
+
+    workers: 96
+    batch_size: 768
+    epochs: 30
+    start_epoch: 0
+    print_freq: 10
+
+    lr_mode : poly
+    lr: 0.1
+    warmup_epochs: 0
+    warmup_lr: 0.0
+    targetlr : 0.0
+
+    momentum: 0.9
+    weight_decay: 0.0001
+
+    arch: resnet101
+    net_type : regular
+    channels : 109
+    nodes : 32
+    graph_model : WS
+    K : 4
+    P : 0.75
+    alpha : -1.5
+
+    debug: False
+    evaluate: False
+    profiling: False
+    resume: False
+
+
+TEST:
+    place_holder: None

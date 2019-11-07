@@ -1,0 +1,34 @@
+TRAIN:
+
+    data_root: dataset/data/imagenet
+    data_type: imagenet22k
+    model_dir: output/speedtest
+
+    workers: 16
+    batch_size: 32
+    epochs: 1
+
+    lr_mode : cosine
+    base_lr: 0.1
+    warmup_epochs: 0
+    warmup_lr: 0.0
+    targetlr : 0.0
+
+    momentum: 0.9
+    weight_decay: 0.00005
+
+    arch: RandWireCNN
+    net_type : small
+    channels : 78
+    nodes : 32
+    graph_model : WS
+    K : 4
+    P : 0.75
+    seed : 1
+
+    print_freq: 1
+    model_dir: output/speedtest/checkpoint
+    
+    profiling: False
+
+

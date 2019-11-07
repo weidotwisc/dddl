@@ -1,0 +1,39 @@
+TRAIN:
+    data_root: dataset/data/imagenet
+    data_type: imagenet22k
+    model_dir: output/resnet50
+
+    workers: 160
+    batch_size: 1024
+    epochs: 30
+    start_epoch: 0
+    print_freq: 100
+
+    lr_mode : poly
+    lr: 0.1
+    warmup_epochs: 0
+    warmup_lr: 0.0
+    targetlr : 0.0
+
+    momentum: 0.9
+    weight_decay: 0.0001
+    seed : 1
+
+    arch: resnet50
+    net_type : regular
+    channels : 109
+    nodes : 32
+    graph_model : WS
+    K : 4
+    P : 0.75
+    seed : 1
+    alpha : -1.5
+
+    debug: True
+    evaluate: False
+    profiling: False
+    resume: False
+
+
+TEST:
+    place_holder: None

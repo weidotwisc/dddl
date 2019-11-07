@@ -1,0 +1,6 @@
+# torch
+# torchvision
+# torchnet
+# tensorboardX
+# tensorflow
+# pandas

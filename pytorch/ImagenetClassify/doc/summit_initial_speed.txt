@@ -1,0 +1,25 @@
+summit_log.txt 
+10/17 04:54:01 PM Working directory = /gpfs/alpine/csc366/proj-shared/ImagenetClassify
+10/17 04:54:01 PM args = Namespace(K=4, P=0.75, arch='resnext101_32x8d', base_lr=1.3, batch_size=32, channels=78, checkpoint_path='none', config='classify/configs/summit.yaml', data_root='/ccs/home/rsferis/project_root/dataset/imagenet22k', data_type='imagenet22k', epochs=1, evaluate=False, graph_model='WS', local_rank=None, lr_mode='poly', master_ip='10.134.19.87', model_dir='output/resnext101', momentum=0.9, net_type='small', nodes=32, port=12356, pretrained=False, print_freq=200, profiling=False, rank=0, resume=False, seed=1, start_epoch=0, targetlr=0.0, warmup_epochs=2, warmup_lr=0.1, weight_decay=5e-05, workers=16, world_size=36)
+Enabled distributed training. Rank is 0, word size is 36
+=> creating model 'resnext101_32x8d'
+=> using network resnext101_32x8d 0
+Training from scratch
+param size = 131.494545 MB
+Flops: 16.626G Network Size: 131.495M
+use imagenet 22k
+7082182
+Start training ...  2019-10-17 16:56
+Epoch 0 , start training
+Time elapsed since program is executed 573.7592625617981
+Iter 0 learning rate is 0.1
+Epoch: [0][0/6148]	Time 0.000 (0.000)	Data 420.611 (420.611)	Loss 10.2136 (10.2136)	Prec@1 0.000 (0.000)	Prec@5 0.000 (0.000)
+Epoch: [0][200/6148]	Time 2.768 (12.111)	Data 0.003 (2.105)	Loss 9.4420 (9.6897)	Prec@1 0.087 (0.032)	Prec@5 0.260 (0.158)
+Epoch: [0][400/6148]	Time 2.779 (5.889)	Data 0.028 (1.059)	Loss 9.1506 (9.4755)	Prec@1 0.087 (0.061)	Prec@5 0.434 (0.282)
+Epoch: [0][600/6148]	Time 1.325 (4.621)	Data 0.003 (0.709)	Loss 8.8925 (9.3114)	Prec@1 0.260 (0.091)	Prec@5 1.389 (0.414)
+Epoch: [0][800/6148]	Time 2.835 (4.890)	Data 0.003 (1.162)	Loss 8.6457 (9.1686)	Prec@1 0.087 (0.138)	Prec@5 0.608 (0.578)
+Iter 1000 learning rate is 0.19759271307742354
+Epoch: [0][1000/6148]	Time 2.820 (4.405)	Data 0.006 (0.932)	Loss 8.4945 (9.0342)	Prec@1 0.347 (0.194)	Prec@5 1.649 (0.794)
+Epoch: [0][1200/6148]	Time 2.648 (4.087)	Data 0.009 (0.778)	Loss 8.1696 (8.9053)	Prec@1 0.781 (0.269)	Prec@5 2.517 (1.055)
+Epoch: [0][1400/6148]	Time 2.470 (3.872)	Data 0.003 (0.668)	Loss 8.0049 (8.7796)	Prec@1 0.694 (0.355)	Prec@5 3.646 (1.356)
+Epoch: [0][1600/6148]	Time 2.337 (3.708)	Data 0.008 (0.586)	Loss 7.7603 (8.6631)	Prec@1 1.042 (0.459)	Prec@5 4.253 (1.678)

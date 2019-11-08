@@ -220,8 +220,8 @@ def main():
         print(len(train_dataset)) 
         
     #train_sampler = DistributedSampler(train_dataset)
-    train_sampler = DistributedSampler(train_dataset, rank=cfg.rank) # weiz 2019-11-06, add the rank part
-    val_sampler = DistributedSampler(val_dataset, rank=cfg.rank)
+    train_sampler = DistributedSampler(train_dataset, num_replicas=cfg.Nranks, rank=cfg.rank) # weiz 2019-11-06, add the rank part
+    val_sampler = DistributedSampler(val_dataset, num_replicas=cfg.Nranks, rank=cfg.rank)
 
     train_loader = DataLoader(
         train_dataset, batch_size=args.batch_size, shuffle=False,
@@ -312,9 +312,9 @@ def train(train_loader, model, criterion, optimizer, lr_scheduler, epoch, writer
         # measure accuracy and record loss
         prec1, prec5 = accuracy(output, target, topk=(1, 5))
         
-        losses.update(loss, input.size(0)) # weiz 2019-11-06
-        top1.update(prec1, input.size(0))
-        top5.update(prec5, input.size(0))
+        losses.update(loss.item(), input.size(0)) # weiz 2019-11-06
+        top1.update(prec1.item(), input.size(0))
+        top5.update(prec5.item(), input.size(0))
         
         #reduced_loss = loss.data.clone()
         #reduced_prec1 = prec1.clone() / world_size
@@ -343,8 +343,13 @@ def train(train_loader, model, criterion, optimizer, lr_scheduler, epoch, writer
         
         t_step = time.time()  - end # <<<< <<<< <<<< <<<<<<<< <<<< 
 
-        allreduce(model) # weiz 2019-11-06 added
+        cfg.allreduce(model) # weiz 2019-11-06 added
         t_avg_grad = time.time()  - end # <<<< <<<< <<<< <<<<<<<< <<<< 
+
+        
+
+        if i>100:
+            batch_time.update(time.time() - end)
 
         end = time.time()
 

@@ -8,6 +8,8 @@
 #ifndef SRC_SYNCP2P_SYNCP2P_H_
 #define SRC_SYNCP2P_SYNCP2P_H_
 #include <mpi.h>
+#include "../utils/Timer.h"
+#define WEIZ_PROFILING 1
 namespace dlcomm {
 
 class SyncP2P {
@@ -45,6 +47,14 @@ private:
   MPI_Comm r2Comm;
   MPI_Request *r2Request;
   int r2Tag;
+
+#ifdef WEIZ_PROFILING
+  Timer d2hTimer;
+  Timer sndTimer;
+  Timer sumTimer;
+  Timer h2dTimer;
+  Timer irecvTimer;
+#endif
 };
 
 } /* namespace dlcomm */

@@ -1,0 +1,26 @@
+#ifndef __SRC_UTILS_TIMER_H
+#define __SRC_UTILS_TIMER_H
+#include<string>
+#include <time.h>
+#include <vector>
+namespace dlcomm{
+class Timer{
+public:
+  Timer(){}
+	Timer(std::string name, int rank);
+	void tic();
+	void toc();
+	void report();
+	void reportAll();
+private:
+	std::string name;
+	double value;
+	int rank;
+	struct timespec ts;
+	struct timespec te;
+
+	std::vector<double> resList;
+};
+}
+
+#endif

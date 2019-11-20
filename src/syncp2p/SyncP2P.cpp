@@ -8,8 +8,10 @@
 #include "SyncP2P.h"
 #include <iostream>
 #include <mpi.h>
-
+#include <chrono>
 #include "../cuda/CudaUtils.h"
+
+
 namespace dlcomm {
 
 SyncP2P::SyncP2P(int _rank, int _worldSize, int _elemNum)
@@ -25,6 +27,13 @@ SyncP2P::SyncP2P(int _rank, int _worldSize, int _elemNum)
   this->wBuf = new float[_elemNum];
 
   initMPIRelated();
+#ifdef WEIZ_PROFILING
+  d2hTimer = new Timer(std::string("d2h"), rank);
+  sndTimer = new Timer(std::string("snd"), rank);
+  sumTimer = new Timer(std::string("sum"), rank);
+  h2dTimer = new Timer (std::string("h2d"), rank);
+  irecvTimer = new Timer(std::string("irecv"), rank);
+#endif
 }
 
 // we will need a better communicator scheme
@@ -57,9 +66,21 @@ SyncP2P::~SyncP2P() {
 }
 
 void SyncP2P::pushAndPullWeights(float *weights) {
+#ifdef WEIZ_PROFILING
+  d2hTimer->tic();
+#endif
   CudaUtils::memcpyDevice2Host(wBuf, weights, elemSz);
   CudaUtils::memcpyDevice2Host(sendBuf1, weights, elemSz);
   CudaUtils::memcpyDevice2Host(sendBuf2, weights, elemSz);
+
+#ifdef WEIZ_PROFILING
+   d2hTimer->toc();
+#endif
+
+
+#ifdef WEIZ_RPOFILING
+  sndTimer->tic();
+#endif
   // send to the left rank
   MPI_Isend(sendBuf1, elemNum, dType, leftRank, s1Tag, s1Comm, s1Request);
   // send to the right rank
@@ -82,15 +103,39 @@ void SyncP2P::pushAndPullWeights(float *weights) {
     }
     ackedNum++;
   }
+#ifdef WEIZ_PROFILING
+  sndTimer->toc();
+#endif
+
+#ifdef WEIZ_PROFILING
+  	  sumTimer->tic();
+#endif
 #ifndef __APPLE__
 #pragma omp parallel for
 #endif
   for (int i = 0; i < elemNum; ++i) {
     wBuf[i] += recvBuf1[i] + recvBuf2[i];
   }
+#ifdef WEIZ_PROFILING
+  	  sumTimer->toc();
+#endif
+
+#ifdef WEIZ_PROFILING
+  	  h2dTimer->tic();
+#endif
   CudaUtils::memcpyHost2Device(weights, wBuf, elemSz);
+#ifdef WEIZ_PROFILING
+  	  h2dTimer->toc();
+#endif
+
+#ifdef WEIZ_PROFILING
+  	  irecvTimer->tic();
+#endif
   MPI_Irecv(recvBuf1, elemNum, dType, leftRank, r1Tag, r1Comm, r1Request);
   MPI_Irecv(recvBuf2, elemNum, dType, rightRank, r2Tag, r2Comm, r2Request);
+#ifdef WEIZ_PROFILING
+  	 irecvTimer->toc();
+#endif
   //MPI_Barrier(MPI_COMM_WORLD);
 }
 } /* namespace dlcomm */

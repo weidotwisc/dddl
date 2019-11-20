@@ -1,7 +1,7 @@
 #include"Timer.h"
 #include<iostream>
 namespace dlcomm{
-	Timer::Timer(std::string _name, int rank =0):name(_name), rank(rank),value(0.0){
+	Timer::Timer(std::string _name, int rank):name(_name), rank(rank),value(0.0){
 
 	}
 	void Timer::tic(){

@@ -6,7 +6,8 @@
 namespace dlcomm{
 class Timer{
 public:
-	Timer(std::string name, int rank=0);
+  Timer(){}
+	Timer(std::string name, int rank);
 	void tic();
 	void toc();
 	void report();

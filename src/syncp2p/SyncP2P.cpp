@@ -28,11 +28,11 @@ SyncP2P::SyncP2P(int _rank, int _worldSize, int _elemNum)
 
   initMPIRelated();
 #ifdef WEIZ_PROFILING
-  d2hTimer("d2h");
-  sndTimer("snd");
-  sumTimer("sum");
-  h2dTimer("h2d");
-  irecvTimer("irecv");
+  d2hTimer = new Timer(std::string("d2h"), rank);
+  sndTimer = new Timer(std::string("snd"), rank);
+  sumTimer = new Timer(std::string("sum"), rank);
+  h2dTimer = new Timer (std::string("h2d"), rank);
+  irecvTimer = new Timer(std::string("irecv"), rank);
 #endif
 }
 
@@ -67,19 +67,19 @@ SyncP2P::~SyncP2P() {
 
 void SyncP2P::pushAndPullWeights(float *weights) {
 #ifdef WEIZ_PROFILING
-  d2hTimer.tic();
+  d2hTimer->tic();
 #endif
   CudaUtils::memcpyDevice2Host(wBuf, weights, elemSz);
   CudaUtils::memcpyDevice2Host(sendBuf1, weights, elemSz);
   CudaUtils::memcpyDevice2Host(sendBuf2, weights, elemSz);
 
 #ifdef WEIZ_PROFILING
-   d2hTimer.toc();
+   d2hTimer->toc();
 #endif
 
 
 #ifdef WEIZ_RPOFILING
-  sndTimer.tic();
+  sndTimer->tic();
 #endif
   // send to the left rank
   MPI_Isend(sendBuf1, elemNum, dType, leftRank, s1Tag, s1Comm, s1Request);
@@ -104,11 +104,11 @@ void SyncP2P::pushAndPullWeights(float *weights) {
     ackedNum++;
   }
 #ifdef WEIZ_PROFILING
-  sndTimer.toc();
+  sndTimer->toc();
 #endif
 
 #ifdef WEIZ_PROFILING
-  	  sumTimer.tic();
+  	  sumTimer->tic();
 #endif
 #ifndef __APPLE__
 #pragma omp parallel for
@@ -117,24 +117,24 @@ void SyncP2P::pushAndPullWeights(float *weights) {
     wBuf[i] += recvBuf1[i] + recvBuf2[i];
   }
 #ifdef WEIZ_PROFILING
-  	  sumTimer.toc();
+  	  sumTimer->toc();
 #endif
 
 #ifdef WEIZ_PROFILING
-  	  h2dTimer.tic();
+  	  h2dTimer->tic();
 #endif
   CudaUtils::memcpyHost2Device(weights, wBuf, elemSz);
 #ifdef WEIZ_PROFILING
-  	  h2dTimer.toc();
+  	  h2dTimer->toc();
 #endif
 
 #ifdef WEIZ_PROFILING
-  	  irecvTimer.tic();
+  	  irecvTimer->tic();
 #endif
   MPI_Irecv(recvBuf1, elemNum, dType, leftRank, r1Tag, r1Comm, r1Request);
   MPI_Irecv(recvBuf2, elemNum, dType, rightRank, r2Tag, r2Comm, r2Request);
 #ifdef WEIZ_PROFILING
-  	 irecvTimer.toc();
+  	 irecvTimer->toc();
 #endif
   //MPI_Barrier(MPI_COMM_WORLD);
 }

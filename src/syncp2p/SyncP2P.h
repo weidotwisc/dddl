@@ -49,11 +49,11 @@ private:
   int r2Tag;
 
 #ifdef WEIZ_PROFILING
-  Timer d2hTimer;
-  Timer sndTimer;
-  Timer sumTimer;
-  Timer h2dTimer;
-  Timer irecvTimer;
+  Timer *d2hTimer;
+  Timer *sndTimer;
+  Timer *sumTimer;
+  Timer *h2dTimer;
+  Timer *irecvTimer;
 #endif
 };
 

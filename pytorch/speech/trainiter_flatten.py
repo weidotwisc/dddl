@@ -75,7 +75,7 @@ iter_timer_stats = []
 ## set up mpi rank and gpuid
 if(sync_mode !=0): # 2019-03-23, add support for single gpu run
     pyblc.sncInitMPI("dummystring")
-    rank = pyblc.sncQRank()8
+    rank = pyblc.sncQRank()
     Nranks = pyblc.sncQNranks()
     print('rank:'+str(rank)+' Nranks:'+str(Nranks))
     _rank=rank

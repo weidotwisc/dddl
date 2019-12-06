@@ -25,8 +25,6 @@ SyncP2P::SyncP2P(int _rank, int _worldSize, int _elemNum)
   this->recvBuf1 = new float[_elemNum];
   this->recvBuf2 = new float[_elemNum];
   this->wBuf = new float[_elemNum];
-
-  initMPIRelated();
 #ifdef WEIZ_PROFILING
   d2hTimer = new Timer(std::string("d2h"), rank);
   sndTimer = new Timer(std::string("snd"), rank);
@@ -34,6 +32,8 @@ SyncP2P::SyncP2P(int _rank, int _worldSize, int _elemNum)
   h2dTimer = new Timer (std::string("h2d"), rank);
   irecvTimer = new Timer(std::string("irecv"), rank);
 #endif
+
+  initMPIRelated();
 }
 
 // we will need a better communicator scheme
@@ -78,7 +78,7 @@ void SyncP2P::pushAndPullWeights(float *weights) {
 #endif
 
 
-#ifdef WEIZ_RPOFILING
+#ifdef WEIZ_PROFILING
   sndTimer->tic();
 #endif
   // send to the left rank

@@ -6,7 +6,7 @@
 namespace dlcomm{
 class Timer{
 public:
-  Timer(){}
+  Timer(){ rank =0; value =0.0; }
 	Timer(std::string name, int rank);
 	void tic();
 	void toc();
@@ -18,7 +18,7 @@ private:
 	int rank;
 	struct timespec ts;
 	struct timespec te;
-
+	
 	std::vector<double> resList;
 };
 }

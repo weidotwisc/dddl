@@ -12,7 +12,7 @@ import os
 import argparse
 
 from models import *
-from utils import progress_bar
+#from utils import progress_bar
 
 import cfg
 
@@ -20,13 +20,13 @@ parser = argparse.ArgumentParser(description='PyTorch CIFAR10 Training')
 parser.add_argument('--lr', default=0.1, type=float, help='learning rate')
 parser.add_argument('--resume', '-r', action='store_true', help='resume from checkpoint')
 ## weiz 2019-12-09 starts to add stuff
-parser.add_argument('--syncmode', type=str, help='0:single;1:DataParallelTable;2:SYNC;3:dpsgd_adv;4:adpsgd')
+parser.add_argument('--syncmode', type=int, help='0:single;1:DataParallelTable;2:SYNC;3:dpsgd_adv;4:adpsgd')
 parser.add_argument('--epochs', default=200, type=int,help='epochs')
 parser.add_argument('--bs', default=128, type=int, help='batch size per gpu')
 ## weiz 2019-12-09
 args = parser.parse_args()
 
-cfg.init_mpi() # weiz, 2019-12-15, step 1, init cfg
+cfg.init(args.syncmode) # weiz, 2019-12-15, step 1, init cfg
 
 device = 'cuda' if torch.cuda.is_available() else 'cpu'
 best_acc = 0  # best test accuracy
@@ -109,9 +109,9 @@ def train(epoch):
         _, predicted = outputs.max(1)
         total += targets.size(0)
         correct += predicted.eq(targets).sum().item()
-
-        progress_bar(batch_idx, len(trainloader), 'Loss: %.3f | Acc: %.3f%% (%d/%d)'
-            % (train_loss/(batch_idx+1), 100.*correct/total, correct, total))
+        if(cfg.rank==0):
+            print('[%d/%d]Loss: %.3f | Acc: %.3f%% (%d/%d)'
+                  % (batch_idx+1, len(trainloader), train_loss/(batch_idx+1), 100.*correct/total, correct, total))
 
 def test(epoch):
     global best_acc
@@ -153,7 +153,7 @@ def test(epoch):
     #    best_acc = acc
 
 
-for epoch in range(start_epoch, start_epoch+200):
+for epoch in range(start_epoch, start_epoch+args.epochs):
     train(epoch)
     test(epoch)
 

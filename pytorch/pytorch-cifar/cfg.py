@@ -103,6 +103,7 @@ def init(_syncmode=SINGLE):
     global Nranks
     global gpuid
     sync_mode = _syncmode
+    print("sync_mode", sync_mode)
     if(blc_ignored(sync_mode)):
         return
     print("init mpi ...")

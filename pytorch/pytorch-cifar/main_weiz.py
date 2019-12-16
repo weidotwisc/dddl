@@ -89,9 +89,21 @@ if args.resume:
 criterion = nn.CrossEntropyLoss()
 optimizer = optim.SGD(net.parameters(), lr=args.lr, momentum=0.9, weight_decay=5e-4)
 
+
+def adjust_learning_rate(optimizer, epoch):
+    if(epoch!=150 and epoch!=250):
+        return
+    if(epoch == 150):
+        args.lr = args.lr / 10;
+    elif(epoch == 250):
+        args.lr = args.lr / 10; 
+    for param_group in optimizer.param_groups:
+        param_group['lr'] = args.lr
+
 # Training
 def train(epoch):
     print('\nEpoch: %d' % epoch)
+    adjust_learning_rate(optimizer, epoch)
     net.train()
     train_loss = 0
     correct = 0

@@ -309,7 +309,7 @@ def epoch(net,optimizer,criterion,source):
             
             
             if(iter == 1 and (sync_mode==10 or sync_mode==11 or sync_mode==12 or sync_mode == 13 or sync_mode == 14 or 
-                              sync_mode ==15 or sync_mode==16)): # added by Wei 2019-12-19
+                              sync_mode ==15 or sync_mode==16)): # added by Wei 2018-12-19
                 _gParams,_gGrad=get_parameters(net)
                 _gElmnum = torch.numel(_gParams)
                 logger.debug("rank{} _gParams.data_ptr():{}, _gParams.storage().data_ptr():{}, _gElmnum{}".format(_rank, _gParams.data_ptr(), _gParams.storage().data_ptr(), _gElmnum))

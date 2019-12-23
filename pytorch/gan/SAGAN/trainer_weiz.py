@@ -365,7 +365,7 @@ class Trainer(object):
             else:
                 print(self.G)
                 print(self.D)
-            if 'cuda' in self.device.type and self.config.parallel:# and torch.cuda.device_count() > 1:
+            if 'cuda' in self.device.type and self.config.parallel and (self.confg.sync_mode==cfg.DPT):# and torch.cuda.device_count() > 1: weiz 2019-12-23
                 self.G = nn.DataParallel(self.G)
                 self.D = nn.DataParallel(self.D)
 

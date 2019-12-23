@@ -51,7 +51,10 @@ class Trainer(object):
         #self.data_iter = iter(self.dataloader)
 
         # Build G and D
-        self.get_inception_metrics = prepare_inception_metrics(self.config.stats, False, self.G.module, self.config.batch_size, self.config.z_dim, 'cuda')
+        if(config.sync_mode== cfg.DPT): # weiz 2019-12-23
+            self.get_inception_metrics = prepare_inception_metrics(self.config.stats, False, self.G.module, self.config.batch_size, self.config.z_dim, 'cuda')
+        else:
+            self.get_inception_metrics = prepare_inception_metrics(self.config.stats, False, self.G, self.config.batch_size, self.config.z_dim, 'cuda')
         if self.config.adv_loss == 'dcgan':
             self.criterion = nn.BCELoss()
 

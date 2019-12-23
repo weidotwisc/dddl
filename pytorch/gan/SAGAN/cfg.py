@@ -113,13 +113,13 @@ def init(_sync_mode=DPT):
     print("Nranks in init_mpi ", Nranks)
     if "OMPI_COMM_WORLD_LOCAL_RANK" in os.environ:
         locrank = int(os.environ["OMPI_COMM_WORLD_LOCAL_RANK"])
-        print("Setting device to "+str(locrank))
+        #print("Setting device to "+str(locrank))
         gpuid = locrank
         # print("setting cuda visible devices to "+str(gpuid))
         # os.environ["CUDA_VISIBLE_DEVICES"] = str(gpuid)
         torch.cuda.set_device(gpuid)
         print("torch device set to: "+str(torch.cuda.current_device()))
-        random.seed(self.config.manual_seed)
+        random.seed(rank)
         torch.manual_seed(rank)
         torch.cuda.manual_seed(rank)
         np.random.seed(rank)

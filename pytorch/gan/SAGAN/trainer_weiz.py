@@ -59,9 +59,7 @@ class Trainer(object):
             self.criterion = nn.BCELoss()
 
     def train(self):
-        # step 1 weiz 2019-12-23
-        cfg.init(self.config.sync_mode)
-        # end of step 1
+        
         # Seed
         if(cfg.blc_ignored(self.config.sync_mode)): # weiz 2019-12-23
             np.random.seed(self.config.manual_seed)
@@ -117,6 +115,8 @@ class Trainer(object):
         #for self.step in range(self.start, self.config.total_step):
 
         for _, (x, y) in enumerate(pbar):
+            x=x.cuda()
+            y=y.cuda()
             step = self.step
             # Instance noise std is linearly annealed from self.inst_noise_sigma to 0 thru self.inst_noise_sigma_iters
             inst_noise_sigma_curr = 0 if step > self.config.inst_noise_sigma_iters else (1 - step/self.config.inst_noise_sigma_iters)*self.config.inst_noise_sigma
@@ -330,7 +330,7 @@ class Trainer(object):
                 #finish this iteration
                 break
         
-        cfg.finalize() # step 5 2019-12-23
+        
         
     def build_models(self):
         self.G = Generator(self.config.z_dim, self.config.g_conv_dim, self.num_of_classes).to(self.device)

@@ -87,7 +87,7 @@ def get_parameters():
     parser.add_argument('--name', type=str, default='sagan')
     
     # weiz add supported args, 2019-12-23 #
-    parser.add_argument('sync_mode', type=int, default=1, help="0:single|1:DPT|2:SYNC|3:DPSGD_ADV|4:ADPSGD")
+    parser.add_argument('--sync_mode', type=int, default=1, help="0:single|1:DPT|2:SYNC|3:DPSGD_ADV|4:ADPSGD")
     # weiz add supported args, 2019-12-23 #
     
     args = parser.parse_args()

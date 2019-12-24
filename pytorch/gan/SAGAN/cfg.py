@@ -48,6 +48,8 @@ def bld_descr(gen_model, disc_model):
     return L,sz
     
 def flatten_and_bcast(gen_net, disc_net):
+    if(blc_ignored(sync_mode)):
+        return
     global wdscr
     global bsize
     global bhdld

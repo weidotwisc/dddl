@@ -24,6 +24,9 @@ parser.add_argument('--syncmode', type=int, help='0:single;1:DataParallelTable;2
 parser.add_argument('--epochs', default=200, type=int,help='epochs')
 parser.add_argument('--bs', default=128, type=int, help='batch size per gpu')
 ## weiz 2019-12-09
+# weiz 2020-01-09, add differential privacy
+parser.add_argument('--dp', action='store_true', help='differential privacy')
+# end of weiz 2020-01-09, add differential privacy
 args = parser.parse_args()
 
 cfg.init(args.syncmode) # weiz, 2019-12-15, step 1, init cfg
@@ -100,6 +103,17 @@ def adjust_learning_rate(optimizer, epoch):
     for param_group in optimizer.param_groups:
         param_group['lr'] = args.lr
 
+def weiz_gen_laplace(sz):
+    m = torch.distributions.laplace.Laplace(torch.tensor(0.0), torch.tensor(1.0))
+    noise= m.sample([sz,1])
+    noise=noise.cuda()
+
+def weiz_perturb_grad(model):
+    for param in model.parameters():
+        if param.requires_grad:
+            sz=torch.numel(param)
+            param.grad.data.add_(weiz_gen_laplace(sz))
+
 # Training
 def train(epoch):
     print('\nEpoch: %d' % epoch)
@@ -115,6 +129,10 @@ def train(epoch):
         loss = criterion(outputs, targets)
         loss.backward()
         cfg.pull_weights(net) # weiz 2019-12-15, pull weights
+        # weiz 2020-01-09
+        if(args.dp):
+            weiz_perturb_grad(net)
+        # weiz 2020-01-09
         optimizer.step()
         cfg.push_weights(net) # weiz 2019-12-15, push weights
         train_loss += loss.item()

@@ -99,20 +99,28 @@ def adjust_learning_rate(optimizer, epoch):
     if(epoch == 150):
         args.lr = args.lr / 10;
     elif(epoch == 250):
-        args.lr = args.lr / 10; 
+        args.lr = args.lr / 10;
     for param_group in optimizer.param_groups:
         param_group['lr'] = args.lr
 
 def weiz_gen_laplace(sz):
-    m = torch.distributions.laplace.Laplace(torch.tensor(0.0), torch.tensor(1.0))
-    noise= m.sample([sz,1])
+    #print("sz laplace ", sz)
+    m = torch.distributions.laplace.Laplace(torch.tensor(0.0), torch.tensor(0.01))
+    noise= m.sample(sz)
     noise=noise.cuda()
+    return noise
+    #print(noise)
 
 def weiz_perturb_grad(model):
     for param in model.parameters():
         if param.requires_grad:
-            sz=torch.numel(param)
-            param.grad.data.add_(weiz_gen_laplace(sz))
+            #print(param.name, param.size(), param.grad.size(), param.grad.data.size())
+            sz=param.size()
+            #print("sz")
+            noise=weiz_gen_laplace(sz)
+            #print(noise)
+            param.grad.data.add_(noise)
+            #param.data.add_(noise)
 
 # Training
 def train(epoch):

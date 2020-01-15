@@ -122,6 +122,7 @@ void blcsnc_Init_mt(char *mode){
 	  if (pr>=MPI_THREAD_MULTIPLE) {} else {
 	    fprintf(stderr," Warning: MPI_THREAD_MULTIPLE not supported\n");
 	  }
+	  printf("MPI THREAD MULTI THREAD MODE \n");
 }
 
 
@@ -140,6 +141,7 @@ void blcsnc_Init_single(char *mode){
 	  if (pr!=MPI_THREAD_SINGLE)  {
 	    fprintf(stderr," Warning: MPI_THREAD_SINGLE request returned w/ %d \n", pr);
 	  }
+	  printf("MPI THREAD SINGLE MODE \n");
 }
 
 void blcsnc_Init(char *mode) {

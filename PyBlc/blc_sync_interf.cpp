@@ -100,25 +100,55 @@ void blcsnc_Init(char *mode) {
   
 }*/
 
-void blcsnc_Init(char *mode) {
-  int pr;
-  if (MPI_Initialized(&pr)!=MPI_SUCCESS) {
-    fprintf(stderr," Failed to execute MPI_Initialized!, Aborting ...\n");
-    abort();
-  }
-  if (pr!=0) return;
-  if (MPI_Init_thread(0, 0,MPI_THREAD_MULTIPLE,&pr)!=MPI_SUCCESS) {
-    fprintf(stderr," Failed to execute MPI_Init_thread!, Aborting ...\n");
-    abort();
-  }
-  if (pr>=MPI_THREAD_SERIALIZED) {} else {
-    fprintf(stderr," ERROR: MPI_THREAD_SERIALIZED not supported\n");
-    exit(8);
-  }
-  if (pr>=MPI_THREAD_MULTIPLE) {} else {
-    fprintf(stderr," Warning: MPI_THREAD_MULTIPLE not supported\n");
-  }
+/**
+ * weiz 2020-01-14 seperate mulithreaded model and single mode and compare the performance differenece
+ * this is the multi-threaded mode
+ */
+void blcsnc_Init_mt(char *mode){
+	 int pr;
+	  if (MPI_Initialized(&pr)!=MPI_SUCCESS) {
+	    fprintf(stderr," Failed to execute MPI_Initialized!, Aborting ...\n");
+	    abort();
+	  }
+	  if (pr!=0) return;
+	  if (MPI_Init_thread(0, 0,MPI_THREAD_MULTIPLE,&pr)!=MPI_SUCCESS) {
+	    fprintf(stderr," Failed to execute MPI_Init_thread!, Aborting ...\n");
+	    abort();
+	  }
+	  if (pr>=MPI_THREAD_SERIALIZED) {} else {
+	    fprintf(stderr," ERROR: MPI_THREAD_SERIALIZED not supported\n");
+	    exit(8);
+	  }
+	  if (pr>=MPI_THREAD_MULTIPLE) {} else {
+	    fprintf(stderr," Warning: MPI_THREAD_MULTIPLE not supported\n");
+	  }
+}
 
+
+void blcsnc_Init_single(char *mode){
+	 int pr;
+	  if (MPI_Initialized(&pr)!=MPI_SUCCESS) {
+	    fprintf(stderr," Failed to execute MPI_Initialized!, Aborting ...\n");
+	    abort();
+	  }
+	  if (pr!=0) return;
+	  if (MPI_Init_thread(0, 0,MPI_THREAD_SINGLE,&pr)!=MPI_SUCCESS) {
+	    fprintf(stderr," Failed to execute MPI_Init_thread!, Aborting ...\n");
+	    abort();
+	  }
+
+	  if (pr!=MPI_THREAD_SINGLE)  {
+	    fprintf(stderr," Warning: MPI_THREAD_SINGLE request returned w/ %d \n", pr);
+	  }
+}
+
+void blcsnc_Init(char *mode) {
+	char *mpiMode = getenv("DLCOMM_MPI_MODE");
+	if(mpiMode != NULL && strcmp(mpiMode, "SINGLE")==0){
+		blcsnc_Init_single(mode);
+	}else{
+		blcsnc_Init_mt(mode);
+	}
 }
 
 

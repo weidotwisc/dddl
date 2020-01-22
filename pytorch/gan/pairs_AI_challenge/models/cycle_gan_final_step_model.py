@@ -1,7 +1,6 @@
 import torch
 import itertools
 from util.image_pool import ImagePool
-from util.map_loss import map_fea_loss, map_iou, get_f1_metrics
 from .base_model import BaseModel
 from . import networks
 import queue 
@@ -56,20 +55,13 @@ class CycleGANFinalStepModel(BaseModel):
         """
         BaseModel.__init__(self, opt)
         # specify the training losses you want to print out. The training/test scripts will call <BaseModel.get_current_losses>
-        self.loss_names = ['D_A', 'G_A', 'cycle_A', 'idt_A', 'D_B', 'G_B', 'cycle_B', 'idt_B', 'fea_A']
+        self.loss_names = ['D_A', 'G_A', 'cycle_A', 'idt_A', 'D_B', 'G_B', 'cycle_B', 'idt_B']
         # specify the validation and testing errors
         self.computeError = opt.computeError
         
         self.err_names = ['house_iou', 'road_iou', 'tp', 'fp', 'fn', 'precision', 'recall', 'f1']
         self.map_fea = opt.map_fea
-#         if opt.computeError:
-#             self.error_names = ['val_A', 'test_A', 'val_B', 'test_B']
-#             self.val_A, self.val_B, self.test_A, self.test_B = 0, 0, 0, 0
-#             self.val_A_err = queue.Queue(maxsize=100)
-#             self.val_B_err = queue.Queue(maxsize=100)
-#             self.test_A_err = queue.Queue(maxsize=100)
-#             self.test_B_err = queue.Queue(maxsize=100)
-        
+
         # specify the images you want to save/display. The training/test scripts will call <BaseModel.get_current_visuals>
         visual_names_A = ['real_A', 'fake_B', 'rec_A']
         visual_names_B = ['real_B', 'fake_A', 'rec_B']
@@ -78,7 +70,8 @@ class CycleGANFinalStepModel(BaseModel):
             visual_names_B.append('idt_A')
 
         self.visual_names = visual_names_A + visual_names_B  # combine visualizations for A and B
-        self.visual_names += ['F1_fig']
+        
+        if not self.isTrain: self.visual_names += ['F1_fig']
         
         # specify the models you want to save to the disk. The training/test scripts will call <BaseModel.save_networks> and <BaseModel.load_networks>.
 #         self.test_errors = ['A', 'B']
@@ -118,10 +111,7 @@ class CycleGANFinalStepModel(BaseModel):
             self.optimizers.append(self.optimizer_D)
             self.lrs = {'lr_G': self.optimizer_G.param_groups[0]['lr'],
                         'lr_D': self.optimizer_D.param_groups[0]['lr']}
-#         print('G_A: \n', self.netG_A)
-#         print('G_B: \n', self.netG_B)
-#         print('D_A: \n', self.netD_A)
-#         print('D_B: \n', self.netD_B)
+
     def set_input(self, input):
         """Unpack input data from the dataloader and perform necessary pre-processing steps.
 
@@ -130,7 +120,6 @@ class CycleGANFinalStepModel(BaseModel):
 
         The option 'direction' can be used to swap domain A and domain B.
         """
-#         print("in set_input: ", input['A'].size())
         AtoB = self.opt.direction == 'AtoB'
         self.real_A = input['A' if AtoB else 'B'].to(self.device)
         self.real_B = input['B' if AtoB else 'A'].to(self.device)
@@ -148,14 +137,7 @@ class CycleGANFinalStepModel(BaseModel):
         self.rec_A = self.netG_B(self.fake_B)   # G_B(G_A(A))
         self.fake_A = self.netG_B(self.real_B)  # G_B(B)
         self.rec_B = self.netG_A(self.fake_A)   # G_A(G_B(B))
-
-    def compute_errors(self):
-        
-        ## 
-#         self.err_A = map_fea_loss(self.fake_B, self.real_B, self.real_A, self.rec_A, self.map_fea)  #gen_map, real_map, real_img, rec_img, feas, 
-#         self.err_B = map_fea_loss(self.fake_B, self.fake_B, self.real_B) 
-        self.err_house_iou, self.err_road_iou = map_iou(self.fake_B, self.real_B, self.map_fea) 
-        self.err_tp, self.err_fp, self.err_fn, self.err_precision, self.err_recall, self.err_f1, self.F1_fig = get_f1_metrics(self.fake_B, self.real_B, self.map_fea) 
+       
 
     def get_lrs(self):
         self.lrs = {'lr_G': self.optimizer_G.param_groups[0]['lr'],
@@ -220,13 +202,8 @@ class CycleGANFinalStepModel(BaseModel):
         # Backward cycle loss || G_A(G_B(B)) - B||
         self.loss_cycle_B = self.criterionCycle(self.rec_B, self.real_B) * lambda_B
         # combined loss and calculate gradients
-        if self.opt.lambda_map_fea > 0 :
-            self.loss_fea_A = self.opt.lambda_map_fea * map_fea_loss(self.fake_B, self.real_B, self.real_A, self.rec_A,
-                                                                        self.opt.map_fea) 
-        else:
-            self.loss_fea_A = 0
         
-        self.loss_G = self.loss_G_A + self.loss_G_B + self.loss_cycle_A + self.loss_cycle_B + self.loss_idt_A + self.loss_idt_B + self.loss_fea_A
+        self.loss_G = self.loss_G_A + self.loss_G_B + self.loss_cycle_A + self.loss_cycle_B + self.loss_idt_A + self.loss_idt_B 
         self.loss_G.backward()
 
     def optimize_parameters(self):

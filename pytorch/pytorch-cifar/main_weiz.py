@@ -94,11 +94,11 @@ optimizer = optim.SGD(net.parameters(), lr=args.lr, momentum=0.9, weight_decay=5
 
 
 def adjust_learning_rate(optimizer, epoch):
-    if(epoch!=150 and epoch!=250):
+    if(epoch!=10 and epoch!=15):
         return
-    if(epoch == 150):
+    if(epoch == 10):
         args.lr = args.lr / 10;
-    elif(epoch == 250):
+    elif(epoch == 15):
         args.lr = args.lr / 10;
     for param_group in optimizer.param_groups:
         param_group['lr'] = args.lr
@@ -147,7 +147,7 @@ def train(epoch):
         _, predicted = outputs.max(1)
         total += targets.size(0)
         correct += predicted.eq(targets).sum().item()
-        if(cfg.rank==0):
+        if(cfg.rank==0 and False):
             print('[%d/%d]Loss: %.3f | Acc: %.3f%% (%d/%d)'
                   % (batch_idx+1, len(trainloader), train_loss/(batch_idx+1), 100.*correct/total, correct, total))
 

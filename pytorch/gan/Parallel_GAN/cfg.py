@@ -97,7 +97,7 @@ def init_mpi():
         print("torch device set to: "+str(torch.cuda.current_device()))
     if "DLCOMM_MPI_ALLREDUCE" in os.environ:  # weiz 2020-01-26
         d_mp_ar_val = str(os.environ["DLCOMM_MPI_ALLREDUCE"])
-        if(d_mp_ar_val =='True'):
+        if(d_mp_ar_val =='TRUE'):
             mpi_allreduce_flag = True
         
         

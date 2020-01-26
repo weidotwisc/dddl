@@ -124,8 +124,8 @@ def weiz_perturb_grad(model):
             #param.data.add_(noise)
 
 def weiz_stats_grad(parameters): # note it is model.parameters() that gets passed as argument
-    max_val = max(p.grad.data.max() for p in parameters if p.require_gradients)
-    min_val =  min(p.grad.data.min() for p in parameters if p.require_gradients)
+    max_val = max(p.grad.data.max() for p in parameters if p.requires_grad)
+    min_val =  min(p.grad.data.min() for p in parameters if p.requires_grad)
     
     total_norm = 0
     norm_type=2

@@ -15,7 +15,7 @@ gpuid=0
 wdscr=[]
 bsize=0
 bhdld=0
-
+mpi_allreduce_flag=False # added 2020-01-26, so we can benchmark mpi_allreduce performance
 ## combine two models in one big map
 def bld_descr(gen_model, disc_model):
     L = []
@@ -45,9 +45,13 @@ def flatten_and_bcast(gen_net, disc_net):
     global bsize
     global bhdld
     wdscr,bsize = bld_descr(gen_net, disc_net)
-    print("Prep buf for number of bytes in parameters "+str(bsize))
-    bhdld = pyblc.sncPrepareCudaDevBuffer(bsize)
-    pyblc.sncBroadcastmulti(wdscr,bhdld,1.0)
+    if(mpi_allreduce_flag == False): # weiz nccl preparation
+        print("Prep buf for number of bytes in parameters "+str(bsize))
+        bhdld = pyblc.sncPrepareCudaDevBuffer(bsize)
+        pyblc.sncBroadcastmulti(wdscr,bhdld,1.0)
+    else: # weiz 2020-01-26, mpi allreduce preparation
+        bhdld = pyblc.sncPrepareCudaHostBuffer(bsize)
+        pyblc.sncBroadcastmulti(wdscr,bhdld,1.0)
     return wdscr,bsize,bhdld
 
 def scale_parms(model,factor):
@@ -60,11 +64,14 @@ def allreduce(gen_net, disc_net):
     global wdscr
     global bsize
     global bhdld
-    pyblc.sncGatherBuffers(wdscr,bhdld)    
-    pyblc.sncN2Allreduce(bhdld,int(bsize/4),0)
-    pyblc.sncDistribBuffers(wdscr,bhdld)
-    scale_parms(gen_net,float(1.0/Nranks))
-    scale_parms(disc_net,float(1.0/Nranks))
+    if(mpi_allreduce_flag == False): # weiz, 2020-01-26 nccl
+        pyblc.sncGatherBuffers(wdscr,bhdld)    
+        pyblc.sncN2Allreduce(bhdld,int(bsize/4),0)
+        pyblc.sncDistribBuffers(wdscr,bhdld)
+        scale_parms(gen_net,float(1.0/Nranks))
+        scale_parms(disc_net,float(1.0/Nranks))
+    else: # weiz 2020-01-26 mpi
+        pyblc.sncAllreducemulti(wdscr,bhdl,1.0/Nranks)
 
 
     
@@ -74,6 +81,7 @@ def init_mpi():
     global rank # sick python scoping
     global Nranks
     global gpuid
+    global mpi_allreduce_flag
     print("init mpi ...")
     pyblc.sncInitMPI("dummystring")
     rank = pyblc.sncQRank()
@@ -87,6 +95,10 @@ def init_mpi():
         # os.environ["CUDA_VISIBLE_DEVICES"] = str(gpuid)
         torch.cuda.set_device(gpuid)
         print("torch device set to: "+str(torch.cuda.current_device()))
+    if "DLCOMM_MPI_ALLREDUCE" in os.environ:  # weiz 2020-01-26
+        d_mp_ar_val = str(os.environ["DLCOMM_MPI_ALLREDUCE"])
+        if(d_mp_ar_val =='True'):
+            mpi_allreduce_flag = True
         
         
 def finalize():

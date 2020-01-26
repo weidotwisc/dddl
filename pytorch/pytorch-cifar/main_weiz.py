@@ -26,6 +26,7 @@ parser.add_argument('--bs', default=128, type=int, help='batch size per gpu')
 ## weiz 2019-12-09
 # weiz 2020-01-09, add differential privacy
 parser.add_argument('--dp', action='store_true', help='differential privacy')
+parser.add_argument('--stats', action='store_true', help='collect min max 2-norm of gradients for each learner')
 # end of weiz 2020-01-09, add differential privacy
 args = parser.parse_args()
 
@@ -94,7 +95,7 @@ optimizer = optim.SGD(net.parameters(), lr=args.lr, momentum=0.9, weight_decay=5
 
 
 def adjust_learning_rate(optimizer, epoch):
-    if(epoch!=10 and epoch!=15):
+    if(epoch!=10 and epoch!=15): # the epoch here is realy epoch*num_learners, we assume 16 learners, so the learning rate decays 160 and 240 epoch
         return
     if(epoch == 10):
         args.lr = args.lr / 10;
@@ -122,6 +123,18 @@ def weiz_perturb_grad(model):
             param.grad.data.add_(noise)
             #param.data.add_(noise)
 
+def weiz_stats_grad(parameters): # note it is model.parameters() that gets passed as argument
+    max_val = max(p.grad.data.max() for p in parameters if p.require_gradients)
+    min_val =  min(p.grad.data.min() for p in parameters if p.require_gradients)
+    
+    total_norm = 0
+    norm_type=2
+    for p in parameters:
+        param_norm = p.grad.data.norm(norm_type)
+        total_norm += param_norm.item() ** norm_type
+    total_norm = total_norm ** (1. / norm_type)
+    if(cfg.rank ==0):
+        print("min:", min_val.item(), " max:", max_val.item(), "2-norm:", total_norm)
 # Training
 def train(epoch):
     print('\nEpoch: %d' % epoch)
@@ -140,6 +153,8 @@ def train(epoch):
         # weiz 2020-01-09
         if(args.dp):
             weiz_perturb_grad(net)
+        if(args.stats):
+            weiz_stats_grad(net.parameters())
         # weiz 2020-01-09
         optimizer.step()
         cfg.push_weights(net) # weiz 2019-12-15, push weights

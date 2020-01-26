@@ -52,6 +52,7 @@ def flatten_and_bcast(gen_net, disc_net):
     else: # weiz 2020-01-26, mpi allreduce preparation
         bhdld = pyblc.sncPrepareCudaHostBuffer(bsize)
         pyblc.sncBroadcastmulti(wdscr,bhdld,1.0)
+        print("MPI allreduce is used")
     return wdscr,bsize,bhdld
 
 def scale_parms(model,factor):
@@ -71,7 +72,7 @@ def allreduce(gen_net, disc_net):
         scale_parms(gen_net,float(1.0/Nranks))
         scale_parms(disc_net,float(1.0/Nranks))
     else: # weiz 2020-01-26 mpi
-        pyblc.sncAllreducemulti(wdscr,bhdl,1.0/Nranks)
+        pyblc.sncAllreducemulti(wdscr,bhdld,1.0/Nranks)
 
 
     

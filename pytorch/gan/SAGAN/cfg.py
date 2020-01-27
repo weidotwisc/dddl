@@ -53,9 +53,9 @@ def flatten_and_bcast(gen_net, disc_net):
     global wdscr
     global bsize
     global bhdld
+    wdscr,bsize = bld_descr(gen_net, disc_net)
+    print("Prep buf for number of bytes in parameters "+str(bsize))
     if(mpi_allreduce_flag == False): # weiz nccl preparation
-        wdscr,bsize = bld_descr(gen_net, disc_net)
-        print("Prep buf for number of bytes in parameters "+str(bsize))
         bhdld = pyblc.sncPrepareCudaDevBuffer(bsize)
         pyblc.sncBroadcastmulti(wdscr,bhdld,1.0)
     else:

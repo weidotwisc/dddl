@@ -134,7 +134,14 @@ def weiz_gen_normal(sz, mean, sigma):
     noise=noise.cuda()
     return noise
 
+# gaussian mechanism (clip after averaging)
+# @param model: network
+# @param s: sigma
+# @param c: clipping
 def algo4(model, s, c):
+    # step 1: gradients clipping
+    nn.utils.clip_grad_norm(model.parameters(), c)
+    # step 2: add normal distribution
     for param in models.parameters():
         if param.requires_grad:
             sz=param.size()

@@ -26,8 +26,8 @@ parser.add_argument('--bs', default=128, type=int, help='batch size per gpu')
 ## weiz 2019-12-09
 # weiz 2020-01-09, add differential privacy
 parser.add_argument('--algo', default=0, type=int, help='0:baseline, 1-6, per Jie pdf')
-parse.add_argument('--clipping', '-c', default=0, type=float, help='clipping parameter')
-parse.add_argument('--sigma', '-s', default=0, type=float, help='sigma')
+parser.add_argument('--clipping', '-c', default=0, type=float, help='clipping parameter')
+parser.add_argument('--sigma', '-s', default=0, type=float, help='sigma')
 parser.add_argument('--stats', action='store_true', help='collect min, max, 2-norm of gradients, for each learner')
 # end of weiz 2020-01-09, add differential privacy
 args = parser.parse_args()
@@ -142,11 +142,11 @@ def algo4(model, s, c):
     # step 1: gradients clipping
     nn.utils.clip_grad_norm(model.parameters(), c)
     # step 2: add normal distribution
-    for param in models.parameters():
+    for param in model.parameters():
         if param.requires_grad:
             sz=param.size()
             sigma = s*c
-            noise=weiz_gen_normal(sz, 0, sigma)
+            noise=weiz_gen_normal(sz, float(0), float(sigma))
             param.grad.data.add_(noise)
             
 def weiz_perturb_grad(model, algo):

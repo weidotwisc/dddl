@@ -25,11 +25,13 @@ parser.add_argument('--epochs', default=200, type=int,help='epochs')
 parser.add_argument('--bs', default=128, type=int, help='batch size per gpu')
 ## weiz 2019-12-09
 # weiz 2020-01-09, add differential privacy
-parser.add_argument('--dp', action='store_true', help='differential privacy')
-parser.add_argument('--stats', action='store_true', help='collect min max 2-norm of gradients for each learner')
+parser.add_argument('--algo', default=0, type=int, help='0:baseline, 1-6, per Jie pdf')
+parse.add_argument('--clipping', '-c', default=0, type=float, help='clipping parameter')
+parse.add_argument('--sigma', '-s', default=0, type=float, help='sigma')
+parser.add_argument('--stats', action='store_true', help='collect min, max, 2-norm of gradients, for each learner')
 # end of weiz 2020-01-09, add differential privacy
 args = parser.parse_args()
-
+print(args)
 cfg.init(args.syncmode) # weiz, 2019-12-15, step 1, init cfg
 
 device = 'cuda' if torch.cuda.is_available() else 'cpu'
@@ -112,7 +114,9 @@ def weiz_gen_laplace(sz):
     return noise
     #print(noise)
 
-def weiz_perturb_grad(model):
+
+# Algorithm 2 Laplace Mechanism (clip afer averaging)
+def algo2(model):
     for param in model.parameters():
         if param.requires_grad:
             #print(param.name, param.size(), param.grad.size(), param.grad.data.size())
@@ -123,6 +127,30 @@ def weiz_perturb_grad(model):
             param.grad.data.add_(noise)
             #param.data.add_(noise)
 
+# generate normal distribution, size, mean, sigma
+def weiz_gen_normal(sz, mean, sigma):
+    m = torch.distributions.normal.Normal(torch.tensor(mean), torch.tensor(sigma))
+    noise= m.sample(sz)
+    noise=noise.cuda()
+    return noise
+
+def algo4(model, s, c):
+    for param in models.parameters():
+        if param.requires_grad:
+            sz=param.size()
+            sigma = s*c
+            noise=weiz_gen_normal(sz, 0, sigma)
+            param.grad.data.add_(noise)
+            
+def weiz_perturb_grad(model, algo):
+    if(algo==2):
+        algo2(model)
+    elif(algo==4):
+        algo4(model, args.sigma, args.clipping)
+    else:
+        print("Algo ", algo, " is  not supported!")
+        sys.exit(-1)
+        
 def weiz_stats_grad(parameters): # note it is model.parameters() that gets passed as argument
     max_val = max(p.grad.data.max() for p in parameters if p.requires_grad)
     min_val =  min(p.grad.data.min() for p in parameters if p.requires_grad)
@@ -151,8 +179,8 @@ def train(epoch):
         loss.backward()
         cfg.pull_weights(net) # weiz 2019-12-15, pull weights
         # weiz 2020-01-09
-        if(args.dp):
-            weiz_perturb_grad(net)
+        if(args.algo != 0):
+            weiz_perturb_grad(net, args.algo)
         if(args.stats):
             weiz_stats_grad(net.parameters())
         # weiz 2020-01-09

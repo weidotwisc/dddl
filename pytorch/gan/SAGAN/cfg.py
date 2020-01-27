@@ -19,7 +19,7 @@ gpuid=0
 wdscr=[]
 bsize=0
 bhdld=0
-
+mpi_allreduce_flag=False # added 2020-01-26, so we can benchmark mpi_allreduce performance
 def blc_ignored(sync_mode):
     return (sync_mode == SINGLE or sync_mode == DPT)
 
@@ -53,10 +53,15 @@ def flatten_and_bcast(gen_net, disc_net):
     global wdscr
     global bsize
     global bhdld
-    wdscr,bsize = bld_descr(gen_net, disc_net)
-    print("Prep buf for number of bytes in parameters "+str(bsize))
-    bhdld = pyblc.sncPrepareCudaDevBuffer(bsize)
-    pyblc.sncBroadcastmulti(wdscr,bhdld,1.0)
+    if(mpi_allreduce_flag == False): # weiz nccl preparation
+        wdscr,bsize = bld_descr(gen_net, disc_net)
+        print("Prep buf for number of bytes in parameters "+str(bsize))
+        bhdld = pyblc.sncPrepareCudaDevBuffer(bsize)
+        pyblc.sncBroadcastmulti(wdscr,bhdld,1.0)
+    else:
+        bhdld = pyblc.sncPrepareCudaHostBuffer(bsize)
+        pyblc.sncBroadcastmulti(wdscr,bhdld,1.0)
+        print("MPI allreduce is used")
     return wdscr,bsize,bhdld
 
 def scale_parms(model,factor):
@@ -69,11 +74,15 @@ def allreduce(gen_net, disc_net):
     global wdscr
     global bsize
     global bhdld
-    pyblc.sncGatherBuffers(wdscr,bhdld)    
-    pyblc.sncN2Allreduce(bhdld,int(bsize/4),0)
-    pyblc.sncDistribBuffers(wdscr,bhdld)
-    scale_parms(gen_net,float(1.0/Nranks))
-    scale_parms(disc_net,float(1.0/Nranks))
+    if(mpi_allreduce_flag == False): # weiz, 2020-01-26 nccl
+        pyblc.sncGatherBuffers(wdscr,bhdld)    
+        pyblc.sncN2Allreduce(bhdld,int(bsize/4),0)
+        pyblc.sncDistribBuffers(wdscr,bhdld)
+        scale_parms(gen_net,float(1.0/Nranks))
+        scale_parms(disc_net,float(1.0/Nranks))
+    else: # weiz 2020-01-26 mpi
+        pyblc.sncAllreducemulti(wdscr,bhdld,1.0/Nranks)
+        
 
 
 def pull_weights(gen_net, disc_net):
@@ -104,6 +113,7 @@ def init(_sync_mode=DPT):
     global Nranks
     global gpuid
     global sync_mode
+    global mpi_allreduce_flag
     sync_mode = _sync_mode
     print("sync_mode", sync_mode)
     if(blc_ignored(sync_mode)):
@@ -125,6 +135,10 @@ def init(_sync_mode=DPT):
         torch.manual_seed(rank)
         torch.cuda.manual_seed(rank)
         np.random.seed(rank)
+    if "DLCOMM_MPI_ALLREDUCE" in os.environ:  # weiz 2020-01-26
+        d_mp_ar_val = str(os.environ["DLCOMM_MPI_ALLREDUCE"])
+        if(d_mp_ar_val =='TRUE'):
+            mpi_allreduce_flag = True
         
 def finalize():
     if(blc_ignored(sync_mode)):

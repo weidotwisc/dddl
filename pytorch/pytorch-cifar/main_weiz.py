@@ -158,18 +158,40 @@ def weiz_perturb_grad(model, algo):
         print("Algo ", algo, " is  not supported!")
         sys.exit(-1)
         
-def weiz_stats_grad(parameters): # note it is model.parameters() that gets passed as argument
-    max_val = max(p.grad.data.max() for p in parameters if p.requires_grad)
-    min_val =  min(p.grad.data.min() for p in parameters if p.requires_grad)
+log_init_flag=False
+log_file_name=""
+log_file=None
+def weiz_log_stats_grad(min_val, max_val, norm_val):
+    global log_file_name
+    global log_init_flag
+    global log_file
+    if(log_init_flag == False):
+        log_file_name="./stats/r"+str(cfg.rank)+".stats"
+        log_file = open(log_file_name, "a")
+        log_init_flag=True
+    log_file.write("%f\t%f\t%f\n"%(min_val, max_val, norm_val))
+    log_file.flush()   
     
+def weiz_stats_grad(net): # note it is model.parameters() that gets passed as argument                                                       
+    # min                                                                                                                                    
+    parameters=net.parameters()
+    min_val =  min(p.grad.data.min() for p in parameters if p.requires_grad)
+
+    # max                                                                                                                                    
+    parameters=net.parameters()
+    max_val = max(p.grad.data.max() for p in parameters if p.requires_grad)
+
+    # 2-norm                                                                                                                                 
+    parameters=net.parameters()
     total_norm = 0
     norm_type=2
     for p in parameters:
         param_norm = p.grad.data.norm(norm_type)
         total_norm += param_norm.item() ** norm_type
     total_norm = total_norm ** (1. / norm_type)
-    if(cfg.rank ==0):
-        print("min:", min_val.item(), " max:", max_val.item(), "2-norm:", total_norm)
+    weiz_log_stats_grad(min_val, max_val, total_norm)
+    
+
 # Training
 def train(epoch):
     print('\nEpoch: %d' % epoch)
@@ -189,7 +211,7 @@ def train(epoch):
         if(args.algo != 0):
             weiz_perturb_grad(net, args.algo)
         if(args.stats):
-            weiz_stats_grad(net.parameters())
+            weiz_stats_grad(net)
         # weiz 2020-01-09
         optimizer.step()
         cfg.push_weights(net) # weiz 2019-12-15, push weights

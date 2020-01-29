@@ -7,9 +7,9 @@ date_str=`date +%m%d`
 model_name=weiz_pairs_cg_AU_e182_mf10_${machine}_${date_str}
 export DLCOMM_HALF="FALSE"
 export DLCOMM_RAND="TRUE"
-mpirun python  -x DDL_OPTIONS="-mode b:4x4" -x DLCOMM_HALF -x DLCOMM_RAND  -x PATH -x \
+mpirun -x DDL_OPTIONS="-mode b:4x4" -x DLCOMM_HALF -x DLCOMM_RAND  -x PATH -x \
 LD_LIBRARY_PATH --host d5,d6,d7,d8 -n 16 --oversubscribe  -x NCCL_IB_DISABLE=1 \
-		${base_dir}train.py \
+    python ${base_dir}train.py \
                               --dataroot ${data_dir} \
                             --batch_size 1 \
                               --name ${model_name}\

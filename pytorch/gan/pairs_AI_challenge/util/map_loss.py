@@ -13,7 +13,7 @@ from PIL import Image
 # from shapely.geometry import MultiPolygon, Polygon
 # from shapely.geometry import shape as Shape
 # from shapely import wkt
-from .spacenet_utils import evaluateSpaceNetSolution_df
+# from .spacenet_utils import evaluateSpaceNetSolution_df
 
 from multiprocessing import Pool
 #weiz 2020-01-29, this is the nogdal version
@@ -37,7 +37,7 @@ house_colors = [ [195,177,177] ## house
 house_thresholds = [10]
 
 
-from osgeo import ogr, osr, gdal
+#from osgeo import ogr, osr, gdal
 
 def map_fea_loss(gen_map, real_map, real_img, rec_img, feas, detach=False):
     """

@@ -3,8 +3,9 @@ import torch.nn as nn
 from torch.nn import init
 import functools
 from torch.optim import lr_scheduler
-
-from .. import cfg
+import sys
+sys.path.append("../")
+import cfg
 ###############################################################################
 # Helper Functions
 ###############################################################################

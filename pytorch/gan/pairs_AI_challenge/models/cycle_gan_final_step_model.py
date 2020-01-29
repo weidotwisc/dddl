@@ -5,7 +5,9 @@ from util.map_loss import map_fea_loss, map_iou#, #get_f1_metrics
 from .base_model import BaseModel
 from . import networks
 import queue 
-from .. import cfg
+import sys
+sys.path.append("../")
+import cfg
 #weiz 2020-01-29, no gdal version
 class CycleGANFinalStepModel(BaseModel):
     """

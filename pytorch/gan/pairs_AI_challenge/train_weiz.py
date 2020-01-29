@@ -44,7 +44,7 @@ from options.train_options import TrainOptions
 from data import create_dataset
 from models import create_model
 from util.visualizer import Visualizer
-
+import cfg
 if __name__ == '__main__':
     opt = TrainOptions().parse()   # get training options
     dataset = create_dataset(opt)  # create a dataset given opt.dataset_mode and other options
@@ -52,7 +52,7 @@ if __name__ == '__main__':
     print('The number of training images = %d' % dataset_size)
 
      # step 1 weiz 2019-01-29
-    cfg.init(config.sync_mode)
+    cfg.init(opt.sync_mode)
     # end of step 1
     
     model = create_model(opt)      # create a model given opt.model and other options

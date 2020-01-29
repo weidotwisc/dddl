@@ -3,7 +3,9 @@ import torch
 from collections import OrderedDict
 from abc import ABC, abstractmethod
 from . import networks
-
+import sys
+sys.path.append("../")
+import cfg
 
 class BaseModel(ABC):
     """This class is an abstract base class (ABC) for models.
@@ -36,7 +38,8 @@ class BaseModel(ABC):
         if(cfg.blc_ignored(cfg.sync_mode)):
             self.device = torch.device('cuda:{}'.format(self.gpu_ids[0])) if self.gpu_ids else torch.device('cpu')  # get device name: CPU or GPU
         else:
-            self.device = torch.device('cuda')  # added by weiz
+            self.device = torch.device('cuda:{}'.format(cfg.gpuid))  # added by weiz
+            print("r", cfg.rank, ' device:', self.device)
         # end of weiz 2020-01-29
         self.save_dir = os.path.join(opt.checkpoints_dir, opt.name)  # save all the checkpoints to save_dir
         if opt.preprocess != 'scale_width':  # with [scale_width], input images might have different sizes, which hurts the performance of cudnn.benchmark.

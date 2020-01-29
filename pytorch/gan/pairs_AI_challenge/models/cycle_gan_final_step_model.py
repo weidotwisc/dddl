@@ -1,11 +1,12 @@
 import torch
 import itertools
 from util.image_pool import ImagePool
+from util.map_loss import map_fea_loss, map_iou#, #get_f1_metrics
 from .base_model import BaseModel
 from . import networks
 import queue 
-
-
+from .. import cfg
+#weiz 2020-01-29, no gdal version
 class CycleGANFinalStepModel(BaseModel):
     """
     This class implements the CycleGAN model, for learning image-to-image translation without paired data.
@@ -55,13 +56,20 @@ class CycleGANFinalStepModel(BaseModel):
         """
         BaseModel.__init__(self, opt)
         # specify the training losses you want to print out. The training/test scripts will call <BaseModel.get_current_losses>
-        self.loss_names = ['D_A', 'G_A', 'cycle_A', 'idt_A', 'D_B', 'G_B', 'cycle_B', 'idt_B']
-        # specify the validation and testing errors
-        self.computeError = opt.computeError
+        self.loss_names = ['D_A', 'G_A', 'cycle_A', 'idt_A', 'D_B', 'G_B', 'cycle_B', 'idt_B', 'fea_A']
+        
         
         self.err_names = ['house_iou', 'road_iou', 'tp', 'fp', 'fn', 'precision', 'recall', 'f1']
         self.map_fea = opt.map_fea
-
+        
+#         if opt.computeError:
+#             self.error_names = ['val_A', 'test_A', 'val_B', 'test_B']
+#             self.val_A, self.val_B, self.test_A, self.test_B = 0, 0, 0, 0
+#             self.val_A_err = queue.Queue(maxsize=100)
+#             self.val_B_err = queue.Queue(maxsize=100)
+#             self.test_A_err = queue.Queue(maxsize=100)
+#             self.test_B_err = queue.Queue(maxsize=100)
+        
         # specify the images you want to save/display. The training/test scripts will call <BaseModel.get_current_visuals>
         visual_names_A = ['real_A', 'fake_B', 'rec_A']
         visual_names_B = ['real_B', 'fake_A', 'rec_B']
@@ -71,7 +79,9 @@ class CycleGANFinalStepModel(BaseModel):
 
         self.visual_names = visual_names_A + visual_names_B  # combine visualizations for A and B
         
-        if not self.isTrain: self.visual_names += ['F1_fig']
+        if not self.isTrain: 
+            self.visual_names += ['F1_fig']
+            self.iou_threshold = opt.iou_threshold
         
         # specify the models you want to save to the disk. The training/test scripts will call <BaseModel.save_networks> and <BaseModel.load_networks>.
 #         self.test_errors = ['A', 'B']
@@ -111,7 +121,13 @@ class CycleGANFinalStepModel(BaseModel):
             self.optimizers.append(self.optimizer_D)
             self.lrs = {'lr_G': self.optimizer_G.param_groups[0]['lr'],
                         'lr_D': self.optimizer_D.param_groups[0]['lr']}
-
+#         print('G_A: \n', self.netG_A)
+#         print('G_B: \n', self.netG_B)
+#         print('D_A: \n', self.netD_A)
+#         print('D_B: \n', self.netD_B)
+        # step 2 weiz 2020-01-29, flatten and bcast
+        cfg.flatten_and_bcast(self.netG_A, self.netG_B, self.netD_A, self.netD_B)
+        # end of step 2 weiz
     def set_input(self, input):
         """Unpack input data from the dataloader and perform necessary pre-processing steps.
 
@@ -120,14 +136,10 @@ class CycleGANFinalStepModel(BaseModel):
 
         The option 'direction' can be used to swap domain A and domain B.
         """
+#         print("in set_input: ", input['A'].size())
         AtoB = self.opt.direction == 'AtoB'
         self.real_A = input['A' if AtoB else 'B'].to(self.device)
         self.real_B = input['B' if AtoB else 'A'].to(self.device)
-        if self.computeError:
-            self.val_A  = input['val_A' if AtoB else 'val_B'].to(self.device)
-            self.test_A = input['test_A' if AtoB else 'test_B'].to(self.device)
-            self.val_B  = input['val_B' if AtoB else 'val_A'].to(self.device)
-            self.test_B = input['test_B' if AtoB else 'test_A'].to(self.device)
         self.image_paths = input['A_paths' if AtoB else 'B_paths']
 
     def forward(self):
@@ -137,13 +149,25 @@ class CycleGANFinalStepModel(BaseModel):
         self.rec_A = self.netG_B(self.fake_B)   # G_B(G_A(A))
         self.fake_A = self.netG_B(self.real_B)  # G_B(B)
         self.rec_B = self.netG_A(self.fake_A)   # G_A(G_B(B))
-       
+
+
+#     def compute_errors(self):
+#         ious = map_iou(self.fake_B, self.real_B, self.map_fea) 
+#         ious = [list(i) for i in zip(*ious)]
+#         self.err_house_iou, self.err_road_iou = ious
+        
+#         f1_metrics = get_f1_metrics(self.fake_B, self.real_B, self.map_fea, self.iou_threshold) 
+#         f1_metrics = [list(i) for i in zip(*f1_metrics)]
+        
+#         self.err_tp, self.err_fp, self.err_fn, self.err_precision, self.err_recall, self.err_f1, self.F1_fig = f1_metrics
+             
 
     def get_lrs(self):
         self.lrs = {'lr_G': self.optimizer_G.param_groups[0]['lr'],
                     'lr_D': self.optimizer_D.param_groups[0]['lr']}
         return self.lrs
-        
+
+    
     def backward_D_basic(self, netD, real, fake):
         """Calculate GAN loss for the discriminator
 
@@ -202,8 +226,13 @@ class CycleGANFinalStepModel(BaseModel):
         # Backward cycle loss || G_A(G_B(B)) - B||
         self.loss_cycle_B = self.criterionCycle(self.rec_B, self.real_B) * lambda_B
         # combined loss and calculate gradients
+        if self.opt.lambda_map_fea > 0 :
+            self.loss_fea_A = self.opt.lambda_map_fea * map_fea_loss(self.fake_B, self.real_B, self.real_A, self.rec_A,
+                                                                        self.opt.map_fea) 
+        else:
+            self.loss_fea_A = 0
         
-        self.loss_G = self.loss_G_A + self.loss_G_B + self.loss_cycle_A + self.loss_cycle_B + self.loss_idt_A + self.loss_idt_B 
+        self.loss_G = self.loss_G_A + self.loss_G_B + self.loss_cycle_A + self.loss_cycle_B + self.loss_idt_A + self.loss_idt_B + self.loss_fea_A
         self.loss_G.backward()
 
     def optimize_parameters(self):
@@ -221,8 +250,12 @@ class CycleGANFinalStepModel(BaseModel):
         self.optimizer_D.zero_grad()   # set D_A and D_B's gradients to zero
         self.backward_D_A()      # calculate gradients for D_A
         self.backward_D_B()      # calculate graidents for D_B
+        # weiz 2020-01-29 step3 pull weights 
+        cfg.pull_weights(self.netG_A, self.netG_B, self.netD_A, self.netD_B)
+        # end of step3
         self.optimizer_G.step()       # update G_A and G_B's weights
         self.optimizer_D.step()  # update D_A and D_B's weights
-        
-        
+        # weiz 2020-01-29 step4 push weights 
+        cfg.push_weights(self.netG_A, self.netG_B, self.netD_A, self.netD_B)
+        # end of step 4
         

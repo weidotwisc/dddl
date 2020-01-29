@@ -36,5 +36,8 @@ class TrainOptions(BaseOptions):
         parser.add_argument('--lr_policy', type=str, default='linear', help='learning rate policy. [linear | step | plateau | cosine]')
         parser.add_argument('--lr_decay_iters', type=int, default=50, help='multiply by a gamma every lr_decay_iters iterations')
         parser.add_argument('--netD_steps', type=int, default =1, help='the number of steps to train discriminators')
+         # weiz add supported args, 2019-01-29 #
+        parser.add_argument('--sync_mode', type=int, default=1, help="0:single|1:DPT|2:SYNC|3:DPSGD_ADV|4:ADPSGD")
+         # weiz add supported args, 2019-01-29 #
         self.isTrain = True
         return parser

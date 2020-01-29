@@ -9,7 +9,7 @@ export DLCOMM_HALF="FALSE"
 export DLCOMM_RAND="TRUE"
 mpirun -x DDL_OPTIONS="-mode b:4x4" -x DLCOMM_HALF -x DLCOMM_RAND  -x PATH -x \
 LD_LIBRARY_PATH --host d5,d6,d7,d8 -n 16 --oversubscribe  -x NCCL_IB_DISABLE=1 \
-    python ${base_dir}train.py \
+    python ${base_dir}train_weiz.py \
                               --dataroot ${data_dir} \
                             --batch_size 1 \
                               --name ${model_name}\

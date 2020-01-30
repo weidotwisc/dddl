@@ -26,9 +26,10 @@ parser.add_argument('--bs', default=128, type=int, help='batch size per gpu')
 ## weiz 2019-12-09
 # weiz 2020-01-09, add differential privacy
 parser.add_argument('--algo', default=0, type=int, help='0:baseline, 1-6, per Jie pdf')
-parser.add_argument('--clipping', '-c', default=0, type=float, help='clipping parameter')
+parser.add_argument('--clipping', '-c', default=0, type=float, help='clipping parameter, if 0 it means no clipping')
 parser.add_argument('--sigma', '-s', default=0, type=float, help='sigma')
 parser.add_argument('--stats', action='store_true', help='collect min, max, 2-norm of gradients, for each learner')
+parser.add_argument('--model',default='resnet',type=str, help='models:vgg|resnet|preactres')
 # end of weiz 2020-01-09, add differential privacy
 args = parser.parse_args()
 print(args)
@@ -61,20 +62,37 @@ testloader = torch.utils.data.DataLoader(testset, batch_size=100, shuffle=False,
 classes = ('plane', 'car', 'bird', 'cat', 'deer', 'dog', 'frog', 'horse', 'ship', 'truck')
 
 # Model
+net=None
 print('==> Building model..')
-# net = VGG('VGG19')
-net = ResNet18()
-# net = PreActResNet18()
-# net = GoogLeNet()
-# net = DenseNet121()
-# net = ResNeXt29_2x64d()
-# net = MobileNet()
-# net = MobileNetV2()
-# net = DPN92()
-# net = ShuffleNetG2()
-# net = SENet18()
-# net = ShuffleNetV2(1)
-# net = EfficientNetB0()
+if(args.model =='vgg'):
+    net = VGG('VGG19')
+elif(args.model=='resnet'):
+    net = ResNet18()
+elif(args.model=='preactresnet'):
+    net = PreActResNet18()
+elif(args.model=='googlenet'):
+    net = GoogLeNet()
+elif(args.model=='densenet'):
+    net = DenseNet121()
+elif(args.model=='resnext'):
+    net = ResNeXt29_2x64d()
+elif(args.model=='mobilenet'):
+    net = MobileNet()
+elif(args.model=='mobilenetv2'):
+    net = MobileNetV2()
+elif(args.model=='dpn92'):
+    net = DPN92()
+elif(args.model=='shufflenetg2'):
+    net = ShuffleNetG2()
+elif(args.model=='senet18'):
+    net = SENet18()
+elif(args.model=='shufflenet'):
+    net = ShuffleNetV2(1)
+elif(args.model=='efficientnetb0'):
+    net = EfficientNetB0()
+else:
+    print('unknown net', args.model)
+    sys.exit(-1)
 net = net.to(device)
 if device == 'cuda':
     if(args.syncmode == cfg.DPT): # weiz 2019-12-15, this is unique for different models
@@ -140,12 +158,16 @@ def weiz_gen_normal(sz, mean, sigma):
 # @param c: clipping
 def algo4(model, s, c):
     # step 1: gradients clipping
-    nn.utils.clip_grad_norm(model.parameters(), c)
+    if(c!=0):
+        nn.utils.clip_grad_norm(model.parameters(), c)
     # step 2: add normal distribution
     for param in model.parameters():
         if param.requires_grad:
             sz=param.size()
-            sigma = s*c
+            if(c==0):
+                sigma=s
+            else:
+                sigma = s*c
             noise=weiz_gen_normal(sz, float(0), float(sigma))
             param.grad.data.add_(noise)
             

@@ -136,7 +136,7 @@ def weiz_gen_laplace(sz, scale):
     #print(noise)
 
 
-# Algorithm 2 Laplace Mechanism (clip afer averaging)
+# Algorithm 2 Laplace Mechanism w/ clamping
 def algo2(model, b, gmin, gmax):
     for param in model.parameters():
         if param.requires_grad:

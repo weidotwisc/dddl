@@ -30,6 +30,9 @@ parser.add_argument('--clipping', '-c', default=0, type=float, help='clipping pa
 parser.add_argument('--sigma', '-s', default=0, type=float, help='sigma')
 parser.add_argument('--stats', action='store_true', help='collect min, max, 2-norm of gradients, for each learner')
 parser.add_argument('--model',default='resnet',type=str, help='models:vgg|resnet|preactres')
+parser.add_argument('--gmin', default=0, type=float, help='gamma min for algo 2')
+parser.add_argument('gmax', default=0, type=float, help='gamma max for algo 2')
+parser.add_argument('--b', default=0, type=float, help='the b parameter for algo 2')
 # end of weiz 2020-01-09, add differential privacy
 args = parser.parse_args()
 print(args)
@@ -124,9 +127,9 @@ def adjust_learning_rate(optimizer, epoch):
     for param_group in optimizer.param_groups:
         param_group['lr'] = args.lr
 
-def weiz_gen_laplace(sz):
+def weiz_gen_laplace(sz, scale):
     #print("sz laplace ", sz)
-    m = torch.distributions.laplace.Laplace(torch.tensor(0.0), torch.tensor(0.01))
+    m = torch.distributions.laplace.Laplace(torch.tensor(0.0), torch.tensor(scale))
     noise= m.sample(sz)
     noise=noise.cuda()
     return noise
@@ -134,14 +137,14 @@ def weiz_gen_laplace(sz):
 
 
 # Algorithm 2 Laplace Mechanism (clip afer averaging)
-def algo2(model):
+def algo2(model, b, gmin, gmax):
     for param in model.parameters():
         if param.requires_grad:
             #print(param.name, param.size(), param.grad.size(), param.grad.data.size())
+            param.grad.data.clamp_(gmin, gmax)
             sz=param.size()
-            #print("sz")
-            noise=weiz_gen_laplace(sz)
-            #print(noise)
+            scale=b*(gmax-gmin)
+            noise=weiz_gen_laplace(sz, scale)
             param.grad.data.add_(noise)
             #param.data.add_(noise)
 
@@ -173,7 +176,7 @@ def algo4(model, s, c):
             
 def weiz_perturb_grad(model, algo):
     if(algo==2):
-        algo2(model)
+        algo2(model, args.b, args.gmin, args.gmax)
     elif(algo==4):
         algo4(model, args.sigma, args.clipping)
     else:

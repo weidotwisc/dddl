@@ -31,7 +31,7 @@ parser.add_argument('--sigma', '-s', default=0, type=float, help='sigma')
 parser.add_argument('--stats', action='store_true', help='collect min, max, 2-norm of gradients, for each learner')
 parser.add_argument('--model',default='resnet',type=str, help='models:vgg|resnet|preactres')
 parser.add_argument('--gmin', default=0, type=float, help='gamma min for algo 2')
-parser.add_argument('gmax', default=0, type=float, help='gamma max for algo 2')
+parser.add_argument('--gmax', default=0, type=float, help='gamma max for algo 2')
 parser.add_argument('--b', default=0, type=float, help='the b parameter for algo 2')
 # end of weiz 2020-01-09, add differential privacy
 args = parser.parse_args()

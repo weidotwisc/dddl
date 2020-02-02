@@ -26,6 +26,7 @@ parser.add_argument('--bs', default=128, type=int, help='batch size per gpu')
 ## weiz 2019-12-09
 # weiz 2020-01-09, add differential privacy
 parser.add_argument('--algo', default=0, type=int, help='0:baseline, 1-6, per Jie pdf')
+parser.add_argument('--stop_clipping', action='store_true', help='turned on when we dont need to clip gradients, but sitll need C to calculate noise by c*sigma')
 parser.add_argument('--clipping', '-c', default=0, type=float, help='clipping parameter, if 0 it means no clipping')
 parser.add_argument('--sigma', '-s', default=0, type=float, help='sigma')
 parser.add_argument('--stats', action='store_true', help='collect min, max, 2-norm of gradients, for each learner')
@@ -161,7 +162,7 @@ def weiz_gen_normal(sz, mean, sigma):
 # @param c: clipping
 def algo4(model, s, c):
     # step 1: gradients clipping
-    if(c!=0):
+    if(c!=0 and (~args.stop_clipping)): # stop clipping flag added on 2020-02-02
         nn.utils.clip_grad_norm(model.parameters(), c)
     # step 2: add normal distribution
     for param in model.parameters():

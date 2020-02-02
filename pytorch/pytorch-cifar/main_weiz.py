@@ -162,7 +162,7 @@ def weiz_gen_normal(sz, mean, sigma):
 # @param c: clipping
 def algo4(model, s, c):
     # step 1: gradients clipping
-    if(c!=0 and (~args.stop_clipping)): # stop clipping flag added on 2020-02-02
+    if(c!=0 and (args.stop_clipping is False)): # stop clipping flag added on 2020-02-02
         nn.utils.clip_grad_norm(model.parameters(), c)
     # step 2: add normal distribution
     for param in model.parameters():

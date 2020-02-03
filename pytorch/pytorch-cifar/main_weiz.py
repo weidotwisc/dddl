@@ -192,26 +192,28 @@ log_init_flag_weights=False
 log_file_name_weights=""
 log_file_weights=None
 
-def weiz_log_stats_grad(min_val, max_val, norm_val):
+def weiz_log_stats_grad(min_val, max_val, norm_val, mean_val):
     global log_file_name_grad
     global log_init_flag_grad
     global log_file_grad
     if(log_init_flag_grad == False):
         log_file_name_grad="./stats/r"+str(cfg.rank)+".g.stats"
         log_file_grad= open(log_file_name_grad, "a")
+        log_file_grad.write("%s\t%s\t%s\t%s\n"%("MIN", "MAX", "2-NORM", "MEAN"))
         log_init_flag_grad=True
-    log_file_grad.write("%f\t%f\t%f\n"%(min_val, max_val, norm_val))
+    log_file_grad.write("%f\t%f\t%f\t%f\n"%(min_val, max_val, norm_val, mean_val))
     log_file_grad.flush()   
     
-def weiz_log_stats_weights(min_val, max_val, norm_val):
+def weiz_log_stats_weights(min_val, max_val, norm_val, mean_val):
     global log_file_name_weights
     global log_init_flag_weights
     global log_file_weights
     if(log_init_flag_weights == False):
         log_file_name_weights="./stats/r"+str(cfg.rank)+".w.stats"
         log_file_weights = open(log_file_name_weights, "a")
+        log_file_grad.write("%s\t%s\t%s\t%s\n"%("MIN", "MAX", "2-NORM", "MEAN"))
         log_init_flag_weights=True
-    log_file_weights.write("%f\t%f\t%f\n"%(min_val, max_val, norm_val))
+    log_file_weights.write("%f\t%f\t%f\t%f\n"%(min_val, max_val, norm_val, mean_val))
     log_file_weights.flush()   
     
 def weiz_stats_grad(net): # note it is model.parameters() that gets passed as argument                                                       
@@ -222,7 +224,17 @@ def weiz_stats_grad(net): # note it is model.parameters() that gets passed as ar
     # max                                                                                                                                    
     parameters=net.parameters()
     max_val = max(p.grad.data.max() for p in parameters if p.requires_grad)
-
+    
+    # mean (i.e. 1-norm)
+    parameters=net.parameters()
+    total_norm = 0
+    norm_type=1
+    for p in parameters:
+        param_norm = p.grad.data.norm(norm_type)
+        total_norm += param_norm.item() ** norm_type
+    total_norm = total_norm ** (1. / norm_type)
+    mean_val = total_norm
+    
     # 2-norm                                                                                                                                 
     parameters=net.parameters()
     total_norm = 0
@@ -231,7 +243,7 @@ def weiz_stats_grad(net): # note it is model.parameters() that gets passed as ar
         param_norm = p.grad.data.norm(norm_type)
         total_norm += param_norm.item() ** norm_type
     total_norm = total_norm ** (1. / norm_type)
-    weiz_log_stats_grad(min_val, max_val, total_norm)
+    weiz_log_stats_grad(min_val, max_val, total_norm, mean_val)
     
 
 def weiz_stats_weights(net): # note it is model.parameters() that gets passed as argument                                                       
@@ -242,6 +254,16 @@ def weiz_stats_weights(net): # note it is model.parameters() that gets passed as
     # max                                                                                                                                    
     parameters=net.parameters()
     max_val = max(p.data.max() for p in parameters if p.requires_grad)
+    
+    # mean (i.e. 1-norm)
+    parameters=net.parameters()
+    total_norm = 0
+    norm_type=1
+    for p in parameters:
+        param_norm = p.data.norm(norm_type)
+        total_norm += param_norm.item() ** norm_type
+    total_norm = total_norm ** (1. / norm_type)
+    mean_val = total_norm
 
     # 2-norm                                                                                                                                 
     parameters=net.parameters()
@@ -251,7 +273,7 @@ def weiz_stats_weights(net): # note it is model.parameters() that gets passed as
         param_norm = p.data.norm(norm_type)
         total_norm += param_norm.item() ** norm_type
     total_norm = total_norm ** (1. / norm_type)
-    weiz_log_stats_weights(min_val, max_val, total_norm)
+    weiz_log_stats_weights(min_val, max_val, total_norm, mean_val)
     
 
 # Training

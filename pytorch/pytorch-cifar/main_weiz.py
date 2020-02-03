@@ -184,19 +184,35 @@ def weiz_perturb_grad(model, algo):
         print("Algo ", algo, " is  not supported!")
         sys.exit(-1)
         
-log_init_flag=False
-log_file_name=""
-log_file=None
+log_init_flag_grad=False
+log_file_name_grad=""
+log_file_grad=None
+
+log_init_flag_weights=False
+log_file_name_weights=""
+log_file_weights=None
+
 def weiz_log_stats_grad(min_val, max_val, norm_val):
-    global log_file_name
-    global log_init_flag
-    global log_file
-    if(log_init_flag == False):
-        log_file_name="./stats/r"+str(cfg.rank)+".stats"
-        log_file = open(log_file_name, "a")
-        log_init_flag=True
-    log_file.write("%f\t%f\t%f\n"%(min_val, max_val, norm_val))
-    log_file.flush()   
+    global log_file_name_grad
+    global log_init_flag_grad
+    global log_file_grad
+    if(log_init_flag_grad == False):
+        log_file_name_grad="./stats/r"+str(cfg.rank)+".g.stats"
+        log_file_grad = open(log_file_name, "a")
+        log_init_flag_grad=True
+    log_file_grad.write("%f\t%f\t%f\n"%(min_val, max_val, norm_val))
+    log_file_grad.flush()   
+    
+def weiz_log_stats_weights(min_val, max_val, norm_val):
+    global log_file_name_weights
+    global log_init_flag_weights
+    global log_file_weights
+    if(log_init_flag_weights == False):
+        log_file_name_weights="./stats/r"+str(cfg.rank)+".w.stats"
+        log_file_weights = open(log_file_name, "a")
+        log_init_flag_weights=True
+    log_file_weights.write("%f\t%f\t%f\n"%(min_val, max_val, norm_val))
+    log_file_weights.flush()   
     
 def weiz_stats_grad(net): # note it is model.parameters() that gets passed as argument                                                       
     # min                                                                                                                                    
@@ -216,6 +232,26 @@ def weiz_stats_grad(net): # note it is model.parameters() that gets passed as ar
         total_norm += param_norm.item() ** norm_type
     total_norm = total_norm ** (1. / norm_type)
     weiz_log_stats_grad(min_val, max_val, total_norm)
+    
+
+def weiz_stats_weights(net): # note it is model.parameters() that gets passed as argument                                                       
+    # min                                                                                                                                    
+    parameters=net.parameters()
+    min_val =  min(p.data.min() for p in parameters if p.requires_grad)
+
+    # max                                                                                                                                    
+    parameters=net.parameters()
+    max_val = max(p.data.max() for p in parameters if p.requires_grad)
+
+    # 2-norm                                                                                                                                 
+    parameters=net.parameters()
+    total_norm = 0
+    norm_type=2
+    for p in parameters:
+        param_norm = p.data.norm(norm_type)
+        total_norm += param_norm.item() ** norm_type
+    total_norm = total_norm ** (1. / norm_type)
+    weiz_log_stats_weights(min_val, max_val, total_norm)
     
 
 # Training
@@ -238,6 +274,7 @@ def train(epoch):
             weiz_perturb_grad(net, args.algo)
         if(args.stats):
             weiz_stats_grad(net)
+            weia_stats_weights(net)
         # weiz 2020-01-09
         optimizer.step()
         cfg.push_weights(net) # weiz 2019-12-15, push weights

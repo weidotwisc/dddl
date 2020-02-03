@@ -198,7 +198,7 @@ def weiz_log_stats_grad(min_val, max_val, norm_val):
     global log_file_grad
     if(log_init_flag_grad == False):
         log_file_name_grad="./stats/r"+str(cfg.rank)+".g.stats"
-        log_file_grad = open(log_file_name, "a")
+        log_file_grad= open(log_file_name_grad, "a")
         log_init_flag_grad=True
     log_file_grad.write("%f\t%f\t%f\n"%(min_val, max_val, norm_val))
     log_file_grad.flush()   
@@ -209,7 +209,7 @@ def weiz_log_stats_weights(min_val, max_val, norm_val):
     global log_file_weights
     if(log_init_flag_weights == False):
         log_file_name_weights="./stats/r"+str(cfg.rank)+".w.stats"
-        log_file_weights = open(log_file_name, "a")
+        log_file_weights = open(log_file_name_weights, "a")
         log_init_flag_weights=True
     log_file_weights.write("%f\t%f\t%f\n"%(min_val, max_val, norm_val))
     log_file_weights.flush()   
@@ -274,7 +274,7 @@ def train(epoch):
             weiz_perturb_grad(net, args.algo)
         if(args.stats):
             weiz_stats_grad(net)
-            weia_stats_weights(net)
+            weiz_stats_weights(net)
         # weiz 2020-01-09
         optimizer.step()
         cfg.push_weights(net) # weiz 2019-12-15, push weights

@@ -229,11 +229,14 @@ def weiz_stats_grad(net): # note it is model.parameters() that gets passed as ar
     parameters=net.parameters()
     total_norm = 0
     norm_type=1
+    numel=0
     for p in parameters:
         param_norm = p.grad.data.norm(norm_type)
         total_norm += param_norm.item() ** norm_type
+        if(p.requires_grad):
+            numel += torch.numel(p)
     total_norm = total_norm ** (1. / norm_type)
-    mean_val = total_norm
+    mean_val = total_norm / numel
     
     # 2-norm                                                                                                                                 
     parameters=net.parameters()
@@ -259,11 +262,14 @@ def weiz_stats_weights(net): # note it is model.parameters() that gets passed as
     parameters=net.parameters()
     total_norm = 0
     norm_type=1
+    numel=0
     for p in parameters:
-        param_norm = p.data.norm(norm_type)
-        total_norm += param_norm.item() ** norm_type
+        if(p.requires_grad):
+            param_norm = p.data.norm(norm_type)
+            total_norm += param_norm.item() ** norm_type
+            numel += torch.numel(p)
     total_norm = total_norm ** (1. / norm_type)
-    mean_val = total_norm
+    mean_val = total_norm / numel
 
     # 2-norm                                                                                                                                 
     parameters=net.parameters()

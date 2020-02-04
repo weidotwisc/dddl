@@ -140,8 +140,15 @@ class CycleGANFinalStepModel(BaseModel):
         """
 #         print("in set_input: ", input['A'].size())
         AtoB = self.opt.direction == 'AtoB'
+        #print("weiz device ", self.device)
+        #print("input A device", input['A'].get_device())
+        #print("input A type", type(input['A']))
+        #print("input B device", input['B'].get_device())
+        #print("input B type", type(input['B']))
         self.real_A = input['A' if AtoB else 'B'].to(self.device)
+        #self.real_A = self.real_A.cuda()
         self.real_B = input['B' if AtoB else 'A'].to(self.device)
+        #self.real_B = self.real_B.cuda()
         self.image_paths = input['A_paths' if AtoB else 'B_paths']
 
     def forward(self):

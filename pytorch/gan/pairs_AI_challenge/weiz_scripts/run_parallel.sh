@@ -31,3 +31,5 @@ LD_LIBRARY_PATH --host d5,d6,d7,d8 -n 16 --oversubscribe  -x NCCL_IB_DISABLE=1 \
 #    > ${base_dir}/logs/logs/${model_name}.logs 2>&1 &
     
 # tail -f ${base_dir}/logs/logs/${model_name}.logs
+
+

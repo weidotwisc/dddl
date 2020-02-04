@@ -99,7 +99,7 @@ class Loader(data.Dataset):
         data = data - mean
         data = data / sd
 
-        return torch.from_numpy(data[:self.nc,:,:]).float()
+        return torch.from_numpy(data[:self.nc,:,:]).float()#.cuda() # weiz 2020-0204 added .cuda()
 
 
 

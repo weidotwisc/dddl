@@ -109,6 +109,8 @@ def init_net(net, init_type='normal', init_gain=0.02, gpu_ids=[]):
         net = torch.nn.DataParallel(net, gpu_ids)  # multi-GPUs
 #         net.cuda()
 #         net = torch.nn.DataParallel(net)
+    else:
+        net = net.cuda() # weiz added 2020-02-04
     init_weights(net, init_type, init_gain=init_gain)
     return net
 

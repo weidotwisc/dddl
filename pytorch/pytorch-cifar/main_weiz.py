@@ -310,8 +310,11 @@ def weiz_js_denoise(net, d, sigma, lr, c):
             
             
 def weiz_th_denoise(net, d, sigma, lr, c):
-    lambd = sigma*lr*c*torch.sqrt(torch.log(torch.tensor(d))*2)
-    m=torch.nn.Softshrink(lambd)
+    s= torch.sqrt(torch.log(torch.FloatTensor([d]))*2)
+    #print("s ", s)
+    lambd = sigma*lr*c*s
+    print("labmd ", lambd)
+    m=torch.nn.Softshrink(lambd.item())
     parameters = net.parameters()
     for p in parameters:
         if(p.requires_grad):

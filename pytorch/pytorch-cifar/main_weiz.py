@@ -307,6 +307,16 @@ def weiz_js_denoise(net, d, sigma, lr, c):
     for p in parameters:
         if(p.requires_grad):
             p.data.mul_(scale)
+            
+            
+def weiz_th_denoise(net, d, sigma, lr, c):
+    lambd = sigma*lr*c*torch.sqrt(torch.log(torch.tensor(d))*2)
+    m=torch.nn.Softshrink(lambd)
+    parameters = net.parameters()
+    for p in parameters:
+        if(p.requires_grad):
+            tmp = m(p.data)
+            p.data.copy_(tmp)
 
 # Training
 def train(epoch):
@@ -336,6 +346,11 @@ def train(epoch):
                 weiz_js_denoise(net, cfg.net_numel, args.sigma, args.lr, 1)
             else:
                 weiz_js_denoise(net, cfg.net_numel, args.sigma, args.lr, args.clipping)
+        elif(args.th):
+            if(args.clipping == 0):
+                weiz_th_denoise(net, cfg.net_numel, args.sigma, args.lr, 1)
+            else:
+                weiz_th_denoise(net, cfg.net_numel, args.sigma, args.lr, args.clipping)
         else:
             pass
         cfg.push_weights(net) # weiz 2019-12-15, push weights

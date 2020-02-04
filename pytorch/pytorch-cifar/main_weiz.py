@@ -295,13 +295,14 @@ def weiz_weights_norm_2(net):
             param_norm = p.data.norm(norm_type)
             total_norm += param_norm.item() ** norm_type
     total_norm = total_norm ** (1. / norm_type)
+    return total_norm
 
 def weiz_js_denoise(net, d, sigma, lr, c):
     norm_2 = weiz_weights_norm_2(net)
     scale = (d-2)*sigma*sigma*lr*lr*c*c/(norm_2*norm_2)
     scale = 1-scale
-    if(cfg.rank==0):
-        print("js scale", scale)
+    #if(cfg.rank==0):
+        #print("js scale", scale)
     parameters=net.parameters()
     for p in parameters:
         if(p.requires_grad):
@@ -332,9 +333,9 @@ def train(epoch):
         optimizer.step()
         if(args.js):
             if(args.clipping == 0):
-                weiz_js(net, cfg.net_numel, args.sigma, args.lr, 1)
+                weiz_js_denoise(net, cfg.net_numel, args.sigma, args.lr, 1)
             else:
-                weiz_js(net, cfg.net_numel, args.sigma, args.lr, args.clipping)
+                weiz_js_denoise(net, cfg.net_numel, args.sigma, args.lr, args.clipping)
         else:
             pass
         cfg.push_weights(net) # weiz 2019-12-15, push weights

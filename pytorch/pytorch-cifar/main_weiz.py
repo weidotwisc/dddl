@@ -34,6 +34,8 @@ parser.add_argument('--model',default='resnet',type=str, help='models:vgg|resnet
 parser.add_argument('--gmin', default=0, type=float, help='gamma min for algo 2')
 parser.add_argument('--gmax', default=0, type=float, help='gamma max for algo 2')
 parser.add_argument('--b', default=0, type=float, help='the b parameter for algo 2')
+parser.add_argument('--js', action='store_true', help='JS denoise')
+parser.add_argument('--th', action='store_true', help='TH denoise')
 # end of weiz 2020-01-09, add differential privacy
 args = parser.parse_args()
 print(args)
@@ -276,11 +278,34 @@ def weiz_stats_weights(net): # note it is model.parameters() that gets passed as
     total_norm = 0
     norm_type=2
     for p in parameters:
-        param_norm = p.data.norm(norm_type)
-        total_norm += param_norm.item() ** norm_type
+        if(p.requires_grad):
+            param_norm = p.data.norm(norm_type)
+            total_norm += param_norm.item() ** norm_type
     total_norm = total_norm ** (1. / norm_type)
     weiz_log_stats_weights(min_val, max_val, total_norm, mean_val)
     
+
+# return 2-norm of weights
+def weiz_weights_norm_2(net):
+    parameters=net.parameters()
+    total_norm = 0
+    norm_type=2
+    for p in parameters:
+        if(p.requires_grad):
+            param_norm = p.data.norm(norm_type)
+            total_norm += param_norm.item() ** norm_type
+    total_norm = total_norm ** (1. / norm_type)
+
+def weiz_js_denoise(net, d, sigma, lr, c):
+    norm_2 = weiz_weights_norm_2(net)
+    scale = (d-2)*sigma*sigma*lr*lr*c*c/(norm_2*norm_2)
+    scale = 1-scale
+    if(cfg.rank==0):
+        print("js scale", scale)
+    parameters=net.parameters()
+    for p in parameters:
+        if(p.requires_grad):
+            p.data.mul_(scale)
 
 # Training
 def train(epoch):
@@ -305,6 +330,13 @@ def train(epoch):
             weiz_stats_weights(net)
         # weiz 2020-01-09
         optimizer.step()
+        if(args.js):
+            if(args.clipping == 0):
+                weiz_js(net, cfg.net_numel, args.sigma, args.lr, 1)
+            else:
+                weiz_js(net, cfg.net_numel, args.sigma, args.lr, args.clipping)
+        else:
+            pass
         cfg.push_weights(net) # weiz 2019-12-15, push weights
         train_loss += loss.item()
         _, predicted = outputs.max(1)

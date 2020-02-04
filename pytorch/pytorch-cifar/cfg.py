@@ -17,8 +17,9 @@ gpuid=0
 wdscr=[]
 bsize=0
 bhdld=0
-
+net_numel=0
 def bld_descr(model):
+    global net_numel
     L = []
     sz = 0
     print(">>>>>>>>>>>>>>>>>>>>")
@@ -29,6 +30,7 @@ def bld_descr(model):
             L.append(4*torch.numel(param))
             L.append(param.data_ptr())
             sz += 4*torch.numel(param)
+            net_numel += torch.numel(param)
     L = np.asarray(L,dtype=np.uint64)
     print(type(L))
     print(L)

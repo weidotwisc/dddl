@@ -30,7 +30,7 @@ def weiz_gen_normal(sz, mean, sigma):
 # @param model: network
 # @param s: sigma
 # @param c: clipping
-def algo4(model, s, c):
+def algo4(model, s, c, args):
     # step 1: gradients clipping
     if(c!=0 and (args.stop_clipping is False)): # stop clipping flag added on 2020-02-02
         nn.utils.clip_grad_norm(model.parameters(), c)
@@ -49,7 +49,7 @@ def weiz_perturb_grad(model, algo, args):
     if(algo==2):
         algo2(model, args.b, args.gmin, args.gmax)
     elif(algo==4):
-        algo4(model, args.sigma, args.clipping)
+        algo4(model, args.sigma, args.clipping, args)
     else:
         print("Algo ", algo, " is  not supported!")
         sys.exit(-1)

@@ -45,7 +45,7 @@ def algo4(model, s, c):
             noise=weiz_gen_normal(sz, float(0), float(sigma))
             param.grad.data.add_(noise)
             
-def weiz_perturb_grad(model, algo):
+def weiz_perturb_grad(model, algo, args):
     if(algo==2):
         algo2(model, args.b, args.gmin, args.gmax)
     elif(algo==4):

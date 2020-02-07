@@ -1,3 +1,5 @@
+import torch
+import cfg
 def weiz_gen_laplace(sz, scale):
     #print("sz laplace ", sz)
     m = torch.distributions.laplace.Laplace(torch.tensor(0.0), torch.tensor(scale))

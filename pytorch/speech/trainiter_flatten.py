@@ -81,6 +81,7 @@ if(sync_mode !=0): # 2019-03-23, add support for single gpu run
     print('rank:'+str(rank)+' Nranks:'+str(Nranks))
     _rank=rank
     _world_size=Nranks
+    cfg.rank=_rank
     if "OMPI_COMM_WORLD_LOCAL_RANK" in os.environ:
         locrank = int(os.environ["OMPI_COMM_WORLD_LOCAL_RANK"])
         print("Setting device to "+str(locrank))

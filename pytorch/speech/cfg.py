@@ -19,7 +19,7 @@ weight_decay = 0
 nesterov     = True
 
 paramDir  = 'param'
-
+rank=0 #added by weiz 2020-02-07
 #trainData = 'data/trn.hdf5'
 #trainData = 'data/hld.hdf5' ## Wei hack
 #heldData  = 'data/hld.hdf5'

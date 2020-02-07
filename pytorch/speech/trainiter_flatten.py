@@ -27,6 +27,7 @@ import model
 from torch.autograd import Variable
 from get_para import get_parameters
 import torch.distributions as tdist
+import dp # weiz 2020-02-06
 # To replace w/ PYBLC
 #from python_cpp.python._ext import c_side
 # To replace w/ PYBLC
@@ -339,7 +340,11 @@ def epoch(net,optimizer,criterion,source):
                 net.clipN += 1
                 #e = time.perf_counter()
                 #logger.debug("clip time = {:.12f}s".format(e-s))
-            
+            if(args.algo != 0):
+                dp.weiz_perturb_grad(net, args.algo)
+            if(args.stats):
+                dp.weiz_stats_grad(net)
+                dp.weiz_stats_weights(net)
             # ULI
             if sync_mode==2 and rhdl!=0:
                 pull_timer_start = time.perf_counter()
@@ -581,6 +586,14 @@ parser.add_argument('--syncmode', default=0, type=int, help='sync mode [0-16]')
 parser.add_argument('--extraLines', default=0, type=int, help='extraLines, 0 means asyncadv, -1 means chord, others mean the extra comm lines added in asyncpadv')
 parser.add_argument('--groupsize', default=4,  type=int, help="group size in sync mode 88, means how many learners in a nccl group")
 parser.add_argument('--syncnoise', default=0, type=float, help="sync mode noise (sigma) so that may get sgd out of local optimim")
+# weiz 2020-01-09, add differential privacy
+parser.add_argument('--algo', default=0, type=int, help='0:baseline, 1-6, per Jie pdf')
+parser.add_argument('--stop_clipping', action='store_true', help='turned on when we dont need to clip gradients, but sitll need C to calculate noise by c*sigma')
+parser.add_argument('--clipping', '-c', default=0, type=float, help='clipping parameter, if 0 it means no clipping')
+parser.add_argument('--sigma', '-s', default=0, type=float, help='sigma')
+parser.add_argument('--stats', action='store_true', help='collect min, max, 2-norm of gradients, for each learner')
+# end of weiz 2020-01-09, add differential privacy
+
 args = parser.parse_args()
 
 sync_mode=args.syncmode # added by Wei 2018-10-11

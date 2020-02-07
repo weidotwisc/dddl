@@ -341,7 +341,7 @@ def epoch(net,optimizer,criterion,source):
                 #e = time.perf_counter()
                 #logger.debug("clip time = {:.12f}s".format(e-s))
             if(args.algo != 0):
-                dp.weiz_perturb_grad(net, args.algo)
+                dp.weiz_perturb_grad(net, args.algo, args)
             if(args.stats):
                 dp.weiz_stats_grad(net)
                 dp.weiz_stats_weights(net)

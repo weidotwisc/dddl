@@ -10,6 +10,7 @@
 #include <mpi.h>
 #include "MicroBench.h"
 #include "P2PHalf.h"
+#include "NCCL.h"
 #include "../utils/CommUtils.h"
 
 

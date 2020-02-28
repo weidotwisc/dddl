@@ -36,6 +36,7 @@ NCCL::NCCL() {
 NCCL::NCCL(int rank, int worldSize, int nBytes):MicroBench(rank, worldSize, nBytes){
 	initMemory();
 	initNCCLRelated();
+	allreduceTimer = new Timer(std::string("allreduce"), rank);
 }
 
 void NCCL::initMemory(){
@@ -59,8 +60,10 @@ void NCCL::initNCCLRelated(){
 }
 
 void NCCL::run(){
+	allreduceTimer->tic();
 	NCCLCHECK(ncclAllReduce(gpu_buf, gpu_buf, nElems,ncclFloat32, ncclSum, ncclComm, ncclStream));
 	CUDACHECK(cudaStreamSynchronize(ncclStream)); // weiz 2020-02-28 synchronize on stream
+	allreduceTimer->toc();
 }
 
 NCCL::~NCCL() {

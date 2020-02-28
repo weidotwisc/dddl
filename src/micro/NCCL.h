@@ -12,6 +12,7 @@
 #include <cublas_v2.h>
 #include "nccl.h"
 #include "MicroBench.h"
+#include "../utils/Timer.h"
 namespace dlcomm {
 
 /*
@@ -33,6 +34,8 @@ protected:
 	ncclComm_t ncclComm;
 	cudaStream_t ncclStream;
 	void initNCCLRelated();
+	// timer related
+	Timer* allreduceTimer;
 };
 
 } /* namespace dlcomm */

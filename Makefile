@@ -54,7 +54,7 @@ TEST_ASYNC_ATOM_SRC := ./test/TestAsyncAtom.cpp
 TEST_ASYNC_ATOM_OBJS := $(TEST_ASYNC_ATOM_SRC:%.cpp=%.o)
 
 MicroBench_SRC := ./src/micro/MicroDriver/cpp ./src/micro/MicroBench.cpp ./src/micro/P2PHalf.cpp
-MicorBench_OBJS := $(MicroBench_SRC:%.cpp=%.o)
+MicroBench_OBJS := $(MicroBench_SRC:%.cpp=%.o)
 
 NVCC ?= nvcc
 

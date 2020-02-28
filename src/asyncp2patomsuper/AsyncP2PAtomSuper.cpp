@@ -448,6 +448,7 @@ void AsyncP2PAtomSuper::recieverMainThdPushWeights(float *weights){
 void AsyncP2PAtomSuper::pushWeights(float *weights) {
 	// step 1, nccl allreduce on weights, and average by dividing by groupSize
 	NCCLCHECK(ncclAllReduce(weights,weights,elemNum,ncclFloat32,ncclSum, ncclComm,stream));
+	CUDACHECK(cudaStreamSynchronize(stream)); // weiz 2020-02-28 synchronize on stream
 	float scale = 1.0f / (float) groupSize;
 	int stride = 1;
 	cublasSscal(blcsnc_cubh,elemNum,&scale,weights,stride);

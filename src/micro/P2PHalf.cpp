@@ -7,6 +7,7 @@
 
 #include "P2PHalf.h"
 #include "../utils/CommUtils.h"
+#include "../cuda/CudaUtils.h"
 namespace dlcomm {
 
 P2PHalf::P2PHalf() :MicroBench(){

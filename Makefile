@@ -175,8 +175,8 @@ dlcommtest: $(DLCOMMLIB) $(TEST_OBJS)
 testasync: $(DLCOMMLIB) $(TEST_ASYNC_ATOM_OBJS)
 	$(CXX)  $(TEST_ASYNC_ATOM_OBJS) -o "$@" -L${DLCOMM_HOME}/lib -ldlcomm
 
-microdriver: $(CUDA_OBJS) $(UTILS_OBJS) $(MicorBench_OBJS)
-	$(MPICXX) $(CUDA_OBJS) $(UTILS_OBJS) $(MicorBench_OBJS) -o "$@"
+microdriver: $(CUDA_OBJS) $(UTILS_OBJS) $(MicroBench_OBJS)
+	$(MPICXX) $(CUDA_OBJS) $(UTILS_OBJS) $(MicroBench_OBJS) -o "$@"
 	
 clean:
 	$(RM) -fr microdriver dlcommtest ./lib ./include *.o ./src/*.o ./src/syncp2p/*.o ./src/syncp2padv/*.o ./src/synp2padvhalf/*.o ./src/syncp2padvrand/*.o ./src/syncp2padvhalfrand/*.o ./src/asyncp2p/*.o ./src/asyncp2padv/*.o ./src/chord/*.o ./src/asyncp2patom/*.o  ./src/asyncp2patomrand/*.o ./src/asyncp2patomsuper/*.o ./src/asyncp2patomsuperrand/*.o ./src/compression/*.o ./test/*.o ./cuda/*.o ./src/utils/*.o ./src/micro/*.o 

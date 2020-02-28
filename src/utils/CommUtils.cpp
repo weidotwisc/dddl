@@ -46,7 +46,7 @@ void CommUtils::init_mpi(){
 }
 
 void CommUtils::finalize_mpi(){
-	mpi_finalize();
+	MPI_Finalize();
 }
 
 int CommUtils::getRank(){

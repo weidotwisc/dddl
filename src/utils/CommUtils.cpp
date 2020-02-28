@@ -41,7 +41,7 @@ void CommUtils::init_mpi(){
 	MPI_Comm_rank(MPI_COMM_WORLD,&rank);
 	MPI_Comm_size(MPI_COMM_WORLD,&worldSize);
 	char *val = getenv("OMPI_COMM_WORLD_LOCAL_RANK");
-	int locrank= atoi(val);
+	int localrank= atoi(val);
 	CudaUtils::setDevice(localrank); // nb set device id
 }
 

@@ -1,0 +1,38 @@
+/*
+ * CommUtils.h
+ *
+ *  Created on: Feb 26, 2020
+ *      Author: weiz
+ */
+
+#ifndef SRC_UTILS_COMMUTILS_H_
+#define SRC_UTILS_COMMUTILS_H_
+#define FIXED_COMM_PATTERN 0
+#define ALTERNATING_COMM_PATTERN 1
+#define RANDOM_COMM_PATTERN 2
+namespace dlcomm {
+
+/*
+ *
+ */
+class CommUtils {
+public:
+	static void pickANeighbor(int rank, int worldSize, int *neighborRank, int commPattern);
+protected:
+	static bool initFlag;
+	static long iters;
+	static int rank;
+	static int worldSize;
+	static int leftNeighborRank;
+	static int rightNeighborRank;
+	static int neighborRank;
+
+	static void init(int rank, int worldSize);
+	static void pickANeighborFixed(int rank, int worldSize, int *neighborRankPtr);
+	static void pickANeighborAlternating(int rank, int worldSize, int *neighborRankPtr);
+	static void pickANeighborRandom(int rank, int worldSize, int *neighborRankPtr);
+};
+
+} /* namespace dlcomm */
+
+#endif /* SRC_UTILS_COMMUTILS_H_ */

@@ -53,6 +53,9 @@ TEST_OBJS := $(TEST_SRC:%.cpp=%.o)
 TEST_ASYNC_ATOM_SRC := ./test/TestAsyncAtom.cpp
 TEST_ASYNC_ATOM_OBJS := $(TEST_ASYNC_ATOM_SRC:%.cpp=%.o)
 
+MicroBench_SRC := ./src/micro/MicroDriver/cpp ./src/micro/MicroBench.cpp ./src/micro/P2PHalf.cpp
+MicorBench_OBJS := $(MicroBench_SRC:%.cpp=%.o)
+
 NVCC ?= nvcc
 
 DLCOMM_CXXFLAGS := $(CXXFLAGS) -std=c++11 -O3 -I$(CUDA_HOME)/include/ -I ${NCCL_HOME}/include -I$(DLCOMM_HOME)/src   -fpic -shared  -ftree-vectorize -ffast-math # -march=native -mtune=native
@@ -147,6 +150,9 @@ DLCOMMLIB := $(LIBDIR)/libdlcomm.so
 ./test/%.o: ./test/%.cpp	
 	$(CXX) -O3 -c -I$(CUDA_HOME)/include/ -I${DLCOMM_HOME} -I${DLCOMM_HOME}/include $< -o $@
 	
+./src/micro/%.o: ./src/micro/%.cpp
+	$(MPICXX) -fpic -shared $(DLCOMM_CXXFLAGS) -c $< -o $@
+	
 
 all:libdlcomm
 
@@ -168,5 +174,9 @@ dlcommtest: $(DLCOMMLIB) $(TEST_OBJS)
 
 testasync: $(DLCOMMLIB) $(TEST_ASYNC_ATOM_OBJS)
 	$(CXX)  $(TEST_ASYNC_ATOM_OBJS) -o "$@" -L${DLCOMM_HOME}/lib -ldlcomm
+
+microdriver: $(CUDA_OBJS) $(UTILS_OBJS) $(MicorBench_OBJS)
+	$(MPICXX) $(CUDA_OBJS) $(UTILS_OBJS) $(MicorBench_OBJS) -o "$@"
+	
 clean:
-	$(RM) -fr dlcommtest ./lib ./include *.o ./src/*.o ./src/syncp2p/*.o ./src/syncp2padv/*.o ./src/synp2padvhalf/*.o ./src/syncp2padvrand/*.o ./src/syncp2padvhalfrand/*.o ./src/asyncp2p/*.o ./src/asyncp2padv/*.o ./src/chord/*.o ./src/asyncp2patom/*.o  ./src/asyncp2patomrand/*.o ./src/asyncp2patomsuper/*.o ./src/asyncp2patomsuperrand/*.o ./src/compression/*.o ./test/*.o ./cuda/*.o ./utils/*.o
+	$(RM) -fr microdriver dlcommtest ./lib ./include *.o ./src/*.o ./src/syncp2p/*.o ./src/syncp2padv/*.o ./src/synp2padvhalf/*.o ./src/syncp2padvrand/*.o ./src/syncp2padvhalfrand/*.o ./src/asyncp2p/*.o ./src/asyncp2padv/*.o ./src/chord/*.o ./src/asyncp2patom/*.o  ./src/asyncp2patomrand/*.o ./src/asyncp2patomsuper/*.o ./src/asyncp2patomsuperrand/*.o ./src/compression/*.o ./test/*.o ./cuda/*.o ./src/utils/*.o ./src/micro/*.o 

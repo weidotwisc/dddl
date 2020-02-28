@@ -25,8 +25,8 @@ public:
 	virtual ~NCCL();
 protected:
 	// memory related
-	float *cpu_buffer;
-	float *gpu_buffer;
+	float *cpu_buf;
+	float *gpu_buf;
 	void initMemory();
 	// nccl related
 	ncclUniqueId ncclID;

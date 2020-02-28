@@ -6,8 +6,10 @@
  */
 
 #include "CommUtils.h"
+#include "../cuda/CudaUtils.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include<mpi.h>
 namespace dlcomm {
 bool CommUtils::initFlag=false;
 long CommUtils::iters=0;
@@ -16,6 +18,45 @@ int CommUtils::worldSize=0;
 int CommUtils::leftNeighborRank=0;
 int CommUtils::rightNeighborRank=0;
 int CommUtils::neighborRank=0;
+
+void CommUtils::init_mpi(){
+	int pr;
+	if (MPI_Initialized(&pr)!=MPI_SUCCESS) {
+		fprintf(stderr," Failed to execute MPI_Initialized!, Aborting ...\n");
+		abort();
+	}
+	if (pr!=0) return;
+	if (MPI_Init_thread(0, 0,MPI_THREAD_MULTIPLE,&pr)!=MPI_SUCCESS) {
+		fprintf(stderr," Failed to execute MPI_Init_thread!, Aborting ...\n");
+		abort();
+	}
+	if (pr>=MPI_THREAD_SERIALIZED) {} else {
+		fprintf(stderr," ERROR: MPI_THREAD_SERIALIZED not supported\n");
+		exit(8);
+	}
+	if (pr>=MPI_THREAD_MULTIPLE) {} else {
+		fprintf(stderr," Warning: MPI_THREAD_MULTIPLE not supported\n");
+	}
+	printf("MPI THREAD MULTI THREAD MODE \n");
+	MPI_Comm_rank(MPI_COMM_WORLD,&rank);
+	MPI_Comm_size(MPI_COMM_WORLD,&worldSize);
+	char *val = getenv("OMPI_COMM_WORLD_LOCAL_RANK");
+	int locrank= atoi(val);
+	CudaUtils::setDevice(localrank); // nb set device id
+}
+
+void CommUtils::finalize_mpi(){
+	mpi_finalize();
+}
+
+int CommUtils::getRank(){
+	return rank;
+}
+
+int CommUtils::getWorldSize(){
+	return  worldSize;
+}
+
 void CommUtils::pickANeighbor(int rank, int worldSize, int *neighborRank, int commPattern){
 	init(rank, worldSize);
 	switch(commPattern)

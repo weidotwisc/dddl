@@ -17,7 +17,12 @@ namespace dlcomm {
  */
 class CommUtils {
 public:
+	static void init_mpi();
+	static void finalize_mpi();
+	static int getRank();
+	static int getWorldSize();
 	static void pickANeighbor(int rank, int worldSize, int *neighborRank, int commPattern);
+
 protected:
 	static bool initFlag;
 	static long iters;

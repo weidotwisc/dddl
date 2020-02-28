@@ -25,9 +25,16 @@ P2PHalf::P2PHalf(int rank, int worldSize, int nBytes, int commPattern): MicroBen
  */
 void P2PHalf::initMemory(){
 	CudaUtils::mycudaMallocHost(&(this->cpu_buf), nbytes);
+	srand(time(0));
+	int i=0;
+	for(; i < nElems; ++i){
+		cpu_buf[i] = rand()%float(RAND_MAX);
+	}
+	CudaUtils::mycudaMalloc(&(this->gpu_buf), nbytes);
+	CudaUtils::memcpyHost2Device(gpu_buf, cpu_buf, nbytes);
 	CudaUtils::mycudaMallocHost(&(this->snd_buf_1), nbytes);
 	CudaUtils::mycudaMallocHost(&(this->recv_buf_1), nbytes);
-	// TODO randomize contents in buffers
+
 }
 
 // we may need a better communicator scheme
@@ -57,6 +64,7 @@ void P2PHalf::run(){
 	// step 3 sum
 	runSum();
 	// step 4 h2d copy
+	runH2DCpy();
 }
 
 void P2PHalf::runD2HCpy(){

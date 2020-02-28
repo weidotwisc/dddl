@@ -28,7 +28,7 @@ void P2PHalf::initMemory(){
 	srand(time(0));
 	int i=0;
 	for(; i < nElems; ++i){
-		cpu_buf[i] = rand()%float(RAND_MAX);
+		cpu_buf[i] = float(rand())/float(RAND_MAX);
 	}
 	CudaUtils::mycudaMalloc(&(this->gpu_buf), nbytes);
 	CudaUtils::memcpyHost2Device(gpu_buf, cpu_buf, nbytes);

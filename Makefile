@@ -41,7 +41,7 @@ DLCOMM_CHORD_OBJS := $(DLCOMM_CHORD_SRC:%.cpp=%.o)
 DLCOMM_COMPRESSION_SRC := ./src/compression/CC.cpp
 DLCOMM_COMPRESSION_OBJS := $(DLCOMM_COMPRESSION_SRC:%.cpp=%.o)
 
-UTILS_SRC :=  ./src/utils/MathUtils.cpp ./src/utils/OPTIM.cpp ./src/utils/Timer.cpp
+UTILS_SRC :=  ./src/utils/MathUtils.cpp ./src/utils/OPTIM.cpp ./src/utils/Timer.cpp ./src/utils/CommUtils.cpp
 UTILS_OBJS := $(UTILS_SRC:%.cpp=%.o)
 
 CUDA_SRC := ./src/cuda/CudaUtils.cu

@@ -27,6 +27,7 @@ namespace dlcomm {
     exit(EXIT_FAILURE);                             \
   }                                                 \
 } while(0)
+
 NCCL::NCCL() {
 	// TODO Auto-generated constructor stub
 

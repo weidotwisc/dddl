@@ -46,7 +46,7 @@ int main(int argc, char **argv){
 			bench->run();
 		}
 		std::stringstream ss;
-		ss<<"bench_"<<benchID<<"_iters_"<<iters<<"_mb_"<<(nbytes/1e6)<<"*.log";
+		ss<<"bench_"<<benchID<<"_iters_"<<iters<<"_mb_"<<(nbytes/1e6)<<".log";
 		const std::string& tmp = ss.str();
 		bench->report(tmp.c_str());
 		dlcomm::CommUtils::finalize_mpi();

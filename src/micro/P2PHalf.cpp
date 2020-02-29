@@ -8,6 +8,7 @@
 #include "P2PHalf.h"
 #include "../utils/CommUtils.h"
 #include "../cuda/CudaUtils.h"
+#include <vector>
 namespace dlcomm {
 
 P2PHalf::P2PHalf() :MicroBench(){
@@ -100,6 +101,15 @@ void P2PHalf::runH2DCpy(){
 	h2dTimer->toc();
 }
 
+
+void P2PHalf::report(const char *logFileName){
+	std::vector<Timer*> timers;
+	timers.push_back(d2hTimer);
+	timers.push_back(commTimer);
+	timers.push_back(sumTimer);
+	timers.push_back(h2dTimer);
+	CommUtils::collectTimers(timers, logFileName);
+}
 
 
 P2PHalf::~P2PHalf() {

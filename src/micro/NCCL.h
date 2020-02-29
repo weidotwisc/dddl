@@ -23,6 +23,7 @@ public:
 	NCCL();
 	NCCL(int rank, int worldSize, int nBytes);
 	void run();
+	void report(const char *logFileName);
 	virtual ~NCCL();
 protected:
 	// memory related

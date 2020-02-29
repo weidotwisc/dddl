@@ -9,6 +9,7 @@
 #include "../cuda/CudaUtils.h"
 #include <stdlib.h>
 #include<mpi.h>
+#include <vector>
 namespace dlcomm {
 #define CUDACHECK(cmd) do {                         \
   cudaError_t e = cmd;                              \
@@ -64,6 +65,12 @@ void NCCL::run(){
 	NCCLCHECK(ncclAllReduce(gpu_buf, gpu_buf, nElems,ncclFloat32, ncclSum, ncclComm, ncclStream));
 	CUDACHECK(cudaStreamSynchronize(ncclStream)); // weiz 2020-02-28 synchronize on stream
 	allreduceTimer->toc();
+}
+
+void NCCL::report(const char * logFileName){
+	std::vector<Timer*> timers;
+	timers.push_back(allreduceTimer);
+	CommUtils::collectTimers(timers, logFileName);
 }
 
 NCCL::~NCCL() {

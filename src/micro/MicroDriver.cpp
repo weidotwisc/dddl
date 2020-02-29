@@ -6,6 +6,7 @@
  */
 
 #include <iostream>
+#include <sstream>
 #include <stdlib.h>
 #include <mpi.h>
 #include "MicroBench.h"
@@ -17,13 +18,13 @@
 int main(int argc, char **argv){
 	dlcomm::MicroBench *bench;
 	if(argc != 4){
-		fprintf(stderr, "MicroDriver bench_id iters num_bytes!\n");
+		fprintf(stderr, "MicroDriver bench_id iters num_megabytes !\n");
 		fprintf(stderr, "bench_id:{0:nccl}{1:half_fixed}{2:half_alternating}{3:half_randomization}{4:whole_fixed}{5:whole_randomization}\n");
 		exit(-1);
 	}else{
 		int benchID = atoi(argv[1]);
 		int iters= atoi(argv[2]);
-		int nbytes = atoi(argv[3]);
+		int nbytes = atoi(argv[3])*1e6;
 		dlcomm::CommUtils::init_mpi();
 		int rank = dlcomm::CommUtils::getRank();
 		int worldSize = dlcomm::CommUtils::getWorldSize();
@@ -44,6 +45,10 @@ int main(int argc, char **argv){
 		for(; i < iters; ++i){
 			bench->run();
 		}
+		std::stringstream ss;
+		ss<<"bench_"<<benchID<<"_iters_"<<iters<<"_mb_"<<(nbytes/1e6)<<"*.log";
+		const std::string& tmp = ss.str();
+		bench->report(tmp.c_str());
 		dlcomm::CommUtils::finalize_mpi();
 	}
 }

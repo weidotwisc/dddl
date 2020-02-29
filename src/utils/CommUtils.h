@@ -10,6 +10,9 @@
 #define FIXED_COMM_PATTERN 0
 #define ALTERNATING_COMM_PATTERN 1
 #define RANDOM_COMM_PATTERN 2
+#include <vector>
+#include <string>
+#include "Timer.h"
 namespace dlcomm {
 
 /*
@@ -23,6 +26,7 @@ public:
 	static int getWorldSize();
 	static void pickANeighbor(int rank, int worldSize, int *neighborRank, int commPattern);
 
+	static void collectTimers(std::vector<Timer *> & timers, const char* logFileName);
 protected:
 	static bool initFlag;
 	static long iters;

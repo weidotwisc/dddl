@@ -18,6 +18,7 @@ public:
 	MicroBench();
 	MicroBench(int rank, int worldSize, int nbytes);
 	virtual void run()=0;
+	virtual void report(const char *logFileName)=0;
 	virtual ~MicroBench();
 protected:
 	int nbytes;

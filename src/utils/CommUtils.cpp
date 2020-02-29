@@ -10,6 +10,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include<mpi.h>
+#include <iostream>
+#include<fstream>
 namespace dlcomm {
 bool CommUtils::initFlag=false;
 long CommUtils::iters=0;
@@ -102,6 +104,53 @@ void CommUtils::pickANeighborAlternating(int rank, int worldSize, int *neighborR
 void CommUtils::pickANeighborRandom(int rank, int worldSize, int *neighborRankPtr){
 	fprintf(stderr, "Not implemented yet! \n");
 	exit(-1);
+}
+
+void CommUtils::collectTimers(std::vector<Timer*> & timers, const char* logFileName){
+	std::ofstream logFile;
+	std::string title="";
+	std::vector<Timer*>::iterator it = timers.begin();
+	for(; it != timers.end(); ++it){
+		title += ((*it)->getName()+'\t');
+	}
+	if(rank == 0){
+		logFile.open(logFileName);
+		logFile<<title<<"\n";
+	}
+	for(; it != timers.end(); ++it){
+		int iters = (*it)->getNumofEntries();
+		double *send_data = (double *) malloc(sizeof(double)*iters);
+		std::vector<double> resList = (*it)->getResList();
+		int i = 0;
+		for(; i < iters;++i){
+			send_data[i] = resList[i];
+		}
+		double *recv_data = NULL;
+		if(rank == 0){
+			recv_data = (double*) malloc(sizeof(double)*iters*worldSize);
+		}
+		MPI_Gather( send_data,
+		    iters,
+		    MPI_DOUBLE,
+		    recv_data,
+		    iters,
+		   MPI_DOUBLE,
+		    0,
+		    MPI_COMM_WORLD);
+		if(rank==0){
+			int i = 0, j = 0, idx=0;
+			for(; i < worldSize; ++i){
+				for(j=0; j < iters;++j){
+					logFile<<recv_data[idx++]<<"\t";
+				}
+				logFile<<"\n";
+			}
+		}
+
+	}
+	if(rank == 0){
+		logFile.close();
+	}
 }
 
 } /* namespace dlcomm */

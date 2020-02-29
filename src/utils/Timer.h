@@ -12,6 +12,9 @@ public:
 	void toc();
 	void report();
 	void reportAll();
+	int getNumofEntries();
+	std::string getName();
+	std::vector<double> getResList();
 private:
 	std::string name;
 	double value;

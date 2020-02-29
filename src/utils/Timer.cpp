@@ -11,11 +11,22 @@ namespace dlcomm{
 	void Timer::toc(){
 	  clock_gettime(CLOCK_MONOTONIC, &te);
 	  value = ((double)te.tv_sec - (double)ts.tv_sec) + (((double)te.tv_nsec- (double)ts.tv_nsec) / (double)1e9);
-	  
-	  
 		resList.push_back(value);
 		report();
 	}
+
+	int Timer::getNumofEntries(){
+		return resList.size();
+	}
+
+	std::string Timer::getName(){
+		return name;
+	}
+
+	std::vector<double> Timer::getResList(){
+		return resList;
+	}
+
 	void Timer::report(){
 		std::cout<<"r"<<rank<<":"<<name<<":"<<value<<" sec"<<std::endl;
 	}

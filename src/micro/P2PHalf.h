@@ -20,6 +20,7 @@ public:
 	P2PHalf();
 	P2PHalf(int rank, int worldSize, int nBytes, int commPattern);
 	void run();
+	void report(const char *logFileName);
 	virtual ~P2PHalf();
 protected:
 	void initMemory();

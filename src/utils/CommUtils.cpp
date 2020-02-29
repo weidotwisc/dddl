@@ -141,16 +141,21 @@ void CommUtils::collectTimers(std::vector<Timer*> & timers, const char* logFileN
 			int i = 0, j = 0, idx=0;
 			for(; i < worldSize; ++i){
 				for(j=0; j < iters;++j){
-					logFile<<recv_data[idx++]<<"\t";
+					logFile<<std::fixed<<std::setprecision(5)<<recv_data[idx++]<<"\t";
 				}
 				logFile<<"\n";
 			}
 		}
+		if(rank==0){
+			free(recv_data);
+		}
+		free(send_data);
 
 	}
 	if(rank == 0){
 		logFile.close();
 	}
+
 }
 
 } /* namespace dlcomm */

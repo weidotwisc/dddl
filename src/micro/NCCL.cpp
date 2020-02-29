@@ -7,6 +7,7 @@
 
 #include "NCCL.h"
 #include "../cuda/CudaUtils.h"
+#include "../utils/CommUtils.h"
 #include <stdlib.h>
 #include<mpi.h>
 #include <vector>

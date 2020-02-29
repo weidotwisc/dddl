@@ -110,14 +110,14 @@ void CommUtils::collectTimers(std::vector<Timer*> & timers, const char* logFileN
 	std::ofstream logFile;
 	std::string title="";
 	std::vector<Timer*>::iterator it = timers.begin();
-	for(; it != timers.end(); ++it){
+	for(it = timers.begin(); it != timers.end(); ++it){
 		title += ((*it)->getName()+'\t');
 	}
 	if(rank == 0){
 		logFile.open(logFileName);
 		logFile<<title<<"\n";
 	}
-	for(; it != timers.end(); ++it){
+	for(it = timers.begin(); it != timers.end(); ++it){
 		int iters = (*it)->getNumofEntries();
 		double *send_data = (double *) malloc(sizeof(double)*iters);
 		std::vector<double> resList = (*it)->getResList();

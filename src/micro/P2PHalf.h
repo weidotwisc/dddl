@@ -42,11 +42,13 @@ protected:
 	int r1Tag;
 	// communication pattern related
 	int commPattern;
+	int iters;
 	// methods to profile
 	Timer *d2hTimer;
 	Timer *commTimer;
 	Timer *sumTimer;
 	Timer *h2dTimer;
+	Timer *barrierTimer;
 	void initTimers();
 	void runD2HCpy();
 	void runComm();

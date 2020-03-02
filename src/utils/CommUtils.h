@@ -24,12 +24,11 @@ public:
 	static void finalize_mpi();
 	static int getRank();
 	static int getWorldSize();
-	static void pickANeighbor(int rank, int worldSize, int *neighborRank, int commPattern);
+	static void pickANeighbor(int rank, int worldSize, int *neighborRank, int commPattern, int iters);
 
 	static void collectTimers(std::vector<Timer *> & timers, const char* logFileName);
 protected:
 	static bool initFlag;
-	static long iters;
 	static int rank;
 	static int worldSize;
 	static int leftNeighborRank;

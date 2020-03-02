@@ -61,7 +61,7 @@ int CommUtils::getWorldSize(){
 	return  worldSize;
 }
 
-void CommUtils::pickANeighbor(int rank, int worldSize, int *neighborRank, int commPattern){
+void CommUtils::pickANeighbor(int rank, int worldSize, int *neighborRank, int commPattern, int iters){
 	init(rank, worldSize);
 	switch(commPattern)
 	{
@@ -78,7 +78,7 @@ void CommUtils::pickANeighbor(int rank, int worldSize, int *neighborRank, int co
 				fprintf(stderr, "Unknown comm pattern! \n");
 				exit(-1);
 	}
-	iters++;
+
 }
 
 void CommUtils::init(int _rank, int _worldSize){
@@ -95,7 +95,7 @@ void CommUtils::pickANeighborFixed(int rank, int worldSize, int *neighborRankPtr
 	*neighborRankPtr = neighborRank;
 }
 
-void CommUtils::pickANeighborAlternating(int rank, int worldSize, int *neighborRankPtr){
+void CommUtils::pickANeighborAlternating(int rank, int worldSize, int *neighborRankPtr, int iters){
 	if(iters%2==0){
 		(rank%2==0)?(*neighborRankPtr=rightNeighborRank):(*neighborRankPtr=leftNeighborRank);
 	}else{

@@ -69,7 +69,7 @@ void CommUtils::pickANeighbor(int rank, int worldSize, int *neighborRank, int co
 				pickANeighborFixed(rank, worldSize, neighborRank);
 				break;
 		case(ALTERNATING_COMM_PATTERN):
-				pickANeighborAlternating(rank, worldSize, neighborRank);
+				pickANeighborAlternating(rank, worldSize, neighborRank, iters);
 				break;
 		case(RANDOM_COMM_PATTERN):
 				pickANeighborRandom(rank, worldSize, neighborRank);

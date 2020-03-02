@@ -37,7 +37,7 @@ protected:
 
 	static void init(int rank, int worldSize);
 	static void pickANeighborFixed(int rank, int worldSize, int *neighborRankPtr);
-	static void pickANeighborAlternating(int rank, int worldSize, int *neighborRankPtr);
+	static void pickANeighborAlternating(int rank, int worldSize, int *neighborRankPtr, int iters);
 	static void pickANeighborRandom(int rank, int worldSize, int *neighborRankPtr);
 };
 

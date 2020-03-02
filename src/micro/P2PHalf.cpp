@@ -62,6 +62,7 @@ void P2PHalf::run(){
 	runD2HCpy();
 	// step 2 comm
 	runComm();
+	MPI_Barrier(MPI_COMM_WORLD);
 	// step 3 sum
 	runSum();
 	// step 4 h2d copy

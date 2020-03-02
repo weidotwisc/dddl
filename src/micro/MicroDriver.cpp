@@ -49,7 +49,9 @@ int main(int argc, char **argv){
 			bench->run();
 		}
 		std::stringstream ss;
-		ss<<"bench_"<<benchID<<"_iters_"<<iters<<"_mb_"<<(nbytes/1e6)<<".log";
+		int gpuPerHost = dlcomm::CommUtils::getLocalWorldSize();
+		int numHosts = worldSize/gpuPerHost;
+		ss<<"bench_"<<benchID<<"_iters_"<<iters<<"_mb_"<<(nbytes/1e6)<<"_"<<gpuPerHost<"x"<<numHosts<<".log";
 		const std::string& tmp = ss.str();
 		bench->report(tmp.c_str());
 		dlcomm::CommUtils::finalize_mpi();

@@ -23,6 +23,7 @@ public:
 	static void init_mpi();
 	static void finalize_mpi();
 	static int getRank();
+	static int getLocalWorldSize();
 	static int getWorldSize();
 	static void pickANeighbor(int rank, int worldSize, int *neighborRank, int commPattern, int iters);
 
@@ -30,6 +31,7 @@ public:
 protected:
 	static bool initFlag;
 	static int rank;
+	static int localWorldSize;
 	static int worldSize;
 	static int leftNeighborRank;
 	static int rightNeighborRank;

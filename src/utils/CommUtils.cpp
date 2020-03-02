@@ -17,6 +17,7 @@
 namespace dlcomm {
 bool CommUtils::initFlag=false;
 int CommUtils::rank=0;
+int CommUtils::localWorldSize=0;
 int CommUtils::worldSize=0;
 int CommUtils::leftNeighborRank=0;
 int CommUtils::rightNeighborRank=0;
@@ -46,6 +47,8 @@ void CommUtils::init_mpi(){
 	char *val = getenv("OMPI_COMM_WORLD_LOCAL_RANK");
 	int localrank= atoi(val);
 	CudaUtils::setDevice(localrank); // nb set device id
+	char *val = getenv("OMPI_COMM_WORLD_LOCAL_SIZE ");
+	localWorldSize=atoi(val);
 }
 
 void CommUtils::finalize_mpi(){
@@ -54,6 +57,10 @@ void CommUtils::finalize_mpi(){
 
 int CommUtils::getRank(){
 	return rank;
+}
+
+int CommUtils::getLocalWorldSize(){
+	return localWorldSize;
 }
 
 int CommUtils::getWorldSize(){

@@ -12,7 +12,7 @@ namespace dlcomm{
 	  clock_gettime(CLOCK_MONOTONIC, &te);
 	  value = ((double)te.tv_sec - (double)ts.tv_sec) + (((double)te.tv_nsec- (double)ts.tv_nsec) / (double)1e9);
 		resList.push_back(value);
-		report();
+		//report();
 	}
 
 	int Timer::getNumofEntries(){

@@ -52,6 +52,7 @@ protected:
 	void initTimers();
 	void runD2HCpy();
 	void runComm();
+	void runBarrier();
 	void runSum();
 	void runH2DCpy();
 };

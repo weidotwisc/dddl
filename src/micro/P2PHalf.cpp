@@ -63,14 +63,12 @@ void P2PHalf::run(){
 	runD2HCpy();
 	// step 2 comm
 	runComm();
-	iters++;
-	barrierTimer->tic();
-	MPI_Barrier(MPI_COMM_WORLD);
-	barrierTimer->toc();
+	//runBarrier();
 	// step 3 sum
 	runSum();
 	// step 4 h2d copy
 	runH2DCpy();
+	iters++;
 }
 
 void P2PHalf::runD2HCpy(){
@@ -87,6 +85,12 @@ void P2PHalf::runComm(){
 	MPI_Isend(snd_buf_1, nElems, dType, neighborRank, s1Tag, s1Comm, s1Request);
 	MPI_Waitall(2, array_of_requests, array_of_statuses);
 	commTimer->toc();
+}
+
+void P2PHalf::runBarrier(){
+	barrierTimer->tic();
+	MPI_Barrier(MPI_COMM_WORLD);
+	barrierTimer->toc();
 }
 
 void P2PHalf::runSum(){
@@ -111,7 +115,7 @@ void P2PHalf::report(const char *logFileName){
 	std::vector<Timer*> timers;
 	timers.push_back(d2hTimer);
 	timers.push_back(commTimer);
-	timers.push_back(barrierTimer);
+	//timers.push_back(barrierTimer);
 	timers.push_back(sumTimer);
 	timers.push_back(h2dTimer);
 	CommUtils::collectTimers(timers, logFileName);

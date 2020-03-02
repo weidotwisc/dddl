@@ -16,7 +16,6 @@
 #include <limits>
 namespace dlcomm {
 bool CommUtils::initFlag=false;
-long CommUtils::iters=0;
 int CommUtils::rank=0;
 int CommUtils::worldSize=0;
 int CommUtils::leftNeighborRank=0;

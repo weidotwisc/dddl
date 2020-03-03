@@ -127,9 +127,9 @@ void CommUtils::pickANeighborAlternating(int rank, int worldSize, int *neighborR
 void CommUtils::pickANeighborWorst(int rank, int worldSize, int *neighborRankPtr, int iters){
 	int serverID = rank / (localWorldSize);
 	if(serverID%2==0){
-		*neighborRank=rank+localWorldSize;
+		*neighborRankPtr=rank+localWorldSize;
 	}else{
-		*neighborRank=rank-localWorldSize;
+		*neighborRankPtr=rank-localWorldSize;
 	}
 }
 

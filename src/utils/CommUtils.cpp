@@ -22,6 +22,7 @@ int CommUtils::worldSize=0;
 int CommUtils::leftNeighborRank=0;
 int CommUtils::rightNeighborRank=0;
 int CommUtils::neighborRank=0;
+double CommUtils::randValue=0;
 
 void CommUtils::init_mpi(){
 	int pr;
@@ -95,6 +96,15 @@ void CommUtils::init(int _rank, int _worldSize){
 	leftNeighborRank = (_rank+_worldSize-1)%_worldSize; // always assume N learners, where N%2==0 and N>=2 for syncp2padv
 	neighborRank=(_rank%2 ==0)?rightNeighborRank:leftNeighborRank;
 	initFlag=true;
+	initRandomization();
+}
+
+void CommUtils::initRandomization(){
+	srand48_r(0, &(randBuffer)); // all ranks use 0 as seed value so each iteration we will see the same rand number
+	randpermArr = new int[worldSize];
+	  for(int i =0 ; i < worldSize; ++i){
+		  randpermArr[i] = i;
+	  }
 }
 
 void CommUtils::pickANeighborFixed(int rank, int worldSize, int *neighborRankPtr){
@@ -110,8 +120,28 @@ void CommUtils::pickANeighborAlternating(int rank, int worldSize, int *neighborR
 }
 
 void CommUtils::pickANeighborRandom(int rank, int worldSize, int *neighborRankPtr){
-	fprintf(stderr, "Not implemented yet! \n");
-	exit(-1);
+	// step 1 generate the random permutation, by using Fisher–Yates shuffle Algorithm
+		for(int i = worldSize -1; i > 0; i--){
+			drand48_r(&randBuffer, &randValue);
+			int randValueScaled = randValue*(i+1); // randValueScaled is between 0 to i
+			int idxToSwap = randValueScaled;
+			int temp = randpermArr[i]; // swap randpermArr[i] with randpermArr[idxToSwap]
+			randpermArr[i] = randpermArr[idxToSwap];
+			randpermArr[idxToSwap] = temp;
+		}
+
+
+		// step 2 find my left neighbor and right neighbor
+		for(int i =0; i < worldSize; ++i){
+			if(randpermArr[i] == selfRank){
+				if(i%2==0){
+					*neighborRankPtr = randpermArr[(i+1)%worldSize];
+				}else{
+					*neighborRankPtr = randpermArr[(i+worldSize - 1)%worldSize];
+				}
+				break;
+			}
+		}
 }
 
 void CommUtils::collectTimers(std::vector<Timer*> & timers, const char* logFileName){

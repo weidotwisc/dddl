@@ -13,6 +13,7 @@
 #include <vector>
 #include <string>
 #include "Timer.h"
+#include<stdlib.h>
 namespace dlcomm {
 
 /*
@@ -38,9 +39,16 @@ protected:
 	static int neighborRank;
 
 	static void init(int rank, int worldSize);
+	/*HALF the traffic*/
 	static void pickANeighborFixed(int rank, int worldSize, int *neighborRankPtr);
 	static void pickANeighborAlternating(int rank, int worldSize, int *neighborRankPtr, int iters);
 	static void pickANeighborRandom(int rank, int worldSize, int *neighborRankPtr);
+
+	struct drand48_data randBuffer; // added 2019-08-12
+	double randValue; // added 2019-08-12
+	int *randpermArr;
+	static void initRandomization();
+
 };
 
 } /* namespace dlcomm */

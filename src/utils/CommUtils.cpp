@@ -23,6 +23,7 @@ int CommUtils::leftNeighborRank=0;
 int CommUtils::rightNeighborRank=0;
 int CommUtils::neighborRank=0;
 double CommUtils::randValue=0;
+int *CommUtils::randpermArr=NULL;
 
 void CommUtils::init_mpi(){
 	int pr;
@@ -133,7 +134,7 @@ void CommUtils::pickANeighborRandom(int rank, int worldSize, int *neighborRankPt
 
 		// step 2 find my left neighbor and right neighbor
 		for(int i =0; i < worldSize; ++i){
-			if(randpermArr[i] == selfRank){
+			if(randpermArr[i] == rank){
 				if(i%2==0){
 					*neighborRankPtr = randpermArr[(i+1)%worldSize];
 				}else{

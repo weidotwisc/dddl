@@ -44,9 +44,9 @@ protected:
 	static void pickANeighborAlternating(int rank, int worldSize, int *neighborRankPtr, int iters);
 	static void pickANeighborRandom(int rank, int worldSize, int *neighborRankPtr);
 
-	struct drand48_data randBuffer; // added 2019-08-12
-	double randValue; // added 2019-08-12
-	int *randpermArr;
+	static struct drand48_data randBuffer; // added 2019-08-12
+	static double randValue; // added 2019-08-12
+	static int *randpermArr;
 	static void initRandomization();
 
 };

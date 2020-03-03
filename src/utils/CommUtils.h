@@ -10,6 +10,7 @@
 #define FIXED_COMM_PATTERN 0
 #define ALTERNATING_COMM_PATTERN 1
 #define RANDOM_COMM_PATTERN 2
+#define WORST_COMM_PATTERN 3
 #include <vector>
 #include <string>
 #include "Timer.h"
@@ -43,6 +44,7 @@ protected:
 	static void pickANeighborFixed(int rank, int worldSize, int *neighborRankPtr);
 	static void pickANeighborAlternating(int rank, int worldSize, int *neighborRankPtr, int iters);
 	static void pickANeighborRandom(int rank, int worldSize, int *neighborRankPtr);
+	static void pickANeighborWorst(int rank, int worldSize, int *neighborRankPtr, int iters);
 
 	static struct drand48_data randBuffer; // added 2019-08-12
 	static double randValue; // added 2019-08-12

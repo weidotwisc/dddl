@@ -70,18 +70,21 @@ int CommUtils::getWorldSize(){
 	return  worldSize;
 }
 
-void CommUtils::pickANeighbor(int rank, int worldSize, int *neighborRank, int commPattern, int iters){
+void CommUtils::pickANeighbor(int rank, int worldSize, int *neighborRankPtr, int commPattern, int iters){
 	init(rank, worldSize);
 	switch(commPattern)
 	{
 		case(FIXED_COMM_PATTERN):
-				pickANeighborFixed(rank, worldSize, neighborRank);
+				pickANeighborFixed(rank, worldSize, neighborRankPtr);
 				break;
 		case(ALTERNATING_COMM_PATTERN):
-				pickANeighborAlternating(rank, worldSize, neighborRank, iters);
+				pickANeighborAlternating(rank, worldSize, neighborRankPtr, iters);
 				break;
 		case(RANDOM_COMM_PATTERN):
-				pickANeighborRandom(rank, worldSize, neighborRank);
+				pickANeighborRandom(rank, worldSize, neighborRankPtr);
+				break;
+		case (WORST_COMM_PATTERN):
+				pickANeighborWorst(rank, worldSize, neighborRankPtr, iters);
 				break;
 		default:
 				fprintf(stderr, "Unknown comm pattern! \n");
@@ -118,6 +121,15 @@ void CommUtils::pickANeighborAlternating(int rank, int worldSize, int *neighborR
 		(rank%2==0)?(*neighborRankPtr=rightNeighborRank):(*neighborRankPtr=leftNeighborRank);
 	}else{
 		(rank%2==0)?(*neighborRankPtr=leftNeighborRank):(*neighborRankPtr=rightNeighborRank);
+	}
+}
+
+void CommUtils::pickANeighborWorst(int rank, int worldSize, int *neighborRankPtr, int iters){
+	int serverID = rank / (localWorldSize);
+	if(serverID%2==0){
+		*neighborRank=rank+localWorldSize;
+	}else{
+		*neighborRank=rank-localWorldSize;
 	}
 }
 

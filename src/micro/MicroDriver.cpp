@@ -42,6 +42,9 @@ int main(int argc, char **argv){
 		case 3:
 			bench= new dlcomm::P2PHalf(rank, worldSize,nbytes, RANDOM_COMM_PATTERN);
 			break;
+		case 4:
+			bench= new dlcomm::P2PHalf(rank, worldSize,nbytes, WORST_COMM_PATTERN);
+			break;
 		default:
 			fprintf(stderr, "unknown bench ID! \n");
 			exit(-1);

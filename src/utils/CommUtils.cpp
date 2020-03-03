@@ -22,6 +22,7 @@ int CommUtils::worldSize=0;
 int CommUtils::leftNeighborRank=0;
 int CommUtils::rightNeighborRank=0;
 int CommUtils::neighborRank=0;
+struct drand48_data CommUtils::randBuffer;
 double CommUtils::randValue=0;
 int *CommUtils::randpermArr=NULL;
 

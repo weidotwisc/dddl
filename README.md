@@ -42,3 +42,31 @@ export LD_LIBRARY_PATH="${CUDA_HOME}/lib64:${MPI_HOME}/lib:${NCCL_HOME}/lib/:"$L
   e.g.: bench_4_iters_100_mb_165_4x4.log (4 is bench id, 100 is iter number, 165 is payload size, 4x4 means 4 GPUs per server, , 4 servers in total). 
   
   The output is divided to equal-size chunks, which represents a Timer each. Each chunk is a 2D matrix, the rows of the matrix is indexed by learner id (i.e. the number of rows is equal to number of learners), the columns of the matrix is indexed by iter id (i.e., the number of columns is equal to the number of iterations).
+  
+### visulization output
+ *python microbench.py bench_4_iters_100_mb_165_4x4.log start_iter(e.g., 40) end_iter (e.g., 60)*
+ ```
+ ['d2h', 'comm', 'sum', 'h2d']
+---- mean across iterations ----
+[[0.01260524 0.12963048 0.02304476 0.01502905]
+ [0.0131881  0.14524857 0.0264881  0.01644857]
+ [0.01415333 0.1225019  0.03064048 0.01525238]
+ [0.0139819  0.12682905 0.0332981  0.01617238]
+ [0.01257429 0.12949095 0.02352762 0.01501286]
+ [0.01275    0.15162381 0.02180476 0.01552381]
+ [0.01394381 0.1282619  0.02418476 0.01716952]
+ [0.01388333 0.13692429 0.02239905 0.0171181 ]
+ [0.01315667 0.16723381 0.02380571 0.01582714]
+ [0.01313952 0.1482681  0.02535571 0.01667762]
+ [0.01504381 0.15498    0.03156    0.01672571]
+ [0.01573667 0.17448667 0.02888667 0.01892857]
+ [0.01319333 0.15048524 0.04064762 0.01553333]
+ [0.01516429 0.15181571 0.02086143 0.01503429]
+ [0.01649095 0.14634762 0.03490238 0.02026048]
+ [0.01762333 0.16546524 0.03165    0.02328286]]
+----mean across learners ----
+[0.01416429 0.14559958 0.02769107 0.01687479]
+---- summation ----
+0.204329732143
+```
+![comm.pdf](./demos/micro/comm.pdf)

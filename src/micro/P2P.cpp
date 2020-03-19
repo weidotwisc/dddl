@@ -45,6 +45,8 @@ void P2P::initMemory(){
 void P2P::initMPIRelated() {
 	array_of_requests_snd = new MPI_Request[num_chunks];
 	array_of_requests_recv = new MPI_Request[num_chunks];
+	array_of_statuses_snd = new MPI_Status[num_chunks];
+	array_of_statuses_recv = new MPI_Status[num_chunks];
   s1Request = &array_of_requests_snd[0];
   r1Request = &array_of_requests_recv[0];
   dType = MPI_FLOAT;

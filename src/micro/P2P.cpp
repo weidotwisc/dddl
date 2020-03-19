@@ -6,7 +6,9 @@
  */
 
 #include "P2P.h"
-
+#include "../utils/CommUtils.h"
+#include "../cuda/CudaUtils.h"
+#include <vector>
 namespace dlcomm {
 
 P2P::P2P() :MicroBench() {

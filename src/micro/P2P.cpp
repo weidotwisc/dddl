@@ -76,13 +76,17 @@ void P2P::runComm(){
 	for(i=0; i < num_chunks; ++i){
 		r1Request=&array_of_requests_recv[i];
 		MPI_Irecv(recv_buf_1+i*chunk_ptr_offset, nElems/num_chunks, dType, neighborRank, r1Tag, r1Comm, r1Request);
+		printf("rank %d irecv at %p w/ cnt %d\n", rank, recv_buf_1+i*chunk_ptr_offset,  nElems/num_chunks);
 	}
 	for(i=0; i < num_chunks; ++i){
 		s1Request = &array_of_requests_snd[i];
 		MPI_Isend(snd_buf_1+i*chunk_ptr_offset, nElems/num_chunks, dType, neighborRank, s1Tag, s1Comm, s1Request);
+		printf("rank %d isend at %p w/ cnt %d\n", rank, snd_buf_1+i*chunk_ptr_offset,  nElems/num_chunks);
 	}
 	MPI_Waitall(num_chunks, array_of_requests_snd, array_of_statuses_snd);
+	printf("rank %d waitall on isnds \n");
 	MPI_Waitall(num_chunks, array_of_requests_recv, array_of_statuses_recv);
+	printf("rank %d waitall on irecvs \n");
 	commTimer->toc();
 }
 

@@ -109,7 +109,7 @@ if(len(sys.argv) ==4):
     start_iter=int(sys.argv[2])
     end_iter=int(sys.argv[3])
 elif(len(sys.argv) !=2):
-    print("python microbench.py [start_iter] [end_iter]")
+    print("python microbench.py src.log [start_iter] [end_iter]")
     sys.exit(-1)
 src=sys.argv[1]
 summarize_log(src)

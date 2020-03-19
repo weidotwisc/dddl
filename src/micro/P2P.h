@@ -30,8 +30,12 @@ protected:
 	// mpi related
 	void initMPIRelated();
 	int neighborRank;
-	MPI_Request array_of_requests[2];
-	MPI_Status   array_of_statuses[2];
+	MPI_Request *array_of_requests_snd;
+	MPI_Request *array_of_requests_recv;
+	MPI_Status   *array_of_statuses_snd;
+	MPI_Status   *array_of_statuses_recv;
+	int num_chunks;
+	int chunk_ptr_offset;
 	MPI_Datatype dType;
 	MPI_Comm s1Comm;
 	int s1Tag;

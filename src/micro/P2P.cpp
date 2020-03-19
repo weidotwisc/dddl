@@ -19,6 +19,8 @@ P2P::P2P() :MicroBench() {
 
 
 P2P::P2P(int rank, int worldSize, int nBytes, int commPattern): MicroBench(rank, worldSize, nBytes), commPattern(commPattern), iters(0){
+	num_chunks=4;
+	chunk_ptr_offset=nBytes/num_chunks;
 	initMemory();
 	initMPIRelated();
 	initTimers();
@@ -41,8 +43,10 @@ void P2P::initMemory(){
 
 // we may need a better communicator scheme
 void P2P::initMPIRelated() {
-  s1Request = &array_of_requests[0];
-  r1Request = &array_of_requests[1];
+	array_of_requests_snd = new MPI_Request[num_chunks];
+	array_of_requests_recv = new MPI_Request[num_chunks];
+  s1Request = &array_of_requests_snd[0];
+  r1Request = &array_of_requests_recv[0];
   dType = MPI_FLOAT;
   s1Comm = MPI_COMM_WORLD;
   s1Tag = rank;
@@ -66,9 +70,17 @@ void P2P::runComm(){
 	commTimer->tic();
 	CommUtils::pickANeighbor(rank, worldSize, &neighborRank, commPattern, iters);
 	r1Tag = neighborRank;
-	MPI_Irecv(recv_buf_1, nElems, dType, neighborRank, r1Tag, r1Comm, r1Request);
-	MPI_Isend(snd_buf_1, nElems, dType, neighborRank, s1Tag, s1Comm, s1Request);
-	MPI_Waitall(2, array_of_requests, array_of_statuses);
+	int i = 0;
+	for(; i < num_chunks; ++i){
+		r1Request=&array_of_requests_recv[i];
+		MPI_Irecv(recv_buf_1+i*chunk_ptr_offset, nElems/num_chunks, dType, neighborRank, r1Tag, r1Comm, r1Request);
+	}
+	for(; i < num_chunks; ++i){
+		s1Request = &array_of_requests_snd[i];
+		MPI_Isend(snd_buf_1+i*chunk_ptr_offset, nElems/num_chunks, dType, neighborRank, s1Tag, s1Comm, s1Request);
+	}
+	MPI_Waitall(num_chunks, array_of_requests_snd, array_of_statuses_snd);
+	MPI_Waitall(num_chunks, array_of_requests_recv, array_of_statuses_recv);
 	commTimer->toc();
 }
 

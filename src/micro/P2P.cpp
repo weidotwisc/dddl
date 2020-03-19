@@ -73,11 +73,11 @@ void P2P::runComm(){
 	CommUtils::pickANeighbor(rank, worldSize, &neighborRank, commPattern, iters);
 	r1Tag = neighborRank;
 	int i = 0;
-	for(; i < num_chunks; ++i){
+	for(i=0; i < num_chunks; ++i){
 		r1Request=&array_of_requests_recv[i];
 		MPI_Irecv(recv_buf_1+i*chunk_ptr_offset, nElems/num_chunks, dType, neighborRank, r1Tag, r1Comm, r1Request);
 	}
-	for(; i < num_chunks; ++i){
+	for(i=0; i < num_chunks; ++i){
 		s1Request = &array_of_requests_snd[i];
 		MPI_Isend(snd_buf_1+i*chunk_ptr_offset, nElems/num_chunks, dType, neighborRank, s1Tag, s1Comm, s1Request);
 	}

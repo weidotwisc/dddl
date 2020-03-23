@@ -360,7 +360,8 @@ def epoch(net,optimizer,criterion,source):
                 pull_timer_end = time.perf_counter()
             elif sync_mode==7:
                 pull_timer_start = time.perf_counter()
-                pyblc.p2p_syncAdvPullWeights(wdscr,bhdld)
+                if(iter % args.k_step == 0): # added on 2020-03-23
+                    pyblc.p2p_syncAdvPullWeights(wdscr,bhdld)
                 pull_timer_end = time.perf_counter()
             elif sync_mode==8:
                 pull_timer_start = time.perf_counter()
@@ -439,7 +440,8 @@ def epoch(net,optimizer,criterion,source):
                 pull_timer_end = time.perf_counter()
             elif sync_mode==7:
                 push_timer_start = time.perf_counter()
-                pyblc.p2p_syncAdvPushWeights(wdscr, bhdld)
+                if(iter % args.k_step == 0): # added on 2020-03-23
+                    pyblc.p2p_syncAdvPushWeights(wdscr, bhdld)
                 push_timer_end = time.perf_counter();
             elif sync_mode==8:    
                 push_timer_start = time.perf_counter()
@@ -594,6 +596,7 @@ parser.add_argument('--clipping', '-c', default=0, type=float, help='clipping pa
 parser.add_argument('--sigma', '-s', default=0, type=float, help='sigma')
 parser.add_argument('--stats', action='store_true', help='collect min, max, 2-norm of gradients, for each learner')
 # end of weiz 2020-01-09, add differential privacy
+parser.add_argument('--k_step', '-k', default=1, type=int, help='how many steps of weights update before communiation') # added 2020-03-23
 
 args = parser.parse_args()
 

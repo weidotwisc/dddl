@@ -747,7 +747,7 @@ if args.itr != 0 or args.part != 0:
     optimizer.load_state_dict(torch.load(os.path.join(cfg.paramDir,'%d.opt'%(ckpt))))
 
 if (args.itr < args.anneal and sync_mode != 0): # 2019-03-23, add support for single gpu run
-    _lr_scaling = float(_world_size * cfg.batchN) / 256.0 # TODO TOCHECK: Wei 2018-09-12 
+    _lr_scaling = float(_world_size * cfg.batchN) / 256.0 * args.k_step # add multiply w/ args.k_step on 2020-03-26
     last_lr = optimizer.param_groups[0]['lr']
     orig_lr = args.lr * (1.0 - cfg.momentum)
     #logger.debug('last_lr %f orig_lr %f at epoch %d' %(last_lr, orig_lr, args.itr))

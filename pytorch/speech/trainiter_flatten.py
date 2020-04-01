@@ -244,7 +244,7 @@ def epoch(net,optimizer,criterion,source):
         bhdld = pyblc.sncPrepareCudaDevBuffer(bsize)
         print("prepared dev buffer")
         pyblc.sncBroadcastmulti(wdscr,bhdld,1.0)
-        pyblc.p2p_asyncSetMinibatchPerEpoch(quota_per_learner*_world_size/accumulation_steps) # added 2019-02-01 add the set logistics call in the beginning, 2020-04-01 consider accumulation steps
+        pyblc.p2p_asyncSetMinibatchPerEpoch(int(quota_per_learner*_world_size/accumulation_steps)) # added 2019-02-01 add the set logistics call in the beginning, 2020-04-01 consider accumulation steps
         pyblc.p2p_asyncSetTotalEpochs(1)
     elif sync_mode==88: # asyncp2psuper 2019-03-17
         wdscr,bsize = bld_descr(net)
@@ -252,7 +252,7 @@ def epoch(net,optimizer,criterion,source):
         bhdld = pyblc.sncPrepareCudaDevBuffer(bsize)
         print("prepared dev buffer")
         pyblc.sncBroadcastmulti(wdscr,bhdld,1.0)
-        pyblc.p2p_asyncSuperSetMinibatchPerEpoch(quota_per_learner*_world_size/accumulation_steps) # weiz added 2019-02-01 add the set logistics call in the beginning 2020-04-01
+        pyblc.p2p_asyncSuperSetMinibatchPerEpoch(int(quota_per_learner*_world_size/accumulation_steps)) # weiz added 2019-02-01 add the set logistics call in the beginning 2020-04-01
         pyblc.p2p_asyncSuperSetTotalEpochs(1)
     elif sync_mode == 16: # asyncadv
         wdscr,bsize = bld_descr(net) # added 2019-02-01 for asynp2padv add the bcast call at the begining. TODO:TESTING
@@ -264,7 +264,7 @@ def epoch(net,optimizer,criterion,source):
         _gElmnum = count_parameters(net)
         bsize = _gElmnum *4
         # step 1 set the minibatch epoch related info for bookeeping
-        pyblc.p2p_asyncAdvSetMinibatchPerEpoch(quota_per_learner*_world_size/accumulation_steps) # weiz 2020-04-01
+        pyblc.p2p_asyncAdvSetMinibatchPerEpoch(int(quota_per_learner*_world_size/accumulation_steps)) # weiz 2020-04-01
         pyblc.p2p_asyncAdvSetTotalEpochs(1)
         # step 2 set the extraLines
         pyblc.p2p_asyncAdvSetExtraLines(cfg.extraLines)

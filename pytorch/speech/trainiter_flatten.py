@@ -304,7 +304,7 @@ def epoch(net,optimizer,criterion,source):
             #logger.debug("lab time = {:.12f}s".format(e-s))
         
             #s = time.perf_counter()
-            if(iters % accumulation_steps ==0): # weiz 2020-04-01
+            if(iter % accumulation_steps ==0): # weiz 2020-04-01
                 optimizer.zero_grad()
             #e = time.perf_counter()
             #logger.debug("zero time = {:.12f}s".format(e-s))
@@ -530,10 +530,10 @@ def epoch(net,optimizer,criterion,source):
             wei_cnt = wei_cnt + 1
             iter = iter + 1
             if(_rank == 0):
-                if( (iter+1) % accumulation_steps==0 ): # weiz 2020-04-01
+                if( (iter) % accumulation_steps==0 ): # weiz 2020-04-01
                     logger.debug("r{:d} loss = {:.12f}".format(_rank, totLoss/count))
                     logger.debug("one iter time = {:.12f}s".format(iter_timer_end - iter_timer_start))
-            if( (iter+1) % accumulation_steps==0 ): # weiz 2020-04-01
+            if( (iter) % accumulation_steps==0 ): # weiz 2020-04-01
                 iter_timer_stats.append(iter_timer_end - iter_timer_start)
                 pull_timer_stats.append(pull_timer_end - pull_timer_start)
                 push_timer_stats.append(push_timer_end - push_timer_start)

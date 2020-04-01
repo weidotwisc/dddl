@@ -304,7 +304,8 @@ def epoch(net,optimizer,criterion,source):
             #logger.debug("lab time = {:.12f}s".format(e-s))
         
             #s = time.perf_counter()
-            optimizer.zero_grad()
+            if(iters % accumulation_steps ==0): # weiz 2020-04-01
+                optimizer.zero_grad()
             #e = time.perf_counter()
             #logger.debug("zero time = {:.12f}s".format(e-s))
         
@@ -331,6 +332,7 @@ def epoch(net,optimizer,criterion,source):
             #logger.debug("crit time = {:.12f}s".format(e-s))
         
             #s = time.perf_counter()
+            loss = loss / accumulation_steps # weiz 2020-04-01 assuming loss function is averaging, so we keep learning rate consistent w/ args.batch_size
             loss.backward()
             #e = time.perf_counter()
             #logger.debug("backward time = {:.12f}s".format(e-s))
@@ -409,116 +411,133 @@ def epoch(net,optimizer,criterion,source):
                 
             #s= time.perf_counter()
             if(sync_mode != 14 or iter !=1): # 2018-01-04, optimizer.step() will always be called except when async gradients and at the first gradient, where we discard the first gradients to make sure all future weights are the same all across learners and then strikes the big difference between async_weights and async_gradients
-                optimizer.step() # TODO 2018-01-11, need to think if we need to something special for sync_mode 16
+                if( (iter+1) % accumulation_steps==0 ): # weiz 2020-04-01
+                    optimizer.step() # TODO 2018-01-11, need to think if we need to something special for sync_mode 16
         
             if sync_mode==1:
-                pull_timer_start = time.perf_counter()
-                pyblc.sncAllreducemulti(wdscr,bhdl,1.0/Nranks)
-                pull_timer_end = time.perf_counter()
+                if( (iter+1) % accumulation_steps==0 ): # weiz 2020-04-01
+                    pull_timer_start = time.perf_counter()
+                    pyblc.sncAllreducemulti(wdscr,bhdl,1.0/Nranks)
+                    pull_timer_end = time.perf_counter()
             elif sync_mode==2:
-                push_timer_start = time.perf_counter()
-                rhdl = pyblc.sncSubmitreducemulti(wdscr,bhdl,1.0)
-                push_timer_end = time.perf_counter()
+                if( (iter+1) % accumulation_steps==0 ): # weiz 2020-04-01
+                    push_timer_start = time.perf_counter()
+                    rhdl = pyblc.sncSubmitreducemulti(wdscr,bhdl,1.0)
+                    push_timer_end = time.perf_counter()
             elif sync_mode==3:
-                pull_timer_start = time.perf_counter()
-                pyblc.sncGatherFloatBuffers(wdscr,bhdld)
-                rv = pyddl.ddl_allreduce_sum(bhdld,int(bsize/4))
-                if rv != 0:
-                    print(" PyDDL return code not 0! "+str(rv))
-                pyblc.sncDistribFloatBuffers(wdscr,bhdld,1.0/Nranks)
-                if(args.syncnoise != 0):
-                    noise_perturb(net, 0, args.syncnoise)
-                pull_timer_end = time.perf_counter()
+                if( (iter+1) % accumulation_steps==0 ): # weiz 2020-04-01
+                    pull_timer_start = time.perf_counter()
+                    pyblc.sncGatherFloatBuffers(wdscr,bhdld)
+                    rv = pyddl.ddl_allreduce_sum(bhdld,int(bsize/4))
+                    if rv != 0:
+                        print(" PyDDL return code not 0! "+str(rv))
+                        pyblc.sncDistribFloatBuffers(wdscr,bhdld,1.0/Nranks)
+                    if(args.syncnoise != 0):
+                        noise_perturb(net, 0, args.syncnoise)
+                    pull_timer_end = time.perf_counter()
             elif sync_mode==5:
-                push_timer_start = time.perf_counter()
-                pyblc.sncGatherFloatBuffers(wdscr,bhdld)  
-                rhdl = pyddl.ddl_submitreduce(bhdld,int(bsize/4))
-                push_timer_end = time.perf_counter()
+                if( (iter+1) % accumulation_steps==0 ): # weiz 2020-04-01
+                    push_timer_start = time.perf_counter()
+                    pyblc.sncGatherFloatBuffers(wdscr,bhdld)  
+                    rhdl = pyddl.ddl_submitreduce(bhdld,int(bsize/4))
+                    push_timer_end = time.perf_counter()
             elif sync_mode==6:
-                pull_timer_start = time.perf_counter()
-                pyblc.p2p_syncPushPullWeights(wdscr,bhdld) ## followed sncBroadcastmulti
-                pull_timer_end = time.perf_counter()
+                if( (iter+1) % accumulation_steps==0 ): # weiz 2020-04-01
+                    pull_timer_start = time.perf_counter()
+                    pyblc.p2p_syncPushPullWeights(wdscr,bhdld) ## followed sncBroadcastmulti
+                    pull_timer_end = time.perf_counter()
             elif sync_mode==7:
-                push_timer_start = time.perf_counter()
-                if(iter % args.k_step == 0): # added on 2020-03-23
+                if( (iter+1) % (accumulation_steps*args.k_step)==0 ): # weiz 2020-04-01
+                    push_timer_start = time.perf_counter()
                     pyblc.p2p_syncAdvPushWeights(wdscr, bhdld)
-                push_timer_end = time.perf_counter();
+                    push_timer_end = time.perf_counter();
             elif sync_mode==8:    
-                push_timer_start = time.perf_counter()
-                pyblc.p2p_asyncPushWeights(wdscr, bhdld)
-                push_timer_end = time.perf_counter()
+                if( (iter+1) % accumulation_steps==0 ): # weiz 2020-04-01
+                    push_timer_start = time.perf_counter()
+                    pyblc.p2p_asyncPushWeights(wdscr, bhdld)
+                    push_timer_end = time.perf_counter()
             elif sync_mode==88:
-                push_timer_start = time.perf_counter()
-                pyblc.p2p_asyncSuperPushWeights(wdscr, bhdld)
-                push_timer_end = time.perf_counter()
+                if( (iter+1) % accumulation_steps==0 ): # weiz 2020-04-01
+                    push_timer_start = time.perf_counter()
+                    pyblc.p2p_asyncSuperPushWeights(wdscr, bhdld)
+                    push_timer_end = time.perf_counter()
             elif sync_mode == 11: # Wei added 2018-12-19, weights based allreduce
                 if(iter >=1):
                     pyblc.p2p_weiAllreduce(_gParams.storage().data_ptr(), _gElmnum)
                     _gParams.div_(_world_size) # INPLACE division!! 2018-12-20
             elif sync_mode == 13: # Wei added 2018-12-21, weights based allreduce by using DDL
                 if(iter >=1):
-                    rv = pyddl.ddl_allreduce_sum(_gParams.storage().data_ptr(), _gElmnum)
-                    if rv != 0:
-                        print(" PyDDL return code not 0! "+str(rv))
-                    _gParams.div_(_world_size) # INPLACE division!! 2018-12-20
+                    if( (iter+1) % accumulation_steps==0 ): # weiz 2020-04-01
+                        rv = pyddl.ddl_allreduce_sum(_gParams.storage().data_ptr(), _gElmnum)
+                        if rv != 0:
+                            print(" PyDDL return code not 0! "+str(rv))
+                        _gParams.div_(_world_size) # INPLACE division!! 2018-12-20
             elif sync_mode == 15: # 2019-01-02 async weights
                 if(iter >=1): # retrieve, tmp =
-                    pyblc.auxCuMemCopy(bhdld, _gParams.storage().data_ptr(), bsize) # tmp <- reduce_buffer (the last round of allreduce)
-                    rhdl = pyddl.ddl_submitreduce(bhdld,_gElmnum) # submit allreduce
+                    if( (iter+1) % accumulation_steps==0 ): # weiz 2020-04-01
+                        pyblc.auxCuMemCopy(bhdld, _gParams.storage().data_ptr(), bsize) # tmp <- reduce_buffer (the last round of allreduce)
+                        rhdl = pyddl.ddl_submitreduce(bhdld,_gElmnum) # submit allreduce
             elif sync_mode==21: # added 2019-02-24
-                pull_timer_start = time.perf_counter()
-                pyblc.sncGatherBuffers(wdscr,bhdld)
-                pyblc.sncN2Allreduce(bhdld,int(bsize/4),0)
-                pyblc.sncDistribBuffers(wdscr,bhdld)
-                scale_parms(net,1.0/Nranks)
-                pull_timer_end = time.perf_counter()
+                if( (iter+1) % accumulation_steps==0 ): # weiz 2020-04-01
+                    pull_timer_start = time.perf_counter()
+                    pyblc.sncGatherBuffers(wdscr,bhdld)
+                    pyblc.sncN2Allreduce(bhdld,int(bsize/4),0)
+                    pyblc.sncDistribBuffers(wdscr,bhdld)
+                    scale_parms(net,1.0/Nranks)
+                    pull_timer_end = time.perf_counter()
             elif sync_mode==22: # added 2019-02-24, simulation of async weights via nccl
-                pyblc.sncGatherBuffers(wdscr,bhdld_lastround)
+                if( (iter+1) % accumulation_steps==0 ): # weiz 2020-04-01
+                    pyblc.sncGatherBuffers(wdscr,bhdld_lastround)
            
                 
             totLoss += loss.data.item() * fea.data.size()[0] # add .item() on 2019-03-11, so that pytorch 1.0.0 is happy
             count += fea.data.size()[0]
              # Wei 2018-10-03, logic in place to break out other async loop
             if(sync_mode == 8):
-                globalcnt_timer_start = time.perf_counter()
-                _epoch = pyblc.p2p_asyncGetEpoch();
-                globalcnt_timer_end = time.perf_counter()
-                if(_epoch > 1):
-                    finished = 1
-                    break
+                if( (iter+1) % accumulation_steps==0 ): # weiz 2020-04-01
+                    globalcnt_timer_start = time.perf_counter()
+                    _epoch = pyblc.p2p_asyncGetEpoch();
+                    globalcnt_timer_end = time.perf_counter()
+                    if(_epoch > 1):
+                        finished = 1
+                        break
             if(sync_mode == 88):
-                globalcnt_timer_start = time.perf_counter()
-                _epoch = pyblc.p2p_asyncSuperGetEpoch();
-                globalcnt_timer_end = time.perf_counter()
-                if(_epoch > 1):
-                    end = time.perf_counter()  
-                    #logger.debug("total time = {:.12f}s cnt {}".format(end-start, wei_cnt))
-                    logger.debug("rank{} total time = {:.12f}s cnt {}".format(_rank,end-start, wei_cnt))
-                    logger.debug("rank {:d} about to allreduce".format(_rank))
-                    pyblc.sncAllreducemulti(wdscr,bhdld,1.0/Nranks) # added by Wei 2018-10-05 for decentralized one we average weights in the end
+                if( (iter+1) % accumulation_steps==0 ): # weiz 2020-04-01
+                    globalcnt_timer_start = time.perf_counter()
+                    _epoch = pyblc.p2p_asyncSuperGetEpoch();
+                    globalcnt_timer_end = time.perf_counter()
+                    if(_epoch > 1):
+                        end = time.perf_counter()  
+                        #logger.debug("total time = {:.12f}s cnt {}".format(end-start, wei_cnt))
+                        logger.debug("rank{} total time = {:.12f}s cnt {}".format(_rank,end-start, wei_cnt))
+                        logger.debug("rank {:d} about to allreduce".format(_rank))
+                        pyblc.sncAllreducemulti(wdscr,bhdld,1.0/Nranks) # added by Wei 2018-10-05 for decentralized one we average weights in the end
 
-                    return totLoss/count
+                        return totLoss/count
                     # print("quit r"+str(_rank)+"\n")
                     # finished = 1
                     # break
             if(sync_mode == 16):
-                globalcnt_timer_start = time.perf_counter()
-                if(iter >=1):
-                    _epoch = pyblc.p2p_asyncAdvGetEpoch();
-                globalcnt_timer_end = time.perf_counter()
-                if(_epoch > 1):
-                    finished = 1
-                    break
+                if( (iter+1) % accumulation_steps==0 ): # weiz 2020-04-01
+                    globalcnt_timer_start = time.perf_counter()
+                    if(iter >=1):
+                        _epoch = pyblc.p2p_asyncAdvGetEpoch();
+                    globalcnt_timer_end = time.perf_counter()
+                    if(_epoch > 1):
+                        finished = 1
+                        break
             iter_timer_end = time.perf_counter()
             wei_cnt = wei_cnt + 1
             iter = iter + 1
             if(_rank == 0):
-                logger.debug("r{:d} loss = {:.12f}".format(_rank, totLoss/count))
-                logger.debug("one iter time = {:.12f}s".format(iter_timer_end - iter_timer_start))
-            iter_timer_stats.append(iter_timer_end - iter_timer_start)
-            pull_timer_stats.append(pull_timer_end - pull_timer_start)
-            push_timer_stats.append(push_timer_end - push_timer_start)
-            globalcnt_timer_stats.append(globalcnt_timer_end - globalcnt_timer_start)
+                if( (iter+1) % accumulation_steps==0 ): # weiz 2020-04-01
+                    logger.debug("r{:d} loss = {:.12f}".format(_rank, totLoss/count))
+                    logger.debug("one iter time = {:.12f}s".format(iter_timer_end - iter_timer_start))
+            if( (iter+1) % accumulation_steps==0 ): # weiz 2020-04-01
+                iter_timer_stats.append(iter_timer_end - iter_timer_start)
+                pull_timer_stats.append(pull_timer_end - pull_timer_start)
+                push_timer_stats.append(push_timer_end - push_timer_start)
+                globalcnt_timer_stats.append(globalcnt_timer_end - globalcnt_timer_start)
            
                 
             
@@ -574,7 +593,7 @@ parser = argparse.ArgumentParser(__doc__)
 parser.add_argument('--itr',default=0,type=int,help='iteration')
 parser.add_argument('--part',default=0,type=int,help='subiteration')
 parser.add_argument('--partN',default=1,type=int,help='# subiterations')
-parser.add_argument('--batch',default=cfg.batchN,type=int,help='batch size')
+parser.add_argument('--batch',default=cfg.batchN,type=int,help='batch size') # 2020-04-01, batch means the virtual page size, i.e. effective batch size, when we need to accumulate batch to combat GPU memory limit, cfg.batchN is the "physical page"
 parser.add_argument('--lr',default=cfg.lr,type=float,help='initial learning rate')
 parser.add_argument('--dropout',default=cfg.dropout,type=float,help='dropout rate')
 parser.add_argument('--momentum',default=cfg.momentum,type=float,help='momentum')
@@ -605,7 +624,14 @@ group_size = args.groupsize # added by Wei 2019-03-17
 print("sync_mode:", str(sync_mode))
 
 # configuration modifier
-cfg.batchN   = args.batch
+# 2020-04-01 by weiz so that batchN 
+# cfg.batchN   = args.batch # commented out 2020-04-01 
+if((args.batch%cfg.batchN!=0) or (args.batch<cfg.batchN)):
+    printf("args.batch should be a multiple of cfg.batchN")
+    syste.exit(-1)
+accumulation_steps = args.batch / cfg.batchN
+print("accumulation_steps : ", accumulation_steps)
+    
 cfg.dropout  = args.dropout
 cfg.momentum = args.momentum
 cfg.extraLines = args.extraLines
@@ -747,7 +773,7 @@ if args.itr != 0 or args.part != 0:
     optimizer.load_state_dict(torch.load(os.path.join(cfg.paramDir,'%d.opt'%(ckpt))))
 
 if (args.itr < args.anneal and sync_mode != 0): # 2019-03-23, add support for single gpu run
-    _lr_scaling = float(_world_size * cfg.batchN) / 256.0 * args.k_step # add multiply w/ args.k_step on 2020-03-26
+    _lr_scaling = float(_world_size * args.batch) / 256.0 * args.k_step # add multiply w/ args.k_step on 2020-03-26, 2020-04-01, multiply w/ args.batch instead of cfg.batchN
     last_lr = optimizer.param_groups[0]['lr']
     orig_lr = args.lr * (1.0 - cfg.momentum)
     #logger.debug('last_lr %f orig_lr %f at epoch %d' %(last_lr, orig_lr, args.itr))

@@ -252,7 +252,7 @@ def epoch(net,optimizer,criterion,source):
         bhdld = pyblc.sncPrepareCudaDevBuffer(bsize)
         print("prepared dev buffer")
         pyblc.sncBroadcastmulti(wdscr,bhdld,1.0)
-        pyblc.p2p_asyncSuperSetMinibatchPerEpoch(quota_per_learner*_world_size/accumulation_steps) # added 2019-02-01 add the set logistics call in the beginning
+        pyblc.p2p_asyncSuperSetMinibatchPerEpoch(quota_per_learner*_world_size/accumulation_steps) # weiz added 2019-02-01 add the set logistics call in the beginning 2020-04-01
         pyblc.p2p_asyncSuperSetTotalEpochs(1)
     elif sync_mode == 16: # asyncadv
         wdscr,bsize = bld_descr(net) # added 2019-02-01 for asynp2padv add the bcast call at the begining. TODO:TESTING
@@ -264,7 +264,7 @@ def epoch(net,optimizer,criterion,source):
         _gElmnum = count_parameters(net)
         bsize = _gElmnum *4
         # step 1 set the minibatch epoch related info for bookeeping
-        pyblc.p2p_asyncAdvSetMinibatchPerEpoch(quota_per_learner*_world_size/accumulation_steps)
+        pyblc.p2p_asyncAdvSetMinibatchPerEpoch(quota_per_learner*_world_size/accumulation_steps) # weiz 2020-04-01
         pyblc.p2p_asyncAdvSetTotalEpochs(1)
         # step 2 set the extraLines
         pyblc.p2p_asyncAdvSetExtraLines(cfg.extraLines)
@@ -503,7 +503,7 @@ def epoch(net,optimizer,criterion,source):
                     pyblc.sncGatherBuffers(wdscr,bhdld_lastround)
            
                 
-            totLoss += loss.data.item() * fea.data.size()[0] # add .item() on 2019-03-11, so that pytorch 1.0.0 is happy
+            totLoss += loss.data.item() * fea.data.size()[0]*accumulation_steps # add .item() on 2019-03-11, so that pytorch 1.0.0 is happy 2020-04-01 also considers the accumulation step
             count += fea.data.size()[0]
              # Wei 2018-10-03, logic in place to break out other async loop
             if(sync_mode == 8):

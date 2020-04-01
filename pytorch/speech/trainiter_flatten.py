@@ -318,10 +318,11 @@ def epoch(net,optimizer,criterion,source):
                 logger.debug("rank{} _gParams.data_ptr():{}, _gParams.storage().data_ptr():{}, _gElmnum{}".format(_rank, _gParams.data_ptr(), _gParams.storage().data_ptr(), _gElmnum))
                 pyblc.p2p_weiBcast(_gParams.storage().data_ptr(), _gElmnum)
             if(sync_mode == 16): # added on 2019-01-11, pull weights before doing foward in asyncadv
-                pull_timer_start = time.perf_counter()
-                if(iter >=1):
-                    pyblc.p2p_asyncAdvPullWeights(_gParams.storage().data_ptr(), _gElmnum)
-                pull_timer_end = time.perf_counter()
+                if( (iter+1) % accumulation_steps==0 ): # weiz 2020-04-01
+                    pull_timer_start = time.perf_counter()
+                    if(iter >=1):
+                        pyblc.p2p_asyncAdvPullWeights(_gParams.storage().data_ptr(), _gElmnum)
+                    pull_timer_end = time.perf_counter()
                
             #s = time.perf_counter()
             out = net(fea) # 2019-01-11, out=net(fea) used be before the previous if(iter==1...) clause, if it breaks, move it back
@@ -344,70 +345,82 @@ def epoch(net,optimizer,criterion,source):
                 #e = time.perf_counter()
                 #logger.debug("clip time = {:.12f}s".format(e-s))
             if(args.algo != 0):
-                dp.weiz_perturb_grad(net, args.algo, args)
+                if( (iter+1) % accumulation_steps==0 ): # weiz 2020-04-01
+                    dp.weiz_perturb_grad(net, args.algo, args)
             if(args.stats):
-                dp.weiz_stats_grad(net)
-                dp.weiz_stats_weights(net)
+                if( (iter+1) % accumulation_steps==0 ): # weiz 2020-04-01
+                    dp.weiz_stats_grad(net)
+                    dp.weiz_stats_weights(net)
             # ULI
             if sync_mode==2 and rhdl!=0:
-                pull_timer_start = time.perf_counter()
-                pyblc.sncWaitreducemulti(rhdl)                                   # make sure background comp finished 
-                pyblc.sncRetrievereducemulti(wdscr,bhdl,1.0/Nranks)
-                pull_timer_end = time.perf_counter()
-                rhdl=0
+                if( (iter+1) % accumulation_steps==0 ): # weiz 2020-04-01
+                    pull_timer_start = time.perf_counter()
+                    pyblc.sncWaitreducemulti(rhdl)                                   # make sure background comp finished 
+                    pyblc.sncRetrievereducemulti(wdscr,bhdl,1.0/Nranks)
+                    pull_timer_end = time.perf_counter()
+                    rhdl=0
             elif sync_mode==5 and rhdl!=0:
-                pull_timer_start = time.perf_counter()
-                pyddl.ddl_retrievereduce(rhdl)
-                pyblc.sncDistribFloatBuffers(wdscr,bhdld,1.0/Nranks) 
-                pull_timer_end = time.perf_counter()
+                if( (iter+1) % accumulation_steps==0 ): # weiz 2020-04-01
+                    pull_timer_start = time.perf_counter()
+                    pyddl.ddl_retrievereduce(rhdl)
+                    pyblc.sncDistribFloatBuffers(wdscr,bhdld,1.0/Nranks) 
+                    pull_timer_end = time.perf_counter()
             elif sync_mode==7:
-                pull_timer_start = time.perf_counter()
-                if(iter % args.k_step == 0): # added on 2020-03-23
-                    pyblc.p2p_syncAdvPullWeights(wdscr,bhdld)
-                pull_timer_end = time.perf_counter()
+                if( (iter+1) % accumulation_steps==0 ): # weiz 2020-04-01
+                    pull_timer_start = time.perf_counter()
+                    if(iter % args.k_step == 0): # added on 2020-03-23
+                        pyblc.p2p_syncAdvPullWeights(wdscr,bhdld)
+                    pull_timer_end = time.perf_counter()
             elif sync_mode==8:
-                pull_timer_start = time.perf_counter()
-                pyblc.p2p_asyncPullWeights(wdscr,bhdld)
-                pull_timer_end = time.perf_counter()
+                if( (iter+1) % accumulation_steps==0 ): # weiz 2020-04-01
+                    pull_timer_start = time.perf_counter()
+                    pyblc.p2p_asyncPullWeights(wdscr,bhdld)
+                    pull_timer_end = time.perf_counter()
             elif sync_mode==88: # added on 2019-03-17
-                pull_timer_start = time.perf_counter()
-                pyblc.p2p_asyncSuperPullWeights(wdscr,bhdld, group_size)
-                pull_timer_end = time.perf_counter()
+                if( (iter+1) % accumulation_steps==0 ): # weiz 2020-04-01
+                    pull_timer_start = time.perf_counter()
+                    pyblc.p2p_asyncSuperPullWeights(wdscr,bhdld, group_size)
+                    pull_timer_end = time.perf_counter()
             elif sync_mode == 10: # Wei added 2018-12-19 gradients based allreduce
-                if(iter >=1):
-                    pyblc.p2p_weiAllreduce(_gGrad.storage().data_ptr(), _gElmnum) # it is just a plain allreduce
-                    _gGrad.div_(_world_size) # INPLACE division! 2018-12-20
+                if( (iter+1) % accumulation_steps==0 ): # weiz 2020-04-01
+                    if(iter >=1):
+                        pyblc.p2p_weiAllreduce(_gGrad.storage().data_ptr(), _gElmnum) # it is just a plain allreduce
+                        _gGrad.div_(_world_size) # INPLACE division! 2018-12-20
             elif sync_mode == 12: # Wei added 2018-12-21 gradients based allreduce
-                if(iter >=1):
-                    rv = pyddl.ddl_allreduce_sum(_gGrad.storage().data_ptr(), _gElmnum)
-                    if rv != 0:
-                        print(" PyDDL return code not 0! "+str(rv))
-                    _gGrad.div_(_world_size) # div_() not div() INPLACE division! 2018-12-20
+                if( (iter+1) % accumulation_steps==0 ): # weiz 2020-04-01
+                    if(iter >=1):
+                        rv = pyddl.ddl_allreduce_sum(_gGrad.storage().data_ptr(), _gElmnum)
+                        if rv != 0:
+                            print(" PyDDL return code not 0! "+str(rv))
+                        _gGrad.div_(_world_size) # div_() not div() INPLACE division! 2018-12-20
             elif sync_mode == 14: # 2019-01-02 async gradients
-                if(iter >=1): # retrieve, tmp = 
-                    pyddl.ddl_retrievereduce(rhdl) # 
-                    pyblc.auxCuMemCopy(bhdltmp, bhdld, bsize) # tmp <- reduce_buffer (the last round of allreduce)
-                    pyblc.auxCuMemCopy(bhdld, _gGrad.storage().data_ptr(), bsize) # reduce_bufer <- g (about to allreduce this round of gradients)
-                    rhdl = pyddl.ddl_submitreduce(bhdld,_gElmnum) # submit allreduce
-                    pyblc.auxCuMemCopy(_gGrad.storage().data_ptr(), bhdltmp, bsize) # g <- tmp, i.e., to optimize.step() over the last round of allreduced-gradients
-                    _gGrad.div_(_world_size)
+                if( (iter+1) % accumulation_steps==0 ): # weiz 2020-04-01
+                    if(iter >=1): # retrieve, tmp = 
+                        pyddl.ddl_retrievereduce(rhdl) # 
+                        pyblc.auxCuMemCopy(bhdltmp, bhdld, bsize) # tmp <- reduce_buffer (the last round of allreduce)
+                        pyblc.auxCuMemCopy(bhdld, _gGrad.storage().data_ptr(), bsize) # reduce_bufer <- g (about to allreduce this round of gradients)
+                        rhdl = pyddl.ddl_submitreduce(bhdld,_gElmnum) # submit allreduce
+                        pyblc.auxCuMemCopy(_gGrad.storage().data_ptr(), bhdltmp, bsize) # g <- tmp, i.e., to optimize.step() over the last round of allreduced-gradients
+                        _gGrad.div_(_world_size)
             elif sync_mode == 15 and rhdl!=0:
-                if(iter >= 1): # note when iter==1, the allreduce has not been submitted ,so bhdld doesnt have any valid values. but we have the rhdl!=0 guard which means, only the first submit was called it will be used.
-                    pyddl.ddl_retrievereduce(rhdl) #
-                    pyblc.auxCuMemCopy(_gParams.storage().data_ptr(), bhdld, bsize) # w <-reduce_buffer
-                    _gParams.div_(_world_size) # IN PLACE division damn it! 2019-02-12
+                if( (iter+1) % accumulation_steps==0 ): # weiz 2020-04-01
+                    if(iter >= 1): # note when iter==1, the allreduce has not been submitted ,so bhdld doesnt have any valid values. but we have the rhdl!=0 guard which means, only the first submit was called it will be used.
+                        pyddl.ddl_retrievereduce(rhdl) #
+                        pyblc.auxCuMemCopy(_gParams.storage().data_ptr(), bhdld, bsize) # w <-reduce_buffer
+                        _gParams.div_(_world_size) # IN PLACE division damn it! 2019-02-12
             elif sync_mode == 16:   # added 2019-01-11, asyncp2padv
-                push_timer_start = time.perf_counter()
-                if(iter >=1):
-                    pyblc.p2p_asyncAdvPushGradients(_gGrad.storage().data_ptr(), _gElmnum)
-                push_timer_end = time.perf_counter()
+                if( (iter+1) % accumulation_steps==0 ): # weiz 2020-04-01
+                    push_timer_start = time.perf_counter()
+                    if(iter >=1):
+                        pyblc.p2p_asyncAdvPushGradients(_gGrad.storage().data_ptr(), _gElmnum)
+                    push_timer_end = time.perf_counter()
             elif sync_mode==22: # added 2019-02-24 , simulating async weights via ddl for now, just use a buffer
-                pull_timer_start = time.perf_counter()
-                
-                pyblc.sncN2Allreduce(bhdld_lastround,int(bsize/4),0)
-                pyblc.sncDistribBuffers(wdscr,bhdld_lastround)
-                scale_parms(net,1.0/Nranks)
-                pull_timer_end = time.perf_counter()
+                if( (iter+1) % accumulation_steps==0 ): # weiz 2020-04-01
+                    pull_timer_start = time.perf_counter()
+                    pyblc.sncN2Allreduce(bhdld_lastround,int(bsize/4),0)
+                    pyblc.sncDistribBuffers(wdscr,bhdld_lastround)
+                    scale_parms(net,1.0/Nranks)
+                    pull_timer_end = time.perf_counter()
                 
             #s= time.perf_counter()
             if(sync_mode != 14 or iter !=1): # 2018-01-04, optimizer.step() will always be called except when async gradients and at the first gradient, where we discard the first gradients to make sure all future weights are the same all across learners and then strikes the big difference between async_weights and async_gradients
@@ -594,6 +607,7 @@ parser.add_argument('--itr',default=0,type=int,help='iteration')
 parser.add_argument('--part',default=0,type=int,help='subiteration')
 parser.add_argument('--partN',default=1,type=int,help='# subiterations')
 parser.add_argument('--batch',default=cfg.batchN,type=int,help='batch size') # 2020-04-01, batch means the virtual page size, i.e. effective batch size, when we need to accumulate batch to combat GPU memory limit, cfg.batchN is the "physical page"
+parser.add_argument('--batchN', default=cfg.batchN,type=int, help='physical batch size') # 2020-04-01, the batch size that fit on GPU
 parser.add_argument('--lr',default=cfg.lr,type=float,help='initial learning rate')
 parser.add_argument('--dropout',default=cfg.dropout,type=float,help='dropout rate')
 parser.add_argument('--momentum',default=cfg.momentum,type=float,help='momentum')
@@ -625,7 +639,7 @@ print("sync_mode:", str(sync_mode))
 
 # configuration modifier
 # 2020-04-01 by weiz so that batchN 
-# cfg.batchN   = args.batch # commented out 2020-04-01 
+cfg.batchN   = args.batchN # commented out 2020-04-01 
 if((args.batch%cfg.batchN!=0) or (args.batch<cfg.batchN)):
     printf("args.batch should be a multiple of cfg.batchN")
     syste.exit(-1)

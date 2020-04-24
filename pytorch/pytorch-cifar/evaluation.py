@@ -13,7 +13,7 @@ def eval_loss(net, criterion, testloader):
     total = 0
     with torch.no_grad():
         for batch_idx, (inputs, targets) in enumerate(testloader):
-            inputs, targets = inputs.to(device), targets.to(device)
+            inputs, targets = inputs.to('cuda'), targets.to('cuda')
             outputs = net(inputs)
             loss = criterion(outputs, targets)
 

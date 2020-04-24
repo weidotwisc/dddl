@@ -4,7 +4,7 @@ import cfg
 import os.path
 from os import path
 def get_ckpt_file_path(epoch, rank, ckpt_path):
-    ckpt_file_path = ckpt_path +'/ckpt' +'_r_'+rank+'_e'+epoch+'.pth'
+    ckpt_file_path = ckpt_path +'/ckpt' +'_r_'+str(rank)+'_e'+str(epoch)+'.pth'
     return ckpt_file_path
 
 def save(net, optimizer, epoch, rank, ckpt_dir_path):

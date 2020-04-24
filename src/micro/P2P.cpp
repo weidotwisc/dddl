@@ -19,7 +19,7 @@ P2P::P2P() :MicroBench() {
 
 
 P2P::P2P(int rank, int worldSize, int nBytes, int commPattern): MicroBench(rank, worldSize, nBytes), commPattern(commPattern), iters(0){
-	num_chunks=4;
+	num_chunks=64;
 	chunk_ptr_offset=nBytes/num_chunks;
 	initMemory();
 	initMPIRelated();
@@ -36,6 +36,8 @@ void P2P::initMemory(){
 	for(; i < nElems; ++i){
 		cpu_buf[i] = float(rand())/float(RAND_MAX);
 	}
+	//CudaUtils::mycudaMalloc(&(this->snd_buf_1), nbytes);
+	//CudaUtils::mycudaMalloc(&(this->recv_buf_1), nbytes);
 	CudaUtils::mycudaMallocHost(&(this->snd_buf_1), nbytes);
 	CudaUtils::mycudaMallocHost(&(this->recv_buf_1), nbytes);
 
@@ -75,18 +77,22 @@ void P2P::runComm(){
 	int i = 0;
 	for(i=0; i < num_chunks; ++i){
 		r1Request=&array_of_requests_recv[i];
-		MPI_Irecv(recv_buf_1+i*chunk_ptr_offset, nElems/num_chunks, dType, neighborRank, r1Tag, r1Comm, r1Request);
-		printf("rank %d irecv at %p w/ cnt %d\n", rank, recv_buf_1+i*chunk_ptr_offset,  nElems/num_chunks);
+		//MPI_Irecv(recv_buf_1+i*chunk_ptr_offset, nElems/num_chunks, dType, neighborRank, r1Tag, r1Comm, array_of_requests_recv+i);
+MPI_Irecv(recv_buf_1, nElems/num_chunks, dType, neighborRank, r1Tag, r1Comm, array_of_requests_recv+i);
+//printf("rank %d irecv at %p w/ cnt %d\n", rank, recv_buf_1+i*chunk_ptr_offset,  nElems/num_chunks);
 	}
 	for(i=0; i < num_chunks; ++i){
 		s1Request = &array_of_requests_snd[i];
-		MPI_Isend(snd_buf_1+i*chunk_ptr_offset, nElems/num_chunks, dType, neighborRank, s1Tag, s1Comm, s1Request);
-		printf("rank %d isend at %p w/ cnt %d\n", rank, snd_buf_1+i*chunk_ptr_offset,  nElems/num_chunks);
+MPI_Isend(snd_buf_1, nElems/num_chunks, dType, neighborRank, s1Tag, s1Comm, array_of_requests_snd+i);
+		//MPI_Isend(snd_buf_1+i*chunk_ptr_offset, nElems/num_chunks, dType, neighborRank, s1Tag, s1Comm, array_of_requests_snd+i);
+		//printf("rank %d isend at %p w/ cnt %d\n", rank, snd_buf_1+i*chunk_ptr_offset,  nElems/num_chunks);
 	}
+	//printf("rank %d abt to waitall on isnds \n", rank);
 	MPI_Waitall(num_chunks, array_of_requests_snd, array_of_statuses_snd);
-	printf("rank %d waitall on isnds \n");
+	//printf("rank %d waitall on isnds \n", rank);
+	//printf("rank %d abt to waitall on irecvs \n", rank);
 	MPI_Waitall(num_chunks, array_of_requests_recv, array_of_statuses_recv);
-	printf("rank %d waitall on irecvs \n");
+	//printf("rank %d waitall on irecvs \n", rank);
 	commTimer->toc();
 }
 

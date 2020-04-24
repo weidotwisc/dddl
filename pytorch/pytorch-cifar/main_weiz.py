@@ -10,6 +10,7 @@ import torchvision.transforms as transforms
 
 import os
 import argparse
+import evaluation
 
 from models import *
 #from utils import progress_bar
@@ -121,6 +122,7 @@ criterion = nn.CrossEntropyLoss()
 optimizer = optim.SGD(net.parameters(), lr=args.lr, momentum=0.9, weight_decay=5e-4)
 
 
+
 def adjust_learning_rate(optimizer, epoch):
     if(epoch!=10 and epoch!=15): # the epoch here is realy epoch*num_learners, we assume 16 learners, so the learning rate decays 160 and 240 epoch
         return
@@ -218,7 +220,9 @@ def test(epoch):
 
 for epoch in range(start_epoch, start_epoch+args.epochs):
     train(epoch)
-    test(epoch)
+    evaluation.eval_loss(net, criterion, testloader)
+    #test(epoch)
 
-
+if(cfg.rank==0):
+    ckpt.save(net, optimizer, epoch, cfg.rank,"./ckpts")
 cfg.finalize() # step 5, finalize

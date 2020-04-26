@@ -24,6 +24,7 @@ import ckpt
 parser = argparse.ArgumentParser(description='PyTorch CIFAR10 Training')
 parser.add_argument('--lr', default=0.1, type=float, help='learning rate')
 parser.add_argument('--resume', '-r', action='store_true', help='resume from checkpoint')
+parser.add_argument('--start_epoch', default=0, help='from which epoch to restart') # weiz 2020-04-26 only assigned when resume is true
 ## weiz 2019-12-09 starts to add stuff
 parser.add_argument('--syncmode', type=int, help='0:single;1:DataParallelTable;2:SYNC;3:dpsgd_adv;4:adpsgd')
 parser.add_argument('--epochs', default=200, type=int,help='epochs')
@@ -64,21 +65,26 @@ if device == 'cuda':
         net = torch.nn.DataParallel(net)
     cudnn.benchmark = True
 
-cfg.flatten_and_bcast(net) # weiz 2019-12-15, step 2, build up the global maps
 
-if args.resume:
+
+#if args.resume:
     # Load checkpoint.
-    print('==> Resuming from checkpoint..')
-    assert os.path.isdir('checkpoint'), 'Error: no checkpoint directory found!'
-    checkpoint = torch.load('./checkpoint/ckpt.pth')
-    net.load_state_dict(checkpoint['net'])
-    best_acc = checkpoint['acc']
-    start_epoch = checkpoint['epoch']
+    #print('==> Resuming from checkpoint..')
+    #assert os.path.isdir('checkpoint'), 'Error: no checkpoint directory found!'
+    #checkpoint = torch.load('./checkpoint/ckpt.pth')
+    #net.load_state_dict(checkpoint['net'])
+    #best_acc = checkpoint['acc']
+    #start_epoch = checkpoint['epoch']
+
 
 criterion = nn.CrossEntropyLoss()
 optimizer = optim.SGD(net.parameters(), lr=args.lr, momentum=0.9, weight_decay=5e-4)
+if args.resume:
+    start_epoch = args.start_epoch
+    ckpt.load_a_ckpt(net, optimizer, start_epoch, cfg.rank, args.ckpt_dir_path)
+    net.cuda()
 
-
+cfg.flatten_and_bcast(net) # weiz 2019-12-15, step 2, build up the global maps
 
 def adjust_learning_rate(optimizer, epoch):
     if(epoch!=10 and epoch!=15): # the epoch here is realy epoch*num_learners, we assume 16 learners, so the learning rate decays 160 and 240 epoch
@@ -175,15 +181,10 @@ def test(epoch):
     #    best_acc = acc
 
 
-for epoch in range(start_epoch, start_epoch+args.epochs):
-    if(epoch >=1):
-        ckpt.load_a_ckpt(net, optimizer, epoch, cfg.rank, args.ckpt_dir_path)
-        net.cuda()
+for epoch in range(start_epoch, args.epochs):
     train(epoch)
     evaluation.eval_loss(net, criterion, testloader)
-    ckpt.save_a_ckpt(net, optimizer, epoch, cfg.rank, args.ckpt_dir_path)
-    #test(epoch)
-
-if(cfg.rank==0):
-    ckpt.save_a_ckpt(net, optimizer, epoch, cfg.rank,args.ckpt_dir_path)
+   
+    
+ckpt.save_a_ckpt(net, optimizer, epoch+1, cfg.rank,args.ckpt_dir_path)
 cfg.finalize() # step 5, finalize

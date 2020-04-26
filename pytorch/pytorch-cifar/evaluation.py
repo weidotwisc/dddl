@@ -11,6 +11,7 @@ import dataloader
 import model_loader
 import ckpt
 def eval_loss(net, criterion, testloader):
+    net.cuda()
     net.eval()
     test_loss = 0
     correct = 0

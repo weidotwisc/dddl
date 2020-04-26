@@ -1,10 +1,11 @@
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+from torch.autograd.variable import Variable
 import time
 import os
 import sys
-from torch.autograd.variable import Variable
+import argparse
 import cfg
 import dataloader
 import model_loader

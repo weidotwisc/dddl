@@ -181,7 +181,7 @@ for epoch in range(start_epoch, start_epoch+args.epochs):
         net.cuda()
     train(epoch)
     evaluation.eval_loss(net, criterion, testloader)
-    ckpt.save_a_ckpt(net, optimizer, epoch, rank, args.ckpt_dir_path)
+    ckpt.save_a_ckpt(net, optimizer, epoch, cfg.rank, args.ckpt_dir_path)
     #test(epoch)
 
 if(cfg.rank==0):

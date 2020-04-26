@@ -23,7 +23,7 @@ def save_a_ckpt(net, optimizer, epoch, rank, ckpt_dir_path):
     torch.save(state, ckpt_file_path)
     
 
-def load_a_ckpt(net, optimizer, epoch, rank, chkpt_dir_path):
+def load_a_ckpt(net, optimizer, epoch, rank, ckpt_dir_path):
     ckpt_file_path = get_ckpt_file_path(epoch, rank, ckpt_dir_path)
     if path.exists(ckpt_file_path) is False:
         print(ckpt_file_path + " doesn't exist")

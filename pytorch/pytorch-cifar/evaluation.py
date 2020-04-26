@@ -6,6 +6,9 @@ import os
 import sys
 from torch.autograd.variable import Variable
 import cfg
+import dataloader
+import model_loader
+import ckpt
 def eval_loss(net, criterion, testloader):
     net.eval()
     test_loss = 0
@@ -27,3 +30,23 @@ def eval_loss(net, criterion, testloader):
             if(cfg.rank == 0):
                 print('[%d/%d]Loss: %.3f | Acc: %.3f%% (%d/%d)'
                       % (batch_idx+1, len(testloader), test_loss/(batch_idx+1), 100.*correct/total, correct, total))
+                
+                
+###############################################################
+#                          MAIN
+###############################################################
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description='model evaluation')
+    parser.add_argument('--ckpt_file', default='', help='ckpt file path') # weiz 2020-04-06 add swb300 support
+    parser.add_argument('--bs', default=100, help='batch size for trainloder')
+    args = parser.parse_args()
+    
+    # step 1 load a model
+    net = model_loader.load(model_name, ckpt_file_path)
+    
+    # step 2 dataloaders
+    train_loader, test_loader = dataloader.get_data_loaders(args)
+    
+    # step 3 eval loss
+    criterion = nn.CrossEntropyLoss()
+    eval_loss((net, criterion, test_loader)

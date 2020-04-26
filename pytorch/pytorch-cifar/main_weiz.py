@@ -10,13 +10,16 @@ import torchvision.transforms as transforms
 
 import os
 import argparse
-import evaluation
-import ckpt
 from models import *
+
 #from utils import progress_bar
 
 import cfg
 import dp # weiz 2020-04-20 seperate coding from kdd2020 to dp.py
+import dataloader
+import model_loader
+import evaluation
+import ckpt
 
 parser = argparse.ArgumentParser(description='PyTorch CIFAR10 Training')
 parser.add_argument('--lr', default=0.1, type=float, help='learning rate')
@@ -49,58 +52,11 @@ start_epoch = 0  # start from epoch 0 or last checkpoint epoch
 
 # Data
 print('==> Preparing data..')
-transform_train = transforms.Compose([
-    transforms.RandomCrop(32, padding=4),
-    transforms.RandomHorizontalFlip(),
-    transforms.ToTensor(),
-    transforms.Normalize((0.4914, 0.4822, 0.4465), (0.2023, 0.1994, 0.2010)),
-])
-
-transform_test = transforms.Compose([
-    transforms.ToTensor(),
-    transforms.Normalize((0.4914, 0.4822, 0.4465), (0.2023, 0.1994, 0.2010)),
-])
-
-trainset = torchvision.datasets.CIFAR10(root='./data', train=True, download=True, transform=transform_train)
-trainloader = torch.utils.data.DataLoader(trainset, batch_size=args.bs, shuffle=True, num_workers=2)
-
-testset = torchvision.datasets.CIFAR10(root='./data', train=False, download=True, transform=transform_test)
-testloader = torch.utils.data.DataLoader(testset, batch_size=100, shuffle=False, num_workers=2)
-
+trainloader, testloader = dataloader.get_data_loaders(args)
 classes = ('plane', 'car', 'bird', 'cat', 'deer', 'dog', 'frog', 'horse', 'ship', 'truck')
-
 # Model
-net=None
 print('==> Building model..')
-if(args.model =='vgg'):
-    net = VGG('VGG19')
-elif(args.model=='resnet'):
-    net = ResNet18()
-elif(args.model=='preactresnet'):
-    net = PreActResNet18()
-elif(args.model=='googlenet'):
-    net = GoogLeNet()
-elif(args.model=='densenet'):
-    net = DenseNet121()
-elif(args.model=='resnext'):
-    net = ResNeXt29_2x64d()
-elif(args.model=='mobilenet'):
-    net = MobileNet()
-elif(args.model=='mobilenetv2'):
-    net = MobileNetV2()
-elif(args.model=='dpn92'):
-    net = DPN92()
-elif(args.model=='shufflenetg2'):
-    net = ShuffleNetG2()
-elif(args.model=='senet18'):
-    net = SENet18()
-elif(args.model=='shufflenet'):
-    net = ShuffleNetV2(1)
-elif(args.model=='efficientnetb0'):
-    net = EfficientNetB0()
-else:
-    print('unknown net', args.model)
-    sys.exit(-1)
+net = model_loader.get_a_model(args.model)
 net = net.to(device)
 if device == 'cuda':
     if(args.syncmode == cfg.DPT): # weiz 2019-12-15, this is unique for different models

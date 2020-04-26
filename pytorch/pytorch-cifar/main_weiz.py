@@ -80,7 +80,7 @@ if device == 'cuda':
 criterion = nn.CrossEntropyLoss()
 optimizer = optim.SGD(net.parameters(), lr=args.lr, momentum=0.9, weight_decay=5e-4)
 if args.resume:
-    start_epoch = args.start_epoch
+    start_epoch = int(args.start_epoch) # weiz 2020-04-26  i don't know why  i need int here
     ckpt.load_a_ckpt(net, optimizer, start_epoch, cfg.rank, args.ckpt_dir_path)
     net.cuda()
 

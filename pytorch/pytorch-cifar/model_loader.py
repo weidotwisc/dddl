@@ -1,7 +1,7 @@
 import os
 import torch, torchvision
 from models import  *
-
+import ckpt
 def get_a_model(model_name):
     net=None
     print('==> Building model..')

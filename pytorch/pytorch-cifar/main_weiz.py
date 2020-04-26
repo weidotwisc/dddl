@@ -41,6 +41,7 @@ parser.add_argument('--gmax', default=0, type=float, help='gamma max for algo 2'
 parser.add_argument('--b', default=0, type=float, help='the b parameter for algo 2')
 parser.add_argument('--js', action='store_true', help='JS denoise')
 parser.add_argument('--th', action='store_true', help='TH denoise')
+parser.add_argument('--ckpt_dir_path', default="./ckpts", help="checkpoints dir") # weiz 2020-04-26
 # end of weiz 2020-01-09, add differential privacy
 args = parser.parse_args()
 print(args)
@@ -175,10 +176,14 @@ def test(epoch):
 
 
 for epoch in range(start_epoch, start_epoch+args.epochs):
+    if(epoch >=1):
+        ckpt.load_a_ckpt(net, optimizer, epoch, cfg.rank, args.ckpt_dir_path)
+        net.cuda()
     train(epoch)
     evaluation.eval_loss(net, criterion, testloader)
+    ckpt.save_a_ckpt(net, optimizer, epoch, rank, args.ckpt_dir_path)
     #test(epoch)
 
 if(cfg.rank==0):
-    ckpt.save_a_ckpt(net, optimizer, epoch, cfg.rank,"./ckpts")
+    ckpt.save_a_ckpt(net, optimizer, epoch, cfg.rank,args.ckpt_dir_path)
 cfg.finalize() # step 5, finalize

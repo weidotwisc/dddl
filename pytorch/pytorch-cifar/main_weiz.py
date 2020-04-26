@@ -180,5 +180,5 @@ for epoch in range(start_epoch, start_epoch+args.epochs):
     #test(epoch)
 
 if(cfg.rank==0):
-    ckpt.save(net, optimizer, epoch, cfg.rank,"./ckpts")
+    ckpt.save_a_ckpt(net, optimizer, epoch, cfg.rank,"./ckpts")
 cfg.finalize() # step 5, finalize

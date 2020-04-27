@@ -127,6 +127,9 @@ def init(_sync_mode=SINGLE):
         np.random.seed(rank)
         ## end of weiz 2019-12-23
         
+def barrier(): # added weiz 2020-04-27
+    pyblc.syncBarrier()
+        
 def finalize():
     if(blc_ignored(sync_mode)):
         return

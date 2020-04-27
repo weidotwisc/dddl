@@ -54,7 +54,7 @@ start_epoch = 0  # start from epoch 0 or last checkpoint epoch
 
 # Data
 print('==> Preparing data..')
-trainloader, testloader = dataloader.get_data_loaders(args)
+trainloader, testloader = dataloader.get_data_loaders(args.bs)
 classes = ('plane', 'car', 'bird', 'cat', 'deer', 'dog', 'frog', 'horse', 'ship', 'truck')
 # Model
 print('==> Building model..')

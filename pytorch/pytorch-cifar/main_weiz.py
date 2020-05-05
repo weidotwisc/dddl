@@ -191,7 +191,7 @@ else:
 
 for epoch in range(start_epoch, args.epochs):
     train(epoch)
-    evaluation.eval_loss(net, criterion, testloader)
+    evaluation.eval_loss(net, criterion, testloader, epoch+1)
     ckpt.save_a_ckpt(net, optimizer, epoch+1, cfg.rank,args.ckpt_dir_path)
 
     

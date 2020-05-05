@@ -180,16 +180,18 @@ def test(epoch):
     #    torch.save(state, './checkpoint/ckpt.pth')
     #    best_acc = acc
 
+### chkpt the randomly initialized models
+if(cfg.rank == 0):    
+    ckpt.save_a_ckpt(net, optimizer, epoch, cfg.rank,args.ckpt_dir_path)
+    cfg.barrier()
+else:
+    cfg.barrier()
+    ckpt.save_a_ckpt(net, optimizer, epoch, cfg.rank,args.ckpt_dir_path)
 
 for epoch in range(start_epoch, args.epochs):
     train(epoch)
     evaluation.eval_loss(net, criterion, testloader)
-   
-if(cfg.rank == 0):    
     ckpt.save_a_ckpt(net, optimizer, epoch+1, cfg.rank,args.ckpt_dir_path)
-    cfg.barrier()
-else:
-    cfg.barrier()
-    ckpt.save_a_ckpt(net, optimizer, epoch+1, cfg.rank,args.ckpt_dir_path)
+
     
 cfg.finalize() # step 5, finalize

@@ -29,11 +29,13 @@ def eval_loss(net, criterion, testloader):
 
             #progress_bar(batch_idx, len(testloader), 'Loss: %.3f | Acc: %.3f%% (%d/%d)'
             #    % (test_loss/(batch_idx+1), 100.*correct/total, correct, total))
-            if(cfg.rank == 0):
-                print('[%d/%d]Loss: %.3f | Acc: %.3f%% (%d/%d)'
-                      % (batch_idx+1, len(testloader), test_loss/(batch_idx+1), 100.*correct/total, correct, total))
+            #if(cfg.rank == 0):
+                #print('[%d/%d]Loss: %.3f | Acc: %.3f%% (%d/%d)'
+                      #% (batch_idx+1, len(testloader), test_loss/(batch_idx+1), 100.*correct/total, correct, total))
                 
-                
+    acc = 100.*correct/total
+    #if(cfg.rank == 0):
+    print('epoch%d:r%d:test_acc:%.3f' % (epoch, cfg.rank, acc))           
 ###############################################################
 #                          MAIN
 ###############################################################

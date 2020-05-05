@@ -1,7 +1,6 @@
 import os
 import sys
 import torch
-import cfg
 import os.path
 from os import path
 def get_ckpt_file_path(epoch, rank, ckpt_path):

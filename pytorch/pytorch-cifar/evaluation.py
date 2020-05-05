@@ -48,7 +48,7 @@ if __name__ == '__main__':
     net = model_loader.load(args.model_name, args.ckpt_file_path)
     
     # step 2 dataloaders
-    train_loader, test_loader = dataloader.get_data_loaders(args)
+    train_loader, test_loader = dataloader.get_data_loaders(args.bs)
     
     # step 3 eval loss
     criterion = nn.CrossEntropyLoss()

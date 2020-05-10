@@ -189,6 +189,9 @@ epoch=0
 #    cfg.barrier()
 #    ckpt.save_a_ckpt(net, optimizer, epoch, cfg.rank,args.ckpt_dir_path)
 
+if(cfg.rank == 0):    
+    ckpt.save_a_ckpt(net, optimizer, epoch, cfg.rank,args.ckpt_dir_path)
+
 for epoch in range(start_epoch, args.epochs):
     train(epoch)
     evaluation.eval_loss(net, criterion, testloader, epoch+1)

@@ -43,8 +43,8 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='model evaluation')
     parser.add_argument('--model_name', default="resnet", help="model to use")
     parser.add_argument('--ckpt_file_path', default='', help='ckpt file path') # weiz 2020-04-06 add swb300 support
-    parser.add_argument('--bs', default=100, help='batch size for trainloder')
-    parser.add_argument('--epoch', default=0, help='which epoch')
+    parser.add_argument('--bs', default=100, type=int, help='batch size for trainloder')
+    parser.add_argument('--epoch', default=0, type=int,help='which epoch')
     args = parser.parse_args()
     
     # step 1 load a model

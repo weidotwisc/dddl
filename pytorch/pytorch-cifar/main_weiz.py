@@ -9,6 +9,7 @@ import torchvision
 import torchvision.transforms as transforms
 
 import os
+import time
 import argparse
 from models import *
 
@@ -195,8 +196,15 @@ if(cfg.rank == 0):
     ckpt.save_a_ckpt(net, optimizer, epoch, cfg.rank,args.ckpt_dir_path)
 
 for epoch in range(start_epoch, args.epochs):
+    t1=time.perf_counter()
     train(epoch)
+    t2=time.perf_counter()
     evaluation.eval_loss(net, criterion, testloader, epoch+1)
+    t3=time.perf_counter()
+    if(cfg.rank==0):
+        printf("train %3d epochs time: %4.2f sec" % (cfg.Nranks, t2-t1))
+        printf("test time: %4.2f sec" % (t3-t2))
+        
     if(cfg.rank==0 and cfg.Nranks > 1):
         ckpt.save_a_ckpt(net, optimizer, epoch+1, cfg.rank,args.ckpt_dir_path)
         

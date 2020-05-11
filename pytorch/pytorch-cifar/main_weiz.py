@@ -27,7 +27,7 @@ parser.add_argument('--resume', '-r', action='store_true', help='resume from che
 parser.add_argument('--start_epoch', default=0, help='from which epoch to restart') # weiz 2020-04-26 only assigned when resume is true
 ## weiz 2019-12-09 starts to add stuff
 parser.add_argument('--syncmode', type=int, help='0:single;1:DataParallelTable;2:SYNC;3:dpsgd_adv;4:adpsgd')
-parser.add_argument('--epochs', default=200, type=int,help='epochs')
+parser.add_argument('--epochs', default=320, type=int,help='epochs')
 parser.add_argument('--bs', default=128, type=int, help='batch size per gpu')
 ## weiz 2019-12-09
 # weiz 2020-01-09, add differential privacy
@@ -86,12 +86,14 @@ if args.resume:
 
 cfg.flatten_and_bcast(net) # weiz 2019-12-15, step 2, build up the global maps
 
+# the epoch here is realy epoch*num_learners, we assume 16 learners, so the learning rate decays 160 and 240 epoch
+# previously without *cfg.Nranks the number was 10 and 15 respectively
 def adjust_learning_rate(optimizer, epoch):
-    if(epoch!=10 and epoch!=15): # the epoch here is realy epoch*num_learners, we assume 16 learners, so the learning rate decays 160 and 240 epoch
+    if(epoch*cfg.Nranks!=160 and epoch*cfg.Nranks!=240): 
         return
-    if(epoch == 10):
+    if(epoch*cfg.Nranks  == 160):
         args.lr = args.lr / 10;
-    elif(epoch == 15):
+    elif(epoch *cfg.Nranks == 240):
         args.lr = args.lr / 10;
     for param_group in optimizer.param_groups:
         param_group['lr'] = args.lr
@@ -195,8 +197,11 @@ if(cfg.rank == 0):
 for epoch in range(start_epoch, args.epochs):
     train(epoch)
     evaluation.eval_loss(net, criterion, testloader, epoch+1)
-    if(cfg.rank==0):
+    if(cfg.rank==0 and cfg.Nranks > 1):
         ckpt.save_a_ckpt(net, optimizer, epoch+1, cfg.rank,args.ckpt_dir_path)
+        
+if(cfg.rank==0 and cfg.Nranks==1):
+    ckpt.save_a_ckpt(net, optimizer, epoch+1, cfg.rank,args.ckpt_dir_path)
 
     
 cfg.finalize() # step 5, finalize

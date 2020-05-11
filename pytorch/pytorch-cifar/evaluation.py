@@ -55,4 +55,4 @@ if __name__ == '__main__':
     
     # step 3 eval loss
     criterion = nn.CrossEntropyLoss()
-    eval_loss(net, criterion, test_loade, args.epoch)
+    eval_loss(net, criterion, test_loader, args.epoch)

@@ -44,6 +44,7 @@ if __name__ == '__main__':
     parser.add_argument('--model_name', default="resnet", help="model to use")
     parser.add_argument('--ckpt_file_path', default='', help='ckpt file path') # weiz 2020-04-06 add swb300 support
     parser.add_argument('--bs', default=100, help='batch size for trainloder')
+    parser.add_argument('--epoch', default=0, help='which epoch')
     args = parser.parse_args()
     
     # step 1 load a model
@@ -54,4 +55,4 @@ if __name__ == '__main__':
     
     # step 3 eval loss
     criterion = nn.CrossEntropyLoss()
-    eval_loss(net, criterion, test_loader)
+    eval_loss(net, criterion, test_loade, args.epoch)

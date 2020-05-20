@@ -63,6 +63,7 @@ def weiz_perturb_weights(model, sigma):
             #print(param.name, param.size(), param.grad.size(), param.grad.data.size())
             sz=param.size()
             noise=weiz_gen_normal(sz, float(0), float(sigma))
+            print(noise[0], noise[1], noise[2])
             param.grad.data.add_(noise)
         
 log_init_flag_grad=False

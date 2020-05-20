@@ -56,6 +56,15 @@ def weiz_perturb_grad(model, algo, args):
         print("Algo ", algo, " is  not supported!")
         sys.exit(-1)
         
+# add gaussian noise with std ssigma
+def weiz_perturb_weights(model, sigma):
+    for param in model.parameters():
+        if param.requires_grad:
+            #print(param.name, param.size(), param.grad.size(), param.grad.data.size())
+            sz=param.size()
+            noise=weiz_gen_normal(sz, float(0), float(sigma))
+            param.grad.data.add_(noise)
+        
 log_init_flag_grad=False
 log_file_name_grad=""
 log_file_grad=None

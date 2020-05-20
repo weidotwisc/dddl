@@ -44,6 +44,7 @@ parser.add_argument('--b', default=0, type=float, help='the b parameter for algo
 parser.add_argument('--js', action='store_true', help='JS denoise')
 parser.add_argument('--th', action='store_true', help='TH denoise')
 parser.add_argument('--ckpt_dir_path', default="./ckpts", help="checkpoints dir") # weiz 2020-04-26
+parser.add_arugment('--noise', default=0, type=float, help='add noise, it is the standard deviation of the normal distribution')
 # end of weiz 2020-01-09, add differential privacy
 args = parser.parse_args()
 print(args)
@@ -136,6 +137,8 @@ def train(epoch):
         else:
             pass
         cfg.push_weights(net) # weiz 2019-12-15, push weights
+        if(args.noise !=0 ): # weiz 2020-05-20 add noise to see if sync can jump out
+            dp.weiz_perturb_weights(net, args.noise)
         train_loss += loss.item()
         _, predicted = outputs.max(1)
         total += targets.size(0)

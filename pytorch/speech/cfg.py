@@ -8,7 +8,7 @@ projN     = 256
 outN      = 32000
 
 seqN      = 21
-batchN    = 64
+batchN    = 256
 clip      = 10.0
 dropout   = 0.25
 

@@ -498,6 +498,8 @@ def epoch(net,optimizer,criterion,source):
                     pyblc.sncDistribBuffers(wdscr,bhdld)
                     scale_parms(net,1.0/Nranks)
                     pull_timer_end = time.perf_counter()
+                    if(args.noise !=0 ): # weiz 2020-05-20 add noise to see if sync can jump out
+                        dp.weiz_perturb_weights(net, args.noise)
             elif sync_mode==22: # added 2019-02-24, simulation of async weights via nccl
                 if( (iter+1) % accumulation_steps==0 ): # weiz 2020-04-01
                     pyblc.sncGatherBuffers(wdscr,bhdld_lastround)
@@ -630,6 +632,7 @@ parser.add_argument('--sigma', '-s', default=0, type=float, help='sigma')
 parser.add_argument('--stats', action='store_true', help='collect min, max, 2-norm of gradients, for each learner')
 # end of weiz 2020-01-09, add differential privacy
 parser.add_argument('--k_step', '-k', default=1, type=int, help='how many steps of weights update before communiation') # added 2020-03-23
+parser.add_argument('--noise', default=0, type=float, help='add noise, it is the standard deviation of the normal distribution') # added 2020-05-20 introduce noise and see if it can help jump out of sync large batch 
 
 args = parser.parse_args()
 

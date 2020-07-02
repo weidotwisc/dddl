@@ -1,0 +1,22 @@
+vpath              = ".";
+pj_scriptdir       = vpath @ "/sdir/";
+pj_logdir          = vpath @ "/ldir/";
+pj_mem_default     = 100000;
+pj_cores_default   = "4+1";
+pj_queue           = "x86_24h";
+pj_require_default = "k80 && hname!=dccxc235";
+
+init_blstm = "param/0.rnn";
+
+rankN = 5;
+declare train(16:19,0:rankN-1);
+
+train(i,j) : train(i-1,k);
+
+define train(i,j);
+%begin
+unset PYTHONPATH
+source /u/ztuske/bin/venvs/activate
+export NCCL_LL_THRESHOLD=0
+/usr/bin/time -v python trainiter.py --itr %i --rank %j --world_size %(rankN) --partN 100 --lr 0.1 --log DEBUG --anneal 6 --data_path data --param_path param --init_blstm %(init_blstm)
+%end

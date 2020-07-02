@@ -1,0 +1,295 @@
+"""Bidirectional RNN acoustic model SGD training"""
+
+import argparse
+import cfg
+import h5py
+import logging
+import math
+import os
+import numpy as np
+import sys
+import random
+import tmpcache
+import time
+from collections import OrderedDict
+
+import torch
+import tempfile
+import torch.distributed as dist
+import torch.multiprocessing as mp
+mp.set_sharing_strategy('file_system')
+import torch.nn as nn
+from torch.nn.parallel import DistributedDataParallel as DDP
+import torch.optim as optim
+from torch.utils.data import DataLoader
+from torch.autograd import Variable
+from speechdata import SpeechHDF5Dataset
+import model_rnnt
+
+# handle command-line arguments
+parser = argparse.ArgumentParser(__doc__)
+parser.add_argument('--itr',default=0,type=int,help='iteration')
+parser.add_argument('--rank',default=0,type=int,help='rank')
+parser.add_argument('--world_size',default=1,type=int,help='world_size')
+parser.add_argument('--batch',default=cfg.batchN,type=int,help='batch size')
+parser.add_argument('--lr',default=cfg.lr,type=float,help='initial learning rate')
+parser.add_argument('--dropout',default=cfg.dropout,type=float,help='dropout rate')
+parser.add_argument('--emb_dropout',default=cfg.emb_dropout,type=float,help='embedding dropout rate')
+parser.add_argument('--wdropout',default=cfg.wdropout,type=float,help='weight dropout rate')
+parser.add_argument('--momentum',default=cfg.momentum,type=float,help='momentum')
+parser.add_argument('--log',default='INFO',type=str,help='logging level')
+parser.add_argument('--data_path',type=str)
+parser.add_argument('--param_path',type=str)
+parser.add_argument('--partN',default=30,type=int,
+                    help='number of parts')
+parser.add_argument('--rand_batch',dest='rand_batch',action='store_true',help='randomize batch order')
+parser.add_argument('--anneal',default=10,type=int,
+                    help='Iteration to begin annealing')
+parser.add_argument('--factor',default=math.sqrt(0.5),type=float,
+                    help='annealing factor')
+parser.add_argument('--init_blstm',type=str,default=None,help='Pre-trained RNN-T')
+args = parser.parse_args()
+
+if args.rank != 0:
+    time.sleep(random.randint(1,20))
+
+CUDA_LAUNCH_BLOCKING=1
+
+
+# initialize the process group
+dist.init_process_group(backend='nccl',
+                        init_method='file:init0',
+                        world_size=args.world_size,
+                        rank=args.rank,
+                        group_name="training%s"%(str(args.itr)))
+
+# configuration modifier
+cfg.batchN   = args.batch
+cfg.dropout  = args.dropout
+cfg.emb_dropout  = args.emb_dropout
+cfg.wdropout  = args.wdropout
+cfg.momentum = args.momentum
+if cfg.momentum == 0.0:
+    cfg.nesterov = False
+# scale down learning rate based on momentum (aim for same steady-state)
+cfg.lr       = args.lr * (1.0 - cfg.momentum)
+cfg.paramDir = args.param_path
+cfg.paramDir = os.path.join(cfg.paramDir,str(args.lr))
+
+# output directory
+try:
+    os.makedirs(cfg.paramDir)
+except:
+    if not os.path.isdir(cfg.paramDir):
+        raise
+
+# configure event logging
+fmt = '%(asctime)s - %(levelname)-8s - %(name)-8s - %(message)s'
+numeric_level = getattr(logging, args.log.upper(), None)
+if not isinstance(numeric_level, int):
+    raise ValueError('Invalid log level: %s' % args.log)
+logging.basicConfig(format=fmt,level=numeric_level,stream=sys.stdout)
+logger = logging.getLogger('trainiter.py')
+
+# set the seed for reproducibility
+torch.manual_seed(args.itr)
+random.seed(args.itr)
+if torch.cuda.is_available():
+    torch.cuda.manual_seed(args.itr)
+    
+# don't cache data in /tmp for speed -- class cleans up on exit
+trainData = os.path.join(args.data_path,cfg.trainData)
+heldData = os.path.join(args.data_path,cfg.heldData)
+
+def collate(batch):
+    batchN = len(batch)
+    max_len = max([batch[i][0].shape[0] for i in range(batchN)]) # bc of random offsets
+    dimN = batch[0][0].shape[1] 
+    feats = torch.zeros(batchN, max_len, dimN)
+    feat_sizes = torch.IntTensor(batchN)
+    labL = []
+    lab_sizes = torch.IntTensor(batchN)
+
+    k = 0
+    for b in batch:
+        utt_len = b[0].shape[0]
+        feats[k,0:utt_len,:].copy_(torch.Tensor(b[0]))
+        feat_sizes[k] = utt_len
+        lab = list(torch.from_numpy(np.copy(b[1])))
+        lab_sizes[k] = len(lab)
+        labL += lab
+        k += 1
+
+    return feats, labL, feat_sizes, lab_sizes
+
+# randomize batch order
+def rand_batches(uttL_in):
+    uttL_out = []
+    uttN = len(uttL_in)
+    start_idxL = list(range(0,uttN,cfg.batchN))
+    random.shuffle(start_idxL)
+    for start_idx in start_idxL: 
+        end_idx = min(start_idx+cfg.batchN, uttN)
+        uttL_out += uttL_in[start_idx:end_idx]
+   
+    return uttL_out 
+
+# initialize the model
+logger.debug('Initializing model')
+logger.debug('CUDNN OK? %s' % (torch.backends.cudnn.is_acceptable(torch.cuda.FloatTensor(1))))
+logger.debug('CUDNN-VERSION= %d' % (torch.backends.cudnn.version()))
+# Large model support
+#torch.cuda.set_enabled_lms(True)
+rnn = model_rnnt.RNNTModel(cfg.type_,cfg.inDim,cfg.rnnDepth_tr,cfg.rnnHid_tr,cfg.bidir_tr,
+                            cfg.projDim_in_pr,cfg.rnnDepth_pr,cfg.rnnHid_pr,cfg.bidir_pr,cfg.projDim_joint,
+                            cfg.outDim,batch_size=cfg.batchN,clip=cfg.clip,dropout=cfg.dropout,emb_dropout=cfg.emb_dropout,wdropout=cfg.wdropout,initscale=cfg.initscale)
+if args.init_blstm is not None:
+    logger.debug('Loading init_blstm: %s' % args.init_blstm)
+    #rnn.rnn_tr.module.load_state_dict(torch.load(args.init_blstm, map_location=lambda storage, loc: storage))
+    new_state_dict = OrderedDict()
+    old_state_dict = torch.load(args.init_blstm, map_location=lambda storage, loc: storage)
+    for k in old_state_dict: 
+        k_new = k
+        if "weight_hh" in k:
+            k_new += "_raw"
+        new_state_dict[k_new] = old_state_dict[k]
+    rnn.rnn_tr.module.load_state_dict(new_state_dict)
+rnn.cuda()
+n_devices = torch.cuda.device_count()
+#n_devices = 2
+print('Will run on',n_devices,'GPUs')
+rnn = DDP(rnn, device_ids=range(n_devices))
+print(rnn)
+if args.itr != 0:
+    ckpt = args.itr
+    logger.info('Loading %s'%(os.path.join(cfg.paramDir,'%d.rnn'%(ckpt))))
+    rnn.load_state_dict(torch.load(os.path.join(cfg.paramDir,'%d.rnn'%(ckpt))))
+#else:
+#    ckpt = args.itr
+#    logger.info('Loading %s'%(os.path.join(args.data_path,'%d.rnn'%(ckpt))))
+#    rnn.load_state_dict(torch.load(os.path.join(args.data_path,'%d.rnn'%(ckpt))))
+
+
+# initialize the optimizer and loss, with annealing
+logger.debug('Initializing optimizer')
+optimizer = optim.SGD(rnn.parameters(),cfg.lr,cfg.momentum,
+                      cfg.dampening,cfg.weight_decay,cfg.nesterov)
+if args.itr != 0:
+    ckpt = args.itr
+    logger.info('Loading %s'%(os.path.join(cfg.paramDir,'%d.opt'%(ckpt))))
+    optimizer.load_state_dict(torch.load(os.path.join(cfg.paramDir,'%d.opt'%(ckpt))))
+#else:
+#    ckpt = args.itr
+#    logger.info('Loading %s'%(os.path.join(args.data_path,'%d.opt'%(ckpt))))
+#    optimizer.load_state_dict(torch.load(os.path.join(args.data_path,'%d.opt'%(ckpt))))
+        
+if args.itr >= args.anneal:
+    optimizer.param_groups[0]['lr'] *= args.factor
+
+def reshape_lab(lab, lab_sizes):
+    '''
+    Input Variables:
+    lab - 1D vector of concatenated labels
+    lab_sizes - sizes of individual label sequences
+
+    Output Variable:
+    lab_reshaped - batch x (max seq_len + 1)
+
+    0 (blank) at first index for each utt and
+    for padding on the right
+    '''
+    batch_size = lab_sizes.size()[0]
+    lab_reshaped = Variable(torch.zeros(batch_size,lab_sizes.data.max()+1).long())
+    start_idx = 0
+    for b in range(batch_size):
+        end_idx = start_idx + lab_sizes.data[b]
+        lab_reshaped.data[b,1:lab_sizes.data[b]+1] = lab.data[start_idx:end_idx]
+        start_idx = end_idx
+
+    return lab_reshaped
+
+def loss(source):
+    rnn.eval()
+    loss = 0.0
+    count = 0.0
+    for fea, lab, fea_sizes, lab_sizes in source:
+        fea = Variable(fea.cuda())
+        lab = Variable(torch.IntTensor(lab).cuda())
+        lab_sizes = Variable(lab_sizes.cuda())
+        fea_sizes = Variable(fea_sizes.cuda())
+
+        lab_reshaped = reshape_lab(lab, lab_sizes).cuda()
+        this_loss = rnn(fea, lab_reshaped, fea_sizes, lab_sizes)
+        loss += torch.sum(this_loss)
+        count +=  torch.sum(fea_sizes.data)
+        del fea, lab, lab_sizes, fea_sizes, lab_reshaped
+    return loss.data.item()/count.data.item()
+
+def epoch(optimizer,source):
+    rnn.train()
+    totLoss = 0.0
+    count = 0.0
+    batch = 0
+    for fea, lab, fea_sizes, lab_sizes in source:
+        try:
+            fea = Variable(fea.cuda())
+            lab = Variable(torch.IntTensor(lab).cuda())
+            lab_sizes = Variable(lab_sizes.cuda())
+            fea_sizes = Variable(fea_sizes.cuda())
+            
+            lab_reshaped = reshape_lab(lab, lab_sizes).cuda()
+            
+            maxlen = fea.data.size()[1]
+            max_lablen = lab_reshaped.data.size()[1]
+            comm = torch.tensor([maxlen,max_lablen]).cuda()
+            dist.all_reduce(comm, op=dist.ReduceOp.MAX)
+            batchsize = fea.data.size()[0]
+            n_sub = int(comm[0].item()*comm[1].item()/cfg.max_prod)+1
+
+            lab_reshaped = reshape_lab(lab, lab_sizes).cuda()
+            optimizer.zero_grad()
+            for k in range(n_sub):
+                beg = int(k*batchsize/n_sub)
+                end = int((k+1)*batchsize/n_sub)
+                this_loss = rnn(fea[beg:end], lab_reshaped[beg:end], fea_sizes[beg:end], lab_sizes[beg:end])
+                loss = torch.sum(this_loss)
+                loss.backward()
+                total_norm = nn.utils.clip_grad_norm(rnn.parameters(), cfg.clip)
+                totLoss += loss.data.item()
+            optimizer.step()
+            count += torch.sum(fea_sizes.data).data.item() # to be comparable with subsampling loss
+            logger.debug('batch %d, batchsize %d, n_sub %d, maxlen %d, loss %.2f' % (batch,batchsize,n_sub,maxlen,totLoss/count))
+            batch += 1
+        except:
+            print('CUDA Error, skipping batch', maxlen, max_lablen, n_sub)
+    return totLoss/count
+
+# train model
+logger.debug('Starting epoch %d' % (args.itr))
+
+partL = list(range(args.partN))
+random.shuffle(partL)
+for partX in partL:
+    #if partX in [19]: # skip problematic parts
+    #    continue
+    # training data
+    logger.debug('Setting up training data access for '+str(partX))
+    # ONLY FOR DEBUGGING !!!
+    cache = tmpcache.TmpCache()
+    ctrainData = cache.cache(trainData+'.'+str(partX))
+    trnD = SpeechHDF5Dataset(ctrainData)
+    trnS = torch.utils.data.distributed.DistributedSampler(trnD,args.world_size,args.rank,shuffle=False)
+    trnLoader = DataLoader(trnD,batch_size=cfg.batchN,shuffle=False,num_workers=4,pin_memory=False,collate_fn=collate,sampler=trnS)
+    trnLoss = epoch(optimizer,trnLoader)
+    logger.info('epoch= %d part= %d train= %f' % (args.itr, partX, trnLoss))
+    cache.cleanup()
+
+if args.rank == 0:
+    # save parameters
+    logger.info('Saving %s'%(os.path.join(cfg.paramDir,'%d.rnn'%(args.itr+1))))
+    torch.save(rnn.state_dict(), os.path.join(cfg.paramDir,'%d.rnn'%(args.itr+1)))
+    logger.info('Saving %s'%(os.path.join(cfg.paramDir,'%d.opt'%(args.itr+1))))
+    torch.save(optimizer.state_dict(), os.path.join(cfg.paramDir,'%d.opt'%(args.itr+1)))
+    #os.remove('init0')
+
+dist.destroy_process_group()

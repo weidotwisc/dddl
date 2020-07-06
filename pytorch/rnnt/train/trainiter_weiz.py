@@ -269,9 +269,10 @@ def epoch(optimizer,source):
                 pass
             elif(dddl.DPT == args.sync_mode):
                 print("TODO")
+                sys.exit(1)
             else:
                 print("DDDL mode TODO")
-                
+                sys.exit(1)
             n_sub = int(comm[0].item()*comm[1].item()/cfg.max_prod)+1
 
             lab_reshaped = reshape_lab(lab, lab_sizes).cuda()
@@ -316,7 +317,10 @@ for partX in partL:
     if(dddl.DDP == args.sync_mode):
         trnS = torch.utils.data.distributed.DistributedSampler(trnD,args.world_size,args.rank,shuffle=False)
     elif(dddl.SINGLE == args.sync_mode):
-        trnS = torch.utils.data.DataLoader(trainD, batch_size=train_bs, shuffle=True, num_workers=2)
+        trnS = None
+    else:
+        print("data loader TODO for different sync modes")
+        sys.exit(-1)
 
     trnLoader = DataLoader(trnD,batch_size=cfg.batchN,shuffle=False,num_workers=4,pin_memory=False,collate_fn=collate,sampler=trnS)
     trnLoss = epoch(optimizer,trnLoader)

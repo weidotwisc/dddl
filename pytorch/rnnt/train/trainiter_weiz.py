@@ -53,7 +53,7 @@ parser.add_argument('--factor',default=math.sqrt(0.5),type=float,
 parser.add_argument('--init_blstm',type=str,default=None,help='Pre-trained RNN-T')
 
 #  weiz 2020-07-02 start working on rnn-t, add sync mode, -1 is Distributed Data Parallel
-parser.add_argument('--syncmode', type=int , default =dddl.DDP, help='-1:DDP;0:single;1:SYNC;2:dpsgd_adv;3:adpsgd')
+parser.add_argument('--sync_mode', type=int , default =dddl.DDP, help='-1:DDP;0:single;1:SYNC;2:dpsgd_adv;3:adpsgd')
 # end of weiz 2020-07-02 
 args = parser.parse_args()
 
@@ -104,7 +104,7 @@ logger = logging.getLogger('trainiter.py')
 
 # weiz 2020-07-02
 # set the seed for reproducibility
-if(args.syncmode == dddl.DDP or True): # weiz, rnnt doesnt seem to need rng checkpointed as in hybrid model, so i put true here as even dddl, as long as all learners see the same seed that'd be okay
+if(args.sync_mode == dddl.DDP or True): # weiz, rnnt doesnt seem to need rng checkpointed as in hybrid model, so i put true here as even dddl, as long as all learners see the same seed that'd be okay
     torch.manual_seed(args.itr)
     random.seed(args.itr)
     if torch.cuda.is_available():
@@ -312,7 +312,12 @@ for partX in partL:
     cache = tmpcache.TmpCache()
     ctrainData = cache.cache(trainData+'.'+str(partX))
     trnD = SpeechHDF5Dataset(ctrainData)
-    trnS = torch.utils.data.distributed.DistributedSampler(trnD,args.world_size,args.rank,shuffle=False)
+    # weiz 2020-07-06 data loader
+    if(dddl.DDP == args.sync_mode):
+        trnS = torch.utils.data.distributed.DistributedSampler(trnD,args.world_size,args.rank,shuffle=False)
+    elif(dddl.SINGLE == args.sync_mode):
+        trnS = torch.utils.data.DataLoader(trainD, batch_size=train_bs, shuffle=True, num_workers=2)
+
     trnLoader = DataLoader(trnD,batch_size=cfg.batchN,shuffle=False,num_workers=4,pin_memory=False,collate_fn=collate,sampler=trnS)
     trnLoss = epoch(optimizer,trnLoader)
     logger.info('epoch= %d part= %d train= %f' % (args.itr, partX, trnLoss))

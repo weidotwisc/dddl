@@ -25,6 +25,9 @@ from torch.utils.data import DataLoader
 from torch.autograd import Variable
 from speechdata import SpeechHDF5Dataset
 import model_rnnt
+# weiz 2020-07-02
+import dddl
+#end of weiz 2020-07-02
 
 # handle command-line arguments
 parser = argparse.ArgumentParser(__doc__)
@@ -50,13 +53,13 @@ parser.add_argument('--factor',default=math.sqrt(0.5),type=float,
 parser.add_argument('--init_blstm',type=str,default=None,help='Pre-trained RNN-T')
 
 #  weiz 2020-07-02 start working on rnn-t, add sync mode, -1 is Distributed Data Parallel
-parser.add_argument('--syncmode', type=int , default =-1, help='-1:DDP;0:single;1:SYNC;2:dpsgd_adv;3:adpsgd')
+parser.add_argument('--syncmode', type=int , default =dddl.DDP, help='-1:DDP;0:single;1:SYNC;2:dpsgd_adv;3:adpsgd')
 # end of weiz 2020-07-02 
 args = parser.parse_args()
 
 
 # weiz 2020-07-02
-if(args.syncmode == -1):
+if(dddl.DDP == args.sync_mode):
     if args.rank != 0:
         time.sleep(random.randint(1,20))
 
@@ -85,7 +88,8 @@ cfg.paramDir = os.path.join(cfg.paramDir,str(args.lr))
 
 # output directory
 try:
-    os.makedirs(cfg.paramDir)
+    if(0 == dddl.rank): # weiz 2020-07-02
+        os.makedirs(cfg.paramDir)
 except:
     if not os.path.isdir(cfg.paramDir):
         raise
@@ -98,12 +102,15 @@ if not isinstance(numeric_level, int):
 logging.basicConfig(format=fmt,level=numeric_level,stream=sys.stdout)
 logger = logging.getLogger('trainiter.py')
 
+# weiz 2020-07-02
 # set the seed for reproducibility
-torch.manual_seed(args.itr)
-random.seed(args.itr)
-if torch.cuda.is_available():
-    torch.cuda.manual_seed(args.itr)
-    
+if(args.syncmode == dddl.DDP or True): # weiz, rnnt doesnt seem to need rng checkpointed as in hybrid model, so i put true here as even dddl, as long as all learners see the same seed that'd be okay
+    torch.manual_seed(args.itr)
+    random.seed(args.itr)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed(args.itr)
+# weiz 2020-07-02
+
 # don't cache data in /tmp for speed -- class cleans up on exit
 trainData = os.path.join(args.data_path,cfg.trainData)
 heldData = os.path.join(args.data_path,cfg.heldData)
@@ -130,6 +137,7 @@ def collate(batch):
     return feats, labL, feat_sizes, lab_sizes
 
 # randomize batch order
+# weiz 2020-07-02 this funciton is never called
 def rand_batches(uttL_in):
     uttL_out = []
     uttN = len(uttL_in)
@@ -162,16 +170,22 @@ if args.init_blstm is not None:
         new_state_dict[k_new] = old_state_dict[k]
     rnn.rnn_tr.module.load_state_dict(new_state_dict)
 rnn.cuda()
-n_devices = torch.cuda.device_count()
-#n_devices = 2
-print('Will run on',n_devices,'GPUs')
-rnn = DDP(rnn, device_ids=range(n_devices))
+
+# weiz 2020-07-02, if DDP, then put it on gpu device
+if(dddl.DDP == args.sync_mode):
+    n_devices = torch.cuda.device_count()
+    #n_devices = 2
+    print('Will run on',n_devices,'GPUs')
+    rnn = DDP(rnn, device_ids=range(n_devices))
+# end of weiz 2020-07-02
 print(rnn)
+
+# weiz 2020-07-06, we only let rank 0 to save the model and optimizer state, and all the other learners will just load
+# the chkpts saved by learner 0, this is the same way as in hybrid model
 if args.itr != 0:
     ckpt = args.itr
     logger.info('Loading %s'%(os.path.join(cfg.paramDir,'%d.rnn'%(ckpt))))
     rnn.load_state_dict(torch.load(os.path.join(cfg.paramDir,'%d.rnn'%(ckpt))))
-#else:
 #    ckpt = args.itr
 #    logger.info('Loading %s'%(os.path.join(args.data_path,'%d.rnn'%(ckpt))))
 #    rnn.load_state_dict(torch.load(os.path.join(args.data_path,'%d.rnn'%(ckpt))))
@@ -181,14 +195,13 @@ if args.itr != 0:
 logger.debug('Initializing optimizer')
 optimizer = optim.SGD(rnn.parameters(),cfg.lr,cfg.momentum,
                       cfg.dampening,cfg.weight_decay,cfg.nesterov)
+
+# weiz 2020-07-06 all learners  load optimizer state from learner 0 chkpts, same as in hybrid model
 if args.itr != 0:
     ckpt = args.itr
     logger.info('Loading %s'%(os.path.join(cfg.paramDir,'%d.opt'%(ckpt))))
     optimizer.load_state_dict(torch.load(os.path.join(cfg.paramDir,'%d.opt'%(ckpt))))
-#else:
-#    ckpt = args.itr
-#    logger.info('Loading %s'%(os.path.join(args.data_path,'%d.opt'%(ckpt))))
-#    optimizer.load_state_dict(torch.load(os.path.join(args.data_path,'%d.opt'%(ckpt))))
+
         
 if args.itr >= args.anneal:
     optimizer.param_groups[0]['lr'] *= args.factor
@@ -245,12 +258,20 @@ def epoch(optimizer,source):
             fea_sizes = Variable(fea_sizes.cuda())
             
             lab_reshaped = reshape_lab(lab, lab_sizes).cuda()
-            
+            batchsize = fea.data.size()[0] # weiz 2020-07-06, move it up here Q: feature size and lab size dont match ?
             maxlen = fea.data.size()[1]
             max_lablen = lab_reshaped.data.size()[1]
             comm = torch.tensor([maxlen,max_lablen]).cuda()
-            dist.all_reduce(comm, op=dist.ReduceOp.MAX)
-            batchsize = fea.data.size()[0]
+            # 2020-07-06 weiz 
+            if(dddl.DDP == args.sync_mode):
+                dist.all_reduce(comm, op=dist.ReduceOp.MAX)
+            elif(dddl.SINGLE == args.sync_mode):
+                pass
+            elif(dddl.DPT == args.sync_mode):
+                print("TODO")
+            else:
+                print("DDDL mode TODO")
+                
             n_sub = int(comm[0].item()*comm[1].item()/cfg.max_prod)+1
 
             lab_reshaped = reshape_lab(lab, lab_sizes).cuda()
@@ -263,7 +284,13 @@ def epoch(optimizer,source):
                 loss.backward()
                 total_norm = nn.utils.clip_grad_norm(rnn.parameters(), cfg.clip)
                 totLoss += loss.data.item()
+            # weiz 2020-07-06 pull weights before weights update
+            dddl.pull_weights(rnn)
+            # end of weiz 2020-07-06 pull weights before weights update
             optimizer.step()
+            # weiz 2020-07-06 push weights after weights update
+            dddl.push_weights(rnn)
+            # weiz end 2020-07-06 push weights after weights update
             count += torch.sum(fea_sizes.data).data.item() # to be comparable with subsampling loss
             logger.debug('batch %d, batchsize %d, n_sub %d, maxlen %d, loss %.2f' % (batch,batchsize,n_sub,maxlen,totLoss/count))
             batch += 1
@@ -298,5 +325,6 @@ if args.rank == 0:
     logger.info('Saving %s'%(os.path.join(cfg.paramDir,'%d.opt'%(args.itr+1))))
     torch.save(optimizer.state_dict(), os.path.join(cfg.paramDir,'%d.opt'%(args.itr+1)))
     #os.remove('init0')
-
-dist.destroy_process_group()
+# weiz 2020-07-06
+if(dddl.DDP == args.sync_mode):
+    dist.destroy_process_group()

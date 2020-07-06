@@ -158,6 +158,7 @@ logger.debug('CUDNN-VERSION= %d' % (torch.backends.cudnn.version()))
 rnn = model_rnnt.RNNTModel(cfg.type_,cfg.inDim,cfg.rnnDepth_tr,cfg.rnnHid_tr,cfg.bidir_tr,
                             cfg.projDim_in_pr,cfg.rnnDepth_pr,cfg.rnnHid_pr,cfg.bidir_pr,cfg.projDim_joint,
                             cfg.outDim,batch_size=cfg.batchN,clip=cfg.clip,dropout=cfg.dropout,emb_dropout=cfg.emb_dropout,wdropout=cfg.wdropout,initscale=cfg.initscale)
+print("weiz rnn is created")
 if args.init_blstm is not None:
     logger.debug('Loading init_blstm: %s' % args.init_blstm)
     #rnn.rnn_tr.module.load_state_dict(torch.load(args.init_blstm, map_location=lambda storage, loc: storage))
@@ -246,11 +247,15 @@ def loss(source):
     return loss.data.item()/count.data.item()
 
 def epoch(optimizer,source):
+    print("weiz aboult to start epoch traiing")
     rnn.train()
     totLoss = 0.0
     count = 0.0
     batch = 0
+    weiz_loader_idx=0
     for fea, lab, fea_sizes, lab_sizes in source:
+        weiz_loader_idx = weiz_loader_idx+1
+        print("weiz_loader_idx ", weiz_loader_idx)
         try:
             fea = Variable(fea.cuda())
             lab = Variable(torch.IntTensor(lab).cuda())
@@ -262,6 +267,7 @@ def epoch(optimizer,source):
             maxlen = fea.data.size()[1]
             max_lablen = lab_reshaped.data.size()[1]
             comm = torch.tensor([maxlen,max_lablen]).cuda()
+            print(comm)
             # 2020-07-06 weiz 
             if(dddl.DDP == args.sync_mode):
                 dist.all_reduce(comm, op=dist.ReduceOp.MAX)
@@ -277,12 +283,17 @@ def epoch(optimizer,source):
 
             lab_reshaped = reshape_lab(lab, lab_sizes).cuda()
             optimizer.zero_grad()
+            print("weiz n_sub ", n_sub)
             for k in range(n_sub):
                 beg = int(k*batchsize/n_sub)
                 end = int((k+1)*batchsize/n_sub)
+                print("weiz before this_loss")
                 this_loss = rnn(fea[beg:end], lab_reshaped[beg:end], fea_sizes[beg:end], lab_sizes[beg:end])
+                print("weiz after this loss")
                 loss = torch.sum(this_loss)
+                print("weiz to loss backward")
                 loss.backward()
+                print("weiz finish loss backward")
                 total_norm = nn.utils.clip_grad_norm(rnn.parameters(), cfg.clip)
                 totLoss += loss.data.item()
             # weiz 2020-07-06 pull weights before weights update
@@ -321,9 +332,11 @@ for partX in partL:
     else:
         print("data loader TODO for different sync modes")
         sys.exit(-1)
-
+    print("weiz about to create trnLoader")
     trnLoader = DataLoader(trnD,batch_size=cfg.batchN,shuffle=False,num_workers=4,pin_memory=False,collate_fn=collate,sampler=trnS)
+    print("weiz finished creating trnLoader")
     trnLoss = epoch(optimizer,trnLoader)
+    
     logger.info('epoch= %d part= %d train= %f' % (args.itr, partX, trnLoss))
     cache.cleanup()
 

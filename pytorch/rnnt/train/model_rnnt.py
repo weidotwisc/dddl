@@ -187,10 +187,15 @@ class RNNTModel(nn.Module):
         return z
 
     def forward(self, fea, lab, fea_sizes, lab_sizes):
+        print("weiz in forward")
         tr = self.forward_tr(fea)
+        print("weiz fwd 1")
         pr = self.forward_pr(lab)
+        print("weiz fwd 2")
         out = self.forward_joint(tr,pr)
+        print("weiz fwd 3")
         loss = self.criterion(out, lab[:,1:].int(), fea_sizes, lab_sizes)
+        print("weiz fwd 4")
         return loss
 
     def check_mem(self,max_seq_len):

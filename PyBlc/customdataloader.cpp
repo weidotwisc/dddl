@@ -23,9 +23,15 @@ cv::Mat blcldr_ReadImageToCVMat(const string& filename,
 				const int height, const int width,              // if >0, resize after load
 				const bool is_color) {
   cv::Mat cv_img;
+#ifndef DF48
   int cv_read_flag = (is_color ? CV_LOAD_IMAGE_COLOR :
     CV_LOAD_IMAGE_GRAYSCALE);
   cv::Mat cv_img_origin = cv::imread(filename, cv_read_flag);
+#else
+  int cv_read_flag = (is_color ? cv::IMREAD_COLOR :
+		    cv::IMREAD_GRAYSCALE);
+  cv::Mat cv_img_origin = cv::imread(filename, cv_read_flag);
+#endif
   if (!cv_img_origin.data) {
     std::cerr << "Could not open or find file " << filename << "\n";
     return cv_img_origin;

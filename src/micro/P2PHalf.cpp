@@ -124,6 +124,10 @@ void P2PHalf::report(const char *logFileName){
 
 P2PHalf::~P2PHalf() {
 	// TODO Auto-generated destructor stub
+  CudaUtils::mycudaFreeHost(cpu_buf);
+  CudaUtils::mycudaFree(gpu_buf);
+  CudaUtils::mycudaFreeHost(snd_buf_1);
+  CudaUtils::mycudaFreeHost(recv_buf_1);
 }
 
 } /* namespace dlcomm */

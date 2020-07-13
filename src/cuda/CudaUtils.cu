@@ -53,6 +53,8 @@ void CudaUtils::cudaMemcpyDevice2Device(void *dst, const void *src, size_t n) {
 
 void CudaUtils::mycudaFree(float *p) { cudacall(cudaFree(p)); }
 
+void CudaUtils::mycudaFreeHost(float *p) { cudacall(cudaFreeHost(p)); }
+
 void CudaUtils::mycudaGetDevice(int *device) {
   cudacall(cudaGetDevice(device));
 }

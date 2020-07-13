@@ -43,6 +43,7 @@ public:
                                                  // confusion (i.e., recursive
                                                  // call)
   static void mycudaMallocHost(float **ptr,	size_t size); // added on 2018-10-05 add support to allocate pinned host memory
+  static void mycudaFreeHost(float *ptr); // added on 2020-07-13 add support to deallocate pinned host memory
   static void cudaMemcpyDevice2Device(void *dst, const void *src,
                           size_t n); // copy src to dst , on the same device
   static void mycudaFree(float *p);  // cuda free tha pointer on device note

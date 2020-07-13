@@ -14,6 +14,7 @@
 #include<fstream>
 #include <iomanip>
 #include <limits>
+#include <unistd.h>
 namespace dlcomm {
 bool CommUtils::initFlag=false;
 int CommUtils::rank=0;

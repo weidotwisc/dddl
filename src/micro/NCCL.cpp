@@ -76,6 +76,8 @@ void NCCL::report(const char * logFileName){
 
 NCCL::~NCCL() {
 	// TODO Auto-generated destructor stub
+  CudaUtils::mycudaFreeHost(cpu_buf);
+  CudaUtils::mycudaFree(gpu_buf);
 }
 
 } /* namespace dlcomm */

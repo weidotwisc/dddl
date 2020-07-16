@@ -83,5 +83,10 @@ else
 fi
 export BLC_PY_OPENMPI=${MPI_HOME}
 export LD_LIBRARY_PATH=${DLCOMM_HOME}/lib:${DLCOMM_HOME}/PyBlc:${MPI_HOME}/lib:${NCCL_HOME}/lib:$LD_LIBRARY_PATH
+
+if [ x$DLCOMM_PLATFORM == "xf48" ]
+then
+   export LD_LIBRARY_PATH=${OPENCV_HOME}/lib64:$LD_LIBRARY_PATH
+fi
 export LUA_CPATH="$DLCOMM_HOME/lib/?.so;$DLCOMM_HOME/lua/dlcomm/?.so;"$LUA_CPATH
 export LUA_PATH="$DLCOMM_HOME/lua/?/init.lua;"$LUA_PATH

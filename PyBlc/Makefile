@@ -11,7 +11,9 @@ else
 	MPI_FLAGS="-lmpi"
 endif
 ifeq ($(DLCOMM_PLATFORM), f48)
+	ifdef OPENCV_HOME
 	CFLAGS=-O3 -I${OPENCV_HOME}/include/opencv4 -L${OPENCV_HOME}/lib64 -DDF48 -std=c++11 -lopencv_imgcodecs
+	endif
 endif
 all:
 	g++ -fPIC ${CFLAGS}  -c customdataloader.cpp

@@ -72,7 +72,7 @@ def dpsgd_adv_push_weights(net):
 
 # function that could be overriden, say if someone has a distributed data parallel table support, then we need to ignore 
 # DDPT too
-def dddl_ignored(sync_mode):
+def blc_ignored(sync_mode):
     return (sync_mode == SINGLE or sync_mode == DPT or sync_mode== DDP)
 
 

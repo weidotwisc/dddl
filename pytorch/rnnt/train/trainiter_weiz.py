@@ -255,7 +255,6 @@ def epoch(optimizer,source):
     weiz_loader_idx=0
     for fea, lab, fea_sizes, lab_sizes in source:
         weiz_loader_idx = weiz_loader_idx+1
-        print("weiz_loader_idx ", weiz_loader_idx)
         try:
             fea = Variable(fea.cuda())
             lab = Variable(torch.IntTensor(lab).cuda())
@@ -267,7 +266,7 @@ def epoch(optimizer,source):
             maxlen = fea.data.size()[1]
             max_lablen = lab_reshaped.data.size()[1]
             comm = torch.tensor([maxlen,max_lablen]).cuda()
-            print(comm)
+            
             # 2020-07-06 weiz 
             if(dddl.DDP == args.sync_mode):
                 dist.all_reduce(comm, op=dist.ReduceOp.MAX)
@@ -283,23 +282,21 @@ def epoch(optimizer,source):
 
             lab_reshaped = reshape_lab(lab, lab_sizes).cuda()
             optimizer.zero_grad()
-            print("weiz n_sub ", n_sub)
+            #print("weiz n_sub ", n_sub)
             for k in range(n_sub):
                 beg = int(k*batchsize/n_sub)
                 end = int((k+1)*batchsize/n_sub)
-                print("weiz before this_loss")
                 this_loss = rnn(fea[beg:end], lab_reshaped[beg:end], fea_sizes[beg:end], lab_sizes[beg:end])
-                print("weiz after this loss")
                 loss = torch.sum(this_loss)
-                print("weiz to loss backward")
                 loss.backward()
-                print("weiz finish loss backward")
                 total_norm = nn.utils.clip_grad_norm(rnn.parameters(), cfg.clip)
                 totLoss += loss.data.item()
+                #print("weiz loss ", loss.data.item())
             # weiz 2020-07-06 pull weights before weights update
             dddl.pull_weights(rnn)
             # end of weiz 2020-07-06 pull weights before weights update
             optimizer.step()
+            print("optimizer.step() done")
             # weiz 2020-07-06 push weights after weights update
             dddl.push_weights(rnn)
             # weiz end 2020-07-06 push weights after weights update
@@ -308,6 +305,7 @@ def epoch(optimizer,source):
             batch += 1
         except:
             print('CUDA Error, skipping batch', maxlen, max_lablen, n_sub)
+            raise
     return totLoss/count
 
 # train model

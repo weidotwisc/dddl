@@ -281,8 +281,8 @@ def epoch(optimizer,source):
                 print("TODO")
                 sys.exit(1)
             else:
-                print("DDDL mode TODO")
-                sys.exit(1)
+                print("DDDL mode dataloader line 284 TODO")
+                #sys.exit(1)
             n_sub = int(comm[0].item()*comm[1].item()/cfg.max_prod)+1
 
             lab_reshaped = reshape_lab(lab, lab_sizes).cuda()

@@ -1166,6 +1166,17 @@ pyblc_p2pWeiAllreduce(PyObject *self, PyObject *args) {
   return Py_BuildValue("l", 1);
 }
 
+/*weiz added 2020-07-20, support allreduce max of tensor sizes, used for rnnt, the data types here a little rigid*/
+static PyObject*
+pyblc_p2pWeiAllreduceMax(PyObject *self, PyObject *args) {
+	  uint64_t data_ptr;
+	  int numel;
+	  if (!PyArg_ParseTuple(args, "ki",&data_ptr, &numel))// k is unsigned long, l is signed long
+	    return NULL;
+	  MPI_Allreduce(MPI_IN_PLACE, (int)* data_ptr, numel, MPI_INT, MPI_MAX, MPI_COMM_WORLD);
+	  return Py_BuildValue("l", 1);
+	}
+
 /*******************************************************************************
  * print a tensor from its data ptr and size
  *******************************************************************************/
@@ -1259,6 +1270,7 @@ static PyMethodDef PyblcMethods[] = {
 
   {"p2p_tensorPrint", pyblc_p2pTensorPrint, METH_VARARGS, "print a tensor , given a ptr and size, print it "},
   {"p2p_weiAllreduce", pyblc_p2pWeiAllreduce, METH_VARARGS, "plain allreduce "},
+  {"p2p_weiAllreduceMax", pyblc_p2pWeiAllreduceMax, METH_VARARGS, "allreduce for max "},/* 2020-07-20*/
   {"p2p_weiBcast", pyblc_p2pWeiBcast, METH_VARARGS, "plain broadcast "},
   
    

@@ -28,6 +28,7 @@ import model_rnnt
 # weiz 2020-07-02
 import dddl
 #end of weiz 2020-07-02
+import pyblc
 
 # handle command-line arguments
 parser = argparse.ArgumentParser(__doc__)
@@ -311,6 +312,10 @@ def epoch(optimizer,source):
 # train model
 logger.debug('Starting epoch %d' % (args.itr))
 
+# weiz 2020-07-20 
+if(dddl.blc_ignored(args.sync_mode) != True):
+    dddl.flatten_and_bcast(rnn)
+# weiz 2020-07-20     
 partL = list(range(args.partN))
 random.shuffle(partL)
 for partX in partL:
@@ -328,8 +333,9 @@ for partX in partL:
     elif(dddl.SINGLE == args.sync_mode):
         trnS = None
     else:
+        trnS = None # TODO !!
         print("data loader TODO for different sync modes")
-        sys.exit(-1)
+        #sys.exit(-1)
     print("weiz about to create trnLoader")
     trnLoader = DataLoader(trnD,batch_size=cfg.batchN,shuffle=False,num_workers=4,pin_memory=False,collate_fn=collate,sampler=trnS)
     print("weiz finished creating trnLoader")

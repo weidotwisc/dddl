@@ -58,6 +58,10 @@ parser.add_argument('--sync_mode', type=int , default =dddl.DDP, help='-1:DDP;0:
 # end of weiz 2020-07-02 
 args = parser.parse_args()
 
+# weiz 2020-07-20
+# step 1 initialize mpi enviroments
+dddl.init(args.sync_mode)
+# weiz end of 2020-07-20
 
 # weiz 2020-07-02
 if(dddl.DDP == args.sync_mode):

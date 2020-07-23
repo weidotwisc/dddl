@@ -268,7 +268,7 @@ def epoch(optimizer,source):
             
             lab_reshaped = reshape_lab(lab, lab_sizes).cuda()
             batchsize = fea.data.size()[0] # weiz 2020-07-06, move it up here Q: feature size and lab size dont match ?
-            maxlen = fea.data.size()[1]
+            maxlen = fea.data.size()[1] # by collate function we know maxlen is already inplace expanded
             max_lablen = lab_reshaped.data.size()[1]
             comm = torch.tensor([maxlen,max_lablen]).cuda()
             
@@ -277,7 +277,7 @@ def epoch(optimizer,source):
                 dist.all_reduce(comm, op=dist.ReduceOp.MAX)
             elif(dddl.SINGLE == args.sync_mode):
                 pass
-            elif(dddl.DPT == args.sync_mode):
+            elif(dddl.DP == args.sync_mode):
                 print("TODO")
                 sys.exit(1)
             else:

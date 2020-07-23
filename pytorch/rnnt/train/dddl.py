@@ -3,8 +3,8 @@ import pyblc
 import torch
 import numpy as np
 import sys
-DPT=-2
-DDP=-1
+DP=-2 # data parallel
+DDP=-1 # distributed data parallel
 SINGLE=0
 SYNC=1
 DPSGD_ADV=2
@@ -71,9 +71,9 @@ def dpsgd_adv_push_weights(net):
 
 
 # function that could be overriden, say if someone has a distributed data parallel table support, then we need to ignore 
-# DDPT too
+# DDP too
 def blc_ignored(sync_mode):
-    return (sync_mode == SINGLE or sync_mode == DPT or sync_mode== DDP)
+    return (sync_mode == SINGLE or sync_mode == DP or sync_mode== DDP)
 
 
 def pull_weights(net):

@@ -1,0 +1,17 @@
+vpath              = ".";
+pj_scriptdir       = vpath @ "/sdir/";
+pj_logdir          = vpath @ "/ldir/";
+pj_mem_default     = 64000;
+pj_cores_default   = "1";
+pj_queue           = "x86_1h";
+jobN               = 128;
+
+declare test2(14:19,0:jobN-1);
+
+define test2(i,j);
+%begin
+unset PYTHONPATH
+source /speech7/kaudhkh1/python-3.7-x86/anaconda3/bin/activate pytorch1.3-cuda10.1-py3.7-20191111
+/usr/bin/time -v python test.py -j %(j) -n %(jobN) -t Hub5.2000.ch \
+    %(i) param/0.0005/%(i).rnn ../RNN-T20.2/charlist.txt
+%end

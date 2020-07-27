@@ -67,7 +67,8 @@ state_dict = torch.load(args.mlpFile,map_location='cpu')
 from collections import OrderedDict
 new_state_dict = OrderedDict()
 for k, v in state_dict.items():
-    name = k[7:] # remove first 'module.' only
+    #name = k[7:] # remove first 'module.' only
+    name = k
     new_state_dict[name] = v
 rnn.load_state_dict(new_state_dict)
 rnn.eval()

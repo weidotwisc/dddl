@@ -23,6 +23,7 @@ from torch.nn.parallel import DistributedDataParallel as DDP
 import torch.optim as optim
 from torch.utils.data import DataLoader
 from torch.autograd import Variable
+from speechdata import SubsetSequentialSampler
 from speechdata import SpeechHDF5Dataset
 import model_rnnt
 # weiz 2020-07-02
@@ -57,6 +58,32 @@ parser.add_argument('--init_blstm',type=str,default=None,help='Pre-trained RNN-T
 #  weiz 2020-07-02 start working on rnn-t, add sync mode, -1 is Distributed Data Parallel
 parser.add_argument('--sync_mode', type=int , default =dddl.DDP, help='-1:DDP;0:single;1:SYNC;2:dpsgd_adv;3:adpsgd')
 # end of weiz 2020-07-02 
+
+#@param number_of_samples total samples in dataset
+# @param world_size, rank
+#@return a data sampler used for that rank 
+def get_dddl_data_sampler_idxlist(num_of_samples, rank, world_size):
+    num_of_samples_round_up_per_learner = num_of_samples // world_size + 1
+    my_idx_list = [(i*world_size+rank)%num_of_samples for i in range(num_of_samples_round_up_per_learner)]
+    return my_idx_list
+
+def get_dddl_data_loader(data_file_name, rank, world_size):
+    # step 1 get dataset
+    print(data_file_name)
+    trnD = SpeechHDF5Dataset(data_file_name)
+    # step 2 get idx list
+    num_of_samples=len(trnD)
+    print("num_of_samples ", num_of_samples)
+    my_idx_list = get_dddl_data_sampler_idxlist(num_of_samples, rank, world_size)
+    # step 3 get sampler
+    #print(my_idx_list)
+    trnS = SubsetSequentialSampler(my_idx_list)
+    # step 4 get data loader
+    #trnLoader = DataLoader(trnD,batch_size=cfg.batchN,sampler=trnS,num_workers=3,pin_memory=True)
+    #trnLoader = DataLoader(trnD,batch_size=cfg.batchN,shuffle=False,num_workers=4,pin_memory=False,collate_fn=collate,sampler=trnS)
+    trnLoader = DataLoader(trnD,batch_size=cfg.batchN,num_workers=3,pin_memory=True,collate_fn=collate,sampler=trnS)
+    return trnLoader
+
 args = parser.parse_args()
 
 # weiz 2020-07-20
@@ -312,7 +339,7 @@ def epoch(optimizer,source):
             batch += 1
         except:
             print('CUDA Error, skipping batch', maxlen, max_lablen, n_sub)
-            raise
+            #raise
     return totLoss/count
 
 # train model
@@ -343,14 +370,15 @@ for partX in partL:
         trnS = None
         trnLoader = DataLoader(trnD,batch_size=cfg.batchN,shuffle=False,num_workers=4,pin_memory=False,collate_fn=collate,sampler=trnS)
     else:
-        weiz_dataloader.get_dddl_data_loader(trainData+'.'+str(partX), dddl.rank, dddl.Nranks)
-        print("data loader TODO for different sync modes")
+        print("get dataloader for pyblc")
+        trnLoader = get_dddl_data_loader(trainData+'.'+str(partX), dddl.rank, dddl.Nranks)
         #sys.exit(-1)
     
     trnLoss = epoch(optimizer,trnLoader)
     
     logger.info('epoch= %d part= %d train= %f' % (args.itr, partX, trnLoss))
-    cache.cleanup()
+    if(dddl.DDP == args.sync_mode):
+        cache.cleanup()
 
 if args.rank == 0:
     # save parameters

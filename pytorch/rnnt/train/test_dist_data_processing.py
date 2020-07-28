@@ -2,13 +2,25 @@
 
 
 # define 
+import argparse
 import pyblc
 import dddl
+import cfg
+import h5py
+import logging
+import math
+import os
+import numpy as np
+import sys
+import random
+import time
+from collections import OrderedDict
+import torch
 from torch.utils.data import DataLoader
 from speechdata import scramble
 from speechdata import SubsetSequentialSampler
 from speechdata import SpeechHDF5Dataset
-
+from torch.autograd import Variable
 
 # @param number_of_samples total samples in dataset
 # @param world_size, rank
@@ -20,16 +32,44 @@ def get_dddl_data_sampler_idxlist(num_of_samples, rank, world_size):
 
 def get_dddl_data_loader(data_file_name, rank, world_size):
     # step 1 get dataset
-     trnD = SpeechHDF5Dataset(data_file_name)
-     # step 2 get idx list
-     num_of_samples=len(trnD)
-     my_idx_list = get_dddl_data_sampler_idxlist(num_of_samples, rank, world_size)
-     # step 3 get sampler
-     trnS = SubsetSequentialSampler(my_idx_list)
-     # step 4 get data loader
-     trnLoader = DataLoader(trnD,batch_size=cfg.batchN,sampler=trnS,num_workers=3,pin_memory=True)
+    print(data_file_name)
+    trnD = SpeechHDF5Dataset(data_file_name)
+    # step 2 get idx list
+    num_of_samples=len(trnD)
+    print("num_of_samples ", num_of_samples)
+    my_idx_list = get_dddl_data_sampler_idxlist(num_of_samples, rank, world_size)
+    # step 3 get sampler
+    print(my_idx_list)
+    trnS = SubsetSequentialSampler(my_idx_list)
+    # step 4 get data loader
+    #trnLoader = DataLoader(trnD,batch_size=cfg.batchN,sampler=trnS,num_workers=3,pin_memory=True)
+    #trnLoader = DataLoader(trnD,batch_size=cfg.batchN,shuffle=False,num_workers=4,pin_memory=False,collate_fn=collate,sampler=trnS)
+    trnLoader = DataLoader(trnD,batch_size=cfg.batchN,num_workers=1,pin_memory=True,collate_fn=collate,sampler=trnS)
+    return trnLoader
     
-    
+
+def reshape_lab(lab, lab_sizes):
+    '''
+    Input Variables:
+    lab - 1D vector of concatenated labels
+    lab_sizes - sizes of individual label sequences
+
+    Output Variable:
+    lab_reshaped - batch x (max seq_len + 1)
+
+    0 (blank) at first index for each utt and
+    for padding on the right
+    '''
+    batch_size = lab_sizes.size()[0]
+    lab_reshaped = Variable(torch.zeros(batch_size,lab_sizes.data.max()+1).long())
+    start_idx = 0
+    for b in range(batch_size):
+        end_idx = start_idx + lab_sizes.data[b]
+        lab_reshaped.data[b,1:lab_sizes.data[b]+1] = lab.data[start_idx:end_idx]
+        start_idx = end_idx
+
+    return lab_reshaped
+
 
 def collate(batch):
     batchN = len(batch)
@@ -52,54 +92,59 @@ def collate(batch):
 
     return feats, labL, feat_sizes, lab_sizes
 
-def epoch(source):
+def epoch(source, args):
     print("weiz aboult to start epoch traiing")
+    weiz_loader_idx = 0
+    maxlen=0
     for fea, lab, fea_sizes, lab_sizes in source:
         weiz_loader_idx = weiz_loader_idx+1
         try:
-            fea = Variable(fea.cuda())
-            lab = Variable(torch.IntTensor(lab).cuda())
-            lab_sizes = Variable(lab_sizes.cuda())
-            fea_sizes = Variable(fea_sizes.cuda())
+            print(weiz_loader_idx)
+            # fea = Variable(fea.cuda())
+            # lab = Variable(torch.IntTensor(lab).cuda())
+            # lab_sizes = Variable(lab_sizes.cuda())
+            # fea_sizes = Variable(fea_sizes.cuda())
             
-            lab_reshaped = reshape_lab(lab, lab_sizes).cuda()
-            batchsize = fea.data.size()[0] # weiz 2020-07-06, move it up here Q: feature size and lab size dont match ?
-            maxlen = fea.data.size()[1]
-            max_lablen = lab_reshaped.data.size()[1]
-            comm = torch.tensor([maxlen,max_lablen]).cuda()
+            # lab_reshaped = reshape_lab(lab, lab_sizes).cuda()
+            # batchsize = fea.data.size()[0] # weiz 2020-07-06, move it up here Q: feature size and lab size dont match ?
+            # maxlen = fea.data.size()[1]
+            # max_lablen = lab_reshaped.data.size()[1]
+            # comm = torch.tensor([maxlen,max_lablen]).cuda()
             
-            # 2020-07-06 weiz 
-            if(dddl.DDP == args.sync_mode):
-                dist.all_reduce(comm, op=dist.ReduceOp.MAX)
-            elif(dddl.SINGLE == args.sync_mode):
-                pass
-            elif(dddl.DP == args.sync_mode):
-                print("TODO")
-                sys.exit(1)
-            else:
-                print("DDDL mode dataloader line 284 TODO")
-                #sys.exit(1)
-            n_sub = int(comm[0].item()*comm[1].item()/cfg.max_prod)+1
+            # # 2020-07-06 weiz 
+            # if(dddl.DDP == args.sync_mode):
+            #     dist.all_reduce(comm, op=dist.ReduceOp.MAX)
+            # elif(dddl.SINGLE == args.sync_mode):
+            #     pass
+            # elif(dddl.DP == args.sync_mode):
+            #     print("TODO")
+            #     sys.exit(1)
+            # else:
+            #     print("batch idx ", weiz_loader_idx)
+            #     #print("DDDL mode dataloader line 284 TODO")
+            #     #sys.exit(1)
+            # n_sub = int(comm[0].item()*comm[1].item()/cfg.max_prod)+1
 
-            lab_reshaped = reshape_lab(lab, lab_sizes).cuda()
+            # lab_reshaped = reshape_lab(lab, lab_sizes).cuda()
             
         except:
             print('CUDA Error, skipping batch', maxlen, max_lablen, n_sub)
             raise
-    
+    return 0.0
 
 def train_one_epoch(args):
     trainData = os.path.join(args.data_path,cfg.trainData)  
     partL = list(range(args.partN))
-    random.shuffle(partL)
+    #random.shuffle(partL)
+    partL = [0]
     for partX in partL:
         #ctrainData = cache.cache(trainData+'.'+str(partX))
         #trnD = SpeechHDF5Dataset(ctrainData)
         #trnS = torch.utils.data.distributed.DistributedSampler(trnD,args.world_size,args.rank,shuffle=False)
         #trnLoader = DataLoader(trnD,batch_size=cfg.batchN,shuffle=False,num_workers=4,pin_memory=False,collate_fn=collate,sampler=trnS)
         trnLoader = get_dddl_data_loader(trainData+'.'+str(partX), dddl.rank, dddl.Nranks)
-        trnLoss = epoch(optimizer,trnLoader)
-        logger.info('epoch= %d part= %d train= %f' % (args.itr, partX, trnLoss))
+        trnLoss = epoch(trnLoader, args)
+        print('epoch= %d part= %d train= %f' % (args.itr, partX, trnLoss))
         #cache.cleanup()
 
 def get_parser():
@@ -129,7 +174,7 @@ def get_parser():
     #  weiz 2020-07-02 start working on rnn-t, add sync mode, -1 is Distributed Data Parallel
     parser.add_argument('--sync_mode', type=int , default =dddl.DDP, help='-1:DDP;0:single;1:SYNC;2:dpsgd_adv;3:adpsgd')
     # end of weiz 2020-07-02 
-   
+    return parser
 
 def main(args=None):
     """

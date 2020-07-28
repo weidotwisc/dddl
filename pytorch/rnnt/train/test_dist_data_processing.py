@@ -21,6 +21,8 @@ from speechdata import scramble
 from speechdata import SubsetSequentialSampler
 from speechdata import SpeechHDF5Dataset
 from torch.autograd import Variable
+import torch.multiprocessing as mp
+mp.set_sharing_strategy('file_system')
 
 # @param number_of_samples total samples in dataset
 # @param world_size, rank
@@ -44,7 +46,7 @@ def get_dddl_data_loader(data_file_name, rank, world_size):
     # step 4 get data loader
     #trnLoader = DataLoader(trnD,batch_size=cfg.batchN,sampler=trnS,num_workers=3,pin_memory=True)
     #trnLoader = DataLoader(trnD,batch_size=cfg.batchN,shuffle=False,num_workers=4,pin_memory=False,collate_fn=collate,sampler=trnS)
-    trnLoader = DataLoader(trnD,batch_size=cfg.batchN,num_workers=1,pin_memory=True,collate_fn=collate,sampler=trnS)
+    trnLoader = DataLoader(trnD,batch_size=cfg.batchN,num_workers=3,pin_memory=True,collate_fn=collate,sampler=trnS)
     return trnLoader
     
 
@@ -100,32 +102,32 @@ def epoch(source, args):
         weiz_loader_idx = weiz_loader_idx+1
         try:
             print(weiz_loader_idx)
-            # fea = Variable(fea.cuda())
-            # lab = Variable(torch.IntTensor(lab).cuda())
-            # lab_sizes = Variable(lab_sizes.cuda())
-            # fea_sizes = Variable(fea_sizes.cuda())
+            fea = Variable(fea.cuda())
+            lab = Variable(torch.IntTensor(lab).cuda())
+            lab_sizes = Variable(lab_sizes.cuda())
+            fea_sizes = Variable(fea_sizes.cuda())
             
-            # lab_reshaped = reshape_lab(lab, lab_sizes).cuda()
-            # batchsize = fea.data.size()[0] # weiz 2020-07-06, move it up here Q: feature size and lab size dont match ?
-            # maxlen = fea.data.size()[1]
-            # max_lablen = lab_reshaped.data.size()[1]
-            # comm = torch.tensor([maxlen,max_lablen]).cuda()
+            lab_reshaped = reshape_lab(lab, lab_sizes).cuda()
+            batchsize = fea.data.size()[0] # weiz 2020-07-06, move it up here Q: feature size and lab size dont match ?
+            maxlen = fea.data.size()[1]
+            max_lablen = lab_reshaped.data.size()[1]
+            comm = torch.tensor([maxlen,max_lablen]).cuda()
             
-            # # 2020-07-06 weiz 
-            # if(dddl.DDP == args.sync_mode):
-            #     dist.all_reduce(comm, op=dist.ReduceOp.MAX)
-            # elif(dddl.SINGLE == args.sync_mode):
-            #     pass
-            # elif(dddl.DP == args.sync_mode):
-            #     print("TODO")
-            #     sys.exit(1)
-            # else:
-            #     print("batch idx ", weiz_loader_idx)
-            #     #print("DDDL mode dataloader line 284 TODO")
-            #     #sys.exit(1)
-            # n_sub = int(comm[0].item()*comm[1].item()/cfg.max_prod)+1
+            # 2020-07-06 weiz 
+            if(dddl.DDP == args.sync_mode):
+                dist.all_reduce(comm, op=dist.ReduceOp.MAX)
+            elif(dddl.SINGLE == args.sync_mode):
+                pass
+            elif(dddl.DP == args.sync_mode):
+                print("TODO")
+                sys.exit(1)
+            else:
+                print("batch idx ", weiz_loader_idx)
+                #print("DDDL mode dataloader line 284 TODO")
+                #sys.exit(1)
+            n_sub = int(comm[0].item()*comm[1].item()/cfg.max_prod)+1
 
-            # lab_reshaped = reshape_lab(lab, lab_sizes).cuda()
+            lab_reshaped = reshape_lab(lab, lab_sizes).cuda()
             
         except:
             print('CUDA Error, skipping batch', maxlen, max_lablen, n_sub)

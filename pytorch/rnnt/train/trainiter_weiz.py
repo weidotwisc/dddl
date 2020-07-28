@@ -29,6 +29,7 @@ import model_rnnt
 import dddl
 #end of weiz 2020-07-02
 import pyblc
+import weiz_dataloader # weiz 2020-07-28
 
 # handle command-line arguments
 parser = argparse.ArgumentParser(__doc__)
@@ -281,8 +282,8 @@ def epoch(optimizer,source):
                 print("TODO")
                 sys.exit(1)
             else:
-                pass
-                print("DDDL mode dataloader line 284 TODO")
+                pass # weiz 2020-07-28, when using pyblc, i might not to get a max datalength here since i only communicate w/ wieghts
+                #print("DDDL mode dataloader line 284 TODO")
                 #sys.exit(1)
             n_sub = int(comm[0].item()*comm[1].item()/cfg.max_prod)+1
 
@@ -329,21 +330,23 @@ for partX in partL:
     # training data
     logger.debug('Setting up training data access for '+str(partX))
     # ONLY FOR DEBUGGING !!!
-    cache = tmpcache.TmpCache()
-    ctrainData = cache.cache(trainData+'.'+str(partX))
-    trnD = SpeechHDF5Dataset(ctrainData)
+    
+    
     # weiz 2020-07-06 data loader
     if(dddl.DDP == args.sync_mode):
+        cache = tmpcache.TmpCache()
+        ctrainData = cache.cache(trainData+'.'+str(partX))
+        trnD = SpeechHDF5Dataset(ctrainData)
         trnS = torch.utils.data.distributed.DistributedSampler(trnD,args.world_size,args.rank,shuffle=False)
+        trnLoader = DataLoader(trnD,batch_size=cfg.batchN,shuffle=False,num_workers=4,pin_memory=False,collate_fn=collate,sampler=trnS)
     elif(dddl.SINGLE == args.sync_mode):
         trnS = None
+        trnLoader = DataLoader(trnD,batch_size=cfg.batchN,shuffle=False,num_workers=4,pin_memory=False,collate_fn=collate,sampler=trnS)
     else:
-        trnS = None # TODO !!
+        weiz_dataloader.get_dddl_data_loader(trainData+'.'+str(partX), dddl.rank, dddl.Nranks)
         print("data loader TODO for different sync modes")
         #sys.exit(-1)
-    print("weiz about to create trnLoader")
-    trnLoader = DataLoader(trnD,batch_size=cfg.batchN,shuffle=False,num_workers=4,pin_memory=False,collate_fn=collate,sampler=trnS)
-    print("weiz finished creating trnLoader")
+    
     trnLoss = epoch(optimizer,trnLoader)
     
     logger.info('epoch= %d part= %d train= %f' % (args.itr, partX, trnLoss))

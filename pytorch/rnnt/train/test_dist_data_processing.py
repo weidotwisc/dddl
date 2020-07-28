@@ -41,7 +41,7 @@ def get_dddl_data_loader(data_file_name, rank, world_size):
     print("num_of_samples ", num_of_samples)
     my_idx_list = get_dddl_data_sampler_idxlist(num_of_samples, rank, world_size)
     # step 3 get sampler
-    print(my_idx_list)
+    #print(my_idx_list)
     trnS = SubsetSequentialSampler(my_idx_list)
     # step 4 get data loader
     #trnLoader = DataLoader(trnD,batch_size=cfg.batchN,sampler=trnS,num_workers=3,pin_memory=True)
@@ -101,7 +101,7 @@ def epoch(source, args):
     for fea, lab, fea_sizes, lab_sizes in source:
         weiz_loader_idx = weiz_loader_idx+1
         try:
-            print(weiz_loader_idx)
+            #print(weiz_loader_idx)
             fea = Variable(fea.cuda())
             lab = Variable(torch.IntTensor(lab).cuda())
             lab_sizes = Variable(lab_sizes.cuda())
@@ -122,7 +122,8 @@ def epoch(source, args):
                 print("TODO")
                 sys.exit(1)
             else:
-                print("batch idx ", weiz_loader_idx)
+                pass
+                #print("batch idx ", weiz_loader_idx)
                 #print("DDDL mode dataloader line 284 TODO")
                 #sys.exit(1)
             n_sub = int(comm[0].item()*comm[1].item()/cfg.max_prod)+1
@@ -190,6 +191,8 @@ def main(args=None):
     parser = get_parser()
     args = parser.parse_args(args)
     dddl.init(args.sync_mode)
+    train_one_epoch(args)
+    train_one_epoch(args)
     train_one_epoch(args)
     dddl.finalize()
 

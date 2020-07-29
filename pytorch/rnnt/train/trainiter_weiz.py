@@ -384,7 +384,7 @@ def main():
     init_setup()
      # weiz 2020-07-20 
     dddl.flatten_and_bcast(rnn)
-    train_one_epoch(args)
+    train_one_epoch()
     dddl.finalize()
 
 if __name__ == '__main__':

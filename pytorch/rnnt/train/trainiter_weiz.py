@@ -380,11 +380,11 @@ for partX in partL:
     if(dddl.DDP == args.sync_mode):
         cache.cleanup()
 
-if args.rank == 0:
+if dddl.rank == 0:
     # save parameters
-    logger.info('Saving %s'%(os.path.join(cfg.paramDir,'%d.rnn'%(args.itr+1))))
+    logger.info('rank %d Saving %s'%(dddl.rank, os.path.join(cfg.paramDir,'%d.rnn'%(args.itr+1))))
     torch.save(rnn.state_dict(), os.path.join(cfg.paramDir,'%d.rnn'%(args.itr+1)))
-    logger.info('Saving %s'%(os.path.join(cfg.paramDir,'%d.opt'%(args.itr+1))))
+    logger.info('rank %d Saving %s'%(dddl.rank, os.path.join(cfg.paramDir,'%d.opt'%(args.itr+1))))
     torch.save(optimizer.state_dict(), os.path.join(cfg.paramDir,'%d.opt'%(args.itr+1)))
     #os.remove('init0')
 else:
@@ -392,3 +392,6 @@ else:
 # weiz 2020-07-06
 if(dddl.DDP == args.sync_mode):
     dist.destroy_process_group()
+    
+# weiz 2020-07-29
+dddl.finalize()

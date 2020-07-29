@@ -387,6 +387,8 @@ if args.rank == 0:
     logger.info('Saving %s'%(os.path.join(cfg.paramDir,'%d.opt'%(args.itr+1))))
     torch.save(optimizer.state_dict(), os.path.join(cfg.paramDir,'%d.opt'%(args.itr+1)))
     #os.remove('init0')
+else:
+    time.sleep(5) # weiz 2020-07-28 don't know why it crashes towards the very end yet
 # weiz 2020-07-06
 if(dddl.DDP == args.sync_mode):
     dist.destroy_process_group()

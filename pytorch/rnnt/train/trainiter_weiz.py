@@ -32,33 +32,45 @@ import dddl
 import pyblc
 import weiz_dataloader # weiz 2020-07-28
 
-# handle command-line arguments
-parser = argparse.ArgumentParser(__doc__)
-parser.add_argument('--itr',default=0,type=int,help='iteration')
-parser.add_argument('--rank',default=0,type=int,help='rank')
-parser.add_argument('--world_size',default=1,type=int,help='world_size')
-parser.add_argument('--batch',default=cfg.batchN,type=int,help='batch size')
-parser.add_argument('--lr',default=cfg.lr,type=float,help='initial learning rate')
-parser.add_argument('--dropout',default=cfg.dropout,type=float,help='dropout rate')
-parser.add_argument('--emb_dropout',default=cfg.emb_dropout,type=float,help='embedding dropout rate')
-parser.add_argument('--wdropout',default=cfg.wdropout,type=float,help='weight dropout rate')
-parser.add_argument('--momentum',default=cfg.momentum,type=float,help='momentum')
-parser.add_argument('--log',default='INFO',type=str,help='logging level')
-parser.add_argument('--data_path',type=str)
-parser.add_argument('--param_path',type=str)
-parser.add_argument('--partN',default=30,type=int,
+# global variables
+args=None
+logger=None
+rnn=None
+optimizer=None
+
+# get parser
+def get_parser():
+    parser = argparse.ArgumentParser(__doc__)
+    parser.add_argument('--itr',default=0,type=int,help='iteration')
+    parser.add_argument('--rank',default=0,type=int,help='rank')
+    parser.add_argument('--world_size',default=1,type=int,help='world_size')
+    parser.add_argument('--batch',default=cfg.batchN,type=int,help='batch size')
+    parser.add_argument('--lr',default=cfg.lr,type=float,help='initial learning rate')
+    parser.add_argument('--dropout',default=cfg.dropout,type=float,help='dropout rate')
+    parser.add_argument('--emb_dropout',default=cfg.emb_dropout,type=float,help='embedding dropout rate')
+    parser.add_argument('--wdropout',default=cfg.wdropout,type=float,help='weight dropout rate')
+    parser.add_argument('--momentum',default=cfg.momentum,type=float,help='momentum')
+    parser.add_argument('--log',default='INFO',type=str,help='logging level')
+    parser.add_argument('--data_path',type=str)
+    parser.add_argument('--param_path',type=str)
+    parser.add_argument('--partN',default=30,type=int,
                     help='number of parts')
-parser.add_argument('--rand_batch',dest='rand_batch',action='store_true',help='randomize batch order')
-parser.add_argument('--anneal',default=10,type=int,
+    parser.add_argument('--rand_batch',dest='rand_batch',action='store_true',help='randomize batch order')
+    parser.add_argument('--anneal',default=10,type=int,
                     help='Iteration to begin annealing')
-parser.add_argument('--factor',default=math.sqrt(0.5),type=float,
+    parser.add_argument('--factor',default=math.sqrt(0.5),type=float,
                     help='annealing factor')
-parser.add_argument('--init_blstm',type=str,default=None,help='Pre-trained RNN-T')
+    parser.add_argument('--init_blstm',type=str,default=None,help='Pre-trained RNN-T')
+    #  weiz 2020-07-02 start working on rnn-t, add sync mode, -1 is Distributed Data Parallel
+    parser.add_argument('--sync_mode', type=int , default =dddl.DDP, help='-1:DDP;0:single;1:SYNC;2:dpsgd_adv;3:adpsgd')
+    # end of weiz 2020-07-02 
+    return parser
 
-#  weiz 2020-07-02 start working on rnn-t, add sync mode, -1 is Distributed Data Parallel
-parser.add_argument('--sync_mode', type=int , default =dddl.DDP, help='-1:DDP;0:single;1:SYNC;2:dpsgd_adv;3:adpsgd')
-# end of weiz 2020-07-02 
-
+def parse():
+    global args
+    parser = get_parser()
+    args = parser.parse_args(args)
+    
 #@param number_of_samples total samples in dataset
 # @param world_size, rank
 #@return a data sampler used for that rank 
@@ -84,69 +96,98 @@ def get_dddl_data_loader(data_file_name, rank, world_size):
     trnLoader = DataLoader(trnD,batch_size=cfg.batchN,num_workers=3,pin_memory=True,collate_fn=collate,sampler=trnS)
     return trnLoader
 
-args = parser.parse_args()
 
-# weiz 2020-07-20
-# step 1 initialize mpi enviroments
-dddl.init(args.sync_mode)
-# weiz end of 2020-07-20
 
-# weiz 2020-07-02
-if(dddl.DDP == args.sync_mode):
-    if args.rank != 0:
-        time.sleep(random.randint(1,20))
+def arrange_cfg():
+    # configuration modifier
+    cfg.batchN   = args.batch
+    cfg.dropout  = args.dropout
+    cfg.emb_dropout  = args.emb_dropout
+    cfg.wdropout  = args.wdropout
+    cfg.momentum = args.momentum
+    if cfg.momentum == 0.0:
+        cfg.nesterov = False
+    # scale down learning rate based on momentum (aim for same steady-state)
+    cfg.lr       = args.lr * (1.0 - cfg.momentum)
+    cfg.paramDir = args.param_path
+    cfg.paramDir = os.path.join(cfg.paramDir,str(args.lr))
 
-    CUDA_LAUNCH_BLOCKING=1
+def create_params_dirs():
+    # output directory
+    try:
+        if(0 == dddl.rank): # weiz 2020-07-02
+            os.makedirs(cfg.paramDir)
+    except:
+        if not os.path.isdir(cfg.paramDir):
+            raise
 
-    # initialize the process group
-    dist.init_process_group(backend='nccl',
-                            init_method='file:init0',
-                            world_size=args.world_size,
-                            rank=args.rank,
-                            group_name="training%s"%(str(args.itr)))
-# end of weiz 2020-07-02
+def arrange_loggers():
+    global logger
+    # configure event logging
+    fmt = '%(asctime)s - %(levelname)-8s - %(name)-8s - %(message)s'
+    numeric_level = getattr(logging, args.log.upper(), None)
+    if not isinstance(numeric_level, int):
+        raise ValueError('Invalid log level: %s' % args.log)
+    logging.basicConfig(format=fmt,level=numeric_level,stream=sys.stdout)
+    logger = logging.getLogger('trainiter_weiz.py')
 
-# configuration modifier
-cfg.batchN   = args.batch
-cfg.dropout  = args.dropout
-cfg.emb_dropout  = args.emb_dropout
-cfg.wdropout  = args.wdropout
-cfg.momentum = args.momentum
-if cfg.momentum == 0.0:
-    cfg.nesterov = False
-# scale down learning rate based on momentum (aim for same steady-state)
-cfg.lr       = args.lr * (1.0 - cfg.momentum)
-cfg.paramDir = args.param_path
-cfg.paramDir = os.path.join(cfg.paramDir,str(args.lr))
+def init_model():
+    global rnn
+    # initialize the model
+    logger.debug('Initializing model')
+    logger.debug('CUDNN OK? %s' % (torch.backends.cudnn.is_acceptable(torch.cuda.FloatTensor(1))))
+    logger.debug('CUDNN-VERSION= %d' % (torch.backends.cudnn.version()))
+    # Large model support
+    #torch.cuda.set_enabled_lms(True)
+    rnn = model_rnnt.RNNTModel(cfg.type_,cfg.inDim,cfg.rnnDepth_tr,cfg.rnnHid_tr,cfg.bidir_tr,
+                            cfg.projDim_in_pr,cfg.rnnDepth_pr,cfg.rnnHid_pr,cfg.bidir_pr,cfg.projDim_joint,
+                            cfg.outDim,batch_size=cfg.batchN,clip=cfg.clip,dropout=cfg.dropout,emb_dropout=cfg.emb_dropout,wdropout=cfg.wdropout,initscale=cfg.initscale)
+    print("weiz rnn is created")
+    if args.init_blstm is not None:
+        logger.debug('Loading init_blstm: %s' % args.init_blstm)
+        #rnn.rnn_tr.module.load_state_dict(torch.load(args.init_blstm, map_location=lambda storage, loc: storage))
+        new_state_dict = OrderedDict()
+        old_state_dict = torch.load(args.init_blstm, map_location=lambda storage, loc: storage)
+        for k in old_state_dict: 
+            k_new = k
+            if "weight_hh" in k:
+                k_new += "_raw"
+            new_state_dict[k_new] = old_state_dict[k]
+        rnn.rnn_tr.module.load_state_dict(new_state_dict)
+    rnn.cuda()
+    print(rnn)
 
-# output directory
-try:
-    if(0 == dddl.rank): # weiz 2020-07-02
-        os.makedirs(cfg.paramDir)
-except:
-    if not os.path.isdir(cfg.paramDir):
-        raise
+    # weiz 2020-07-06, we only let rank 0 to save the model and optimizer state, and all the other learners will just load
+    # the chkpts saved by learner 0, this is the same way as in hybrid model
+    if args.itr != 0:
+        ckpt = args.itr
+        logger.info('Loading %s'%(os.path.join(cfg.paramDir,'%d.rnn'%(ckpt))))
+        rnn.load_state_dict(torch.load(os.path.join(cfg.paramDir,'%d.rnn'%(ckpt))))
+    
 
-# configure event logging
-fmt = '%(asctime)s - %(levelname)-8s - %(name)-8s - %(message)s'
-numeric_level = getattr(logging, args.log.upper(), None)
-if not isinstance(numeric_level, int):
-    raise ValueError('Invalid log level: %s' % args.log)
-logging.basicConfig(format=fmt,level=numeric_level,stream=sys.stdout)
-logger = logging.getLogger('trainiter.py')
+def init_optimizer():
+    global optimizer
+    # initialize the optimizer and loss, with annealing
+    logger.debug('Initializing optimizer')
+    optimizer = optim.SGD(rnn.parameters(),cfg.lr,cfg.momentum,
+                          cfg.dampening,cfg.weight_decay,cfg.nesterov)
 
-# weiz 2020-07-02
-# set the seed for reproducibility
-if(args.sync_mode == dddl.DDP or True): # weiz, rnnt doesnt seem to need rng checkpointed as in hybrid model, so i put true here as even dddl, as long as all learners see the same seed that'd be okay
-    torch.manual_seed(args.itr)
-    random.seed(args.itr)
-    if torch.cuda.is_available():
-        torch.cuda.manual_seed(args.itr)
-# weiz 2020-07-02
+    # weiz 2020-07-06 all learners  load optimizer state from learner 0 chkpts, same as in hybrid model
+    if args.itr != 0:
+        ckpt = args.itr
+        logger.info('Loading %s'%(os.path.join(cfg.paramDir,'%d.opt'%(ckpt))))
+        optimizer.load_state_dict(torch.load(os.path.join(cfg.paramDir,'%d.opt'%(ckpt))))
 
-# don't cache data in /tmp for speed -- class cleans up on exit
-trainData = os.path.join(args.data_path,cfg.trainData)
-heldData = os.path.join(args.data_path,cfg.heldData)
+    if args.itr >= args.anneal:
+        optimizer.param_groups[0]['lr'] *= args.factor
+
+    
+def init_setup():
+    arrange_cfg()
+    create_params_dirs()
+    arrange_loggers()
+    init_model()
+    init_optimizer()
 
 def collate(batch):
     batchN = len(batch)
@@ -182,63 +223,6 @@ def rand_batches(uttL_in):
    
     return uttL_out 
 
-# initialize the model
-logger.debug('Initializing model')
-logger.debug('CUDNN OK? %s' % (torch.backends.cudnn.is_acceptable(torch.cuda.FloatTensor(1))))
-logger.debug('CUDNN-VERSION= %d' % (torch.backends.cudnn.version()))
-# Large model support
-#torch.cuda.set_enabled_lms(True)
-rnn = model_rnnt.RNNTModel(cfg.type_,cfg.inDim,cfg.rnnDepth_tr,cfg.rnnHid_tr,cfg.bidir_tr,
-                            cfg.projDim_in_pr,cfg.rnnDepth_pr,cfg.rnnHid_pr,cfg.bidir_pr,cfg.projDim_joint,
-                            cfg.outDim,batch_size=cfg.batchN,clip=cfg.clip,dropout=cfg.dropout,emb_dropout=cfg.emb_dropout,wdropout=cfg.wdropout,initscale=cfg.initscale)
-print("weiz rnn is created")
-if args.init_blstm is not None:
-    logger.debug('Loading init_blstm: %s' % args.init_blstm)
-    #rnn.rnn_tr.module.load_state_dict(torch.load(args.init_blstm, map_location=lambda storage, loc: storage))
-    new_state_dict = OrderedDict()
-    old_state_dict = torch.load(args.init_blstm, map_location=lambda storage, loc: storage)
-    for k in old_state_dict: 
-        k_new = k
-        if "weight_hh" in k:
-            k_new += "_raw"
-        new_state_dict[k_new] = old_state_dict[k]
-    rnn.rnn_tr.module.load_state_dict(new_state_dict)
-rnn.cuda()
-
-# weiz 2020-07-02, if DDP, then put it on gpu device
-if(dddl.DDP == args.sync_mode):
-    n_devices = torch.cuda.device_count()
-    #n_devices = 2
-    print('Will run on',n_devices,'GPUs')
-    rnn = DDP(rnn, device_ids=range(n_devices))
-# end of weiz 2020-07-02
-print(rnn)
-
-# weiz 2020-07-06, we only let rank 0 to save the model and optimizer state, and all the other learners will just load
-# the chkpts saved by learner 0, this is the same way as in hybrid model
-if args.itr != 0:
-    ckpt = args.itr
-    logger.info('Loading %s'%(os.path.join(cfg.paramDir,'%d.rnn'%(ckpt))))
-    rnn.load_state_dict(torch.load(os.path.join(cfg.paramDir,'%d.rnn'%(ckpt))))
-#    ckpt = args.itr
-#    logger.info('Loading %s'%(os.path.join(args.data_path,'%d.rnn'%(ckpt))))
-#    rnn.load_state_dict(torch.load(os.path.join(args.data_path,'%d.rnn'%(ckpt))))
-
-
-# initialize the optimizer and loss, with annealing
-logger.debug('Initializing optimizer')
-optimizer = optim.SGD(rnn.parameters(),cfg.lr,cfg.momentum,
-                      cfg.dampening,cfg.weight_decay,cfg.nesterov)
-
-# weiz 2020-07-06 all learners  load optimizer state from learner 0 chkpts, same as in hybrid model
-if args.itr != 0:
-    ckpt = args.itr
-    logger.info('Loading %s'%(os.path.join(cfg.paramDir,'%d.opt'%(ckpt))))
-    optimizer.load_state_dict(torch.load(os.path.join(cfg.paramDir,'%d.opt'%(ckpt))))
-
-        
-if args.itr >= args.anneal:
-    optimizer.param_groups[0]['lr'] *= args.factor
 
 def reshape_lab(lab, lab_sizes):
     '''
@@ -342,56 +326,67 @@ def epoch(optimizer,source):
             #raise
     return totLoss/count
 
-# train model
-logger.debug('Starting epoch %d' % (args.itr))
 
-# weiz 2020-07-20 
-if(dddl.blc_ignored(args.sync_mode) != True):
-    dddl.flatten_and_bcast(rnn)
-# weiz 2020-07-20     
-partL = list(range(args.partN))
-random.shuffle(partL)
-for partX in partL:
-    #if partX in [19]: # skip problematic parts
-    #    continue
-    # training data
-    logger.debug('Setting up training data access for '+str(partX))
-    # ONLY FOR DEBUGGING !!!
-    
-    
-    # weiz 2020-07-06 data loader
-    if(dddl.DDP == args.sync_mode):
-        cache = tmpcache.TmpCache()
-        ctrainData = cache.cache(trainData+'.'+str(partX))
-        trnD = SpeechHDF5Dataset(ctrainData)
-        trnS = torch.utils.data.distributed.DistributedSampler(trnD,args.world_size,args.rank,shuffle=False)
-        trnLoader = DataLoader(trnD,batch_size=cfg.batchN,shuffle=False,num_workers=4,pin_memory=False,collate_fn=collate,sampler=trnS)
-    elif(dddl.SINGLE == args.sync_mode):
-        trnS = None
-        trnLoader = DataLoader(trnD,batch_size=cfg.batchN,shuffle=False,num_workers=4,pin_memory=False,collate_fn=collate,sampler=trnS)
-    else:
-        print("get dataloader for pyblc")
-        trnLoader = get_dddl_data_loader(trainData+'.'+str(partX), dddl.rank, dddl.Nranks)
+def train_one_epoch():
+    # train model
+    logger.debug('Starting epoch %d' % (args.itr))
+
+   
+    # weiz 2020-07-20     
+    partL = list(range(args.partN))
+    random.shuffle(partL)
+    for partX in partL:
+        #if partX in [19]: # skip problematic parts
+        #    continue
+        # training data
+        logger.debug('Setting up training data access for '+str(partX))
+        # ONLY FOR DEBUGGING !!!
+        # weiz 2020-07-06 data loader
+        # don't cache data in /tmp for speed -- class cleans up on exit
+        trainData = os.path.join(args.data_path,cfg.trainData)
+        heldData = os.path.join(args.data_path,cfg.heldData)
+        if(dddl.DDP == args.sync_mode):
+            cache = tmpcache.TmpCache()
+            ctrainData = cache.cache(trainData+'.'+str(partX))
+            trnD = SpeechHDF5Dataset(ctrainData)
+            trnS = torch.utils.data.distributed.DistributedSampler(trnD,args.world_size,args.rank,shuffle=False)
+            trnLoader = DataLoader(trnD,batch_size=cfg.batchN,shuffle=False,num_workers=4,pin_memory=False,collate_fn=collate,sampler=trnS)
+        elif(dddl.SINGLE == args.sync_mode):
+            trnS = None
+            trnLoader = DataLoader(trnD,batch_size=cfg.batchN,shuffle=False,num_workers=4,pin_memory=False,collate_fn=collate,sampler=trnS)
+        else:
+            print("get dataloader for pyblc")
+            trnLoader = get_dddl_data_loader(trainData+'.'+str(partX), dddl.rank, dddl.Nranks)
         #sys.exit(-1)
     
-    trnLoss = epoch(optimizer,trnLoader)
-    
-    logger.info('epoch= %d part= %d train= %f' % (args.itr, partX, trnLoss))
+        trnLoss = epoch(optimizer,trnLoader)
+        logger.info('epoch= %d part= %d train= %f' % (args.itr, partX, trnLoss))
+        if(dddl.DDP == args.sync_mode):
+            cache.cleanup()
+    if dddl.rank == 0:
+        # save parameters
+        logger.info('rank %d Saving %s'%(dddl.rank, os.path.join(cfg.paramDir,'%d.rnn'%(args.itr+1))))
+        torch.save(rnn.state_dict(), os.path.join(cfg.paramDir,'%d.rnn'%(args.itr+1)))
+        logger.info('rank %d Saving %s'%(dddl.rank, os.path.join(cfg.paramDir,'%d.opt'%(args.itr+1))))
+        torch.save(optimizer.state_dict(), os.path.join(cfg.paramDir,'%d.opt'%(args.itr+1)))
+        #os.remove('init0')
+    else:
+        time.sleep(5) # weiz 2020-07-28 don't know why it crashes towards the very end yet    
+    # weiz 2020-07-06
     if(dddl.DDP == args.sync_mode):
-        cache.cleanup()
-
-if dddl.rank == 0:
-    # save parameters
-    logger.info('rank %d Saving %s'%(dddl.rank, os.path.join(cfg.paramDir,'%d.rnn'%(args.itr+1))))
-    torch.save(rnn.state_dict(), os.path.join(cfg.paramDir,'%d.rnn'%(args.itr+1)))
-    logger.info('rank %d Saving %s'%(dddl.rank, os.path.join(cfg.paramDir,'%d.opt'%(args.itr+1))))
-    torch.save(optimizer.state_dict(), os.path.join(cfg.paramDir,'%d.opt'%(args.itr+1)))
-    #os.remove('init0')
-else:
-    time.sleep(5) # weiz 2020-07-28 don't know why it crashes towards the very end yet
-# weiz 2020-07-06
-if(dddl.DDP == args.sync_mode):
-    dist.destroy_process_group()
+        dist.destroy_process_group()
     
-# weiz 2020-07-29
-dddl.finalize()
+    
+
+def main():  
+    parse()
+    dddl.init(args.sync_mode)
+    init_setup()
+     # weiz 2020-07-20 
+    dddl.flatten_and_bcast(rnn)
+    train_one_epoch(args)
+    dddl.finalize()
+
+if __name__ == '__main__':
+    main()
+

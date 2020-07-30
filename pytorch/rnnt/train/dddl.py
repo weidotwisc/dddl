@@ -3,6 +3,7 @@ import pyblc
 import torch
 import numpy as np
 import sys
+import random
 DP=-2 # data parallel
 DDP=-1 # distributed data parallel
 SINGLE=0

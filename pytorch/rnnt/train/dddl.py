@@ -100,7 +100,7 @@ def push_weights(net):
     
 
 
-def init(_sync_mode=SINGLE):
+def init(_sync_mode, rank_seed_mapping=lambda x:x):
     global sync_mode
     global rank # sick python scoping
     global Nranks
@@ -123,9 +123,11 @@ def init(_sync_mode=SINGLE):
         torch.cuda.set_device(gpuid)
         print("torch device set to: "+str(torch.cuda.current_device()))
         ## weiz 2019-12-23, to test!!! I didn't set the random seed and resnet works  fine, seems dataloader already uses different seed
-        torch.manual_seed(rank)
-        torch.cuda.manual_seed(rank)
-        np.random.seed(rank)
+        _seed = rank_seed_mapping(rank)
+        torch.manual_seed(_seed)
+        torch.cuda.manual_seed(_seed)
+        np.random.seed(_seed)
+        random.seed(_seed)
         ## end of weiz 2019-12-23
         
 def barrier(): # added weiz 2020-04-27

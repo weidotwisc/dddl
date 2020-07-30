@@ -380,7 +380,8 @@ def train_one_epoch():
 
 def main():  
     parse()
-    dddl.init(args.sync_mode)
+    rank_seed_mapping = lambda x:args.iter # weiz added on 2020-07-30, so that all learners use the same seed
+    dddl.init(args.sync_mode, rank_seed_mapping)
     init_setup()
      # weiz 2020-07-20 
     dddl.flatten_and_bcast(rnn)

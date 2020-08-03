@@ -3,8 +3,8 @@ then
     echo "ENV DLCOMM_HOME must be set"
     exit 1
 fi
-if [$# -ne 2]; 
-    then echo "illegal number of parameters"
+if [ $# -ne 2 ]; then
+    echo "illegal number of parameters"
     echo "$0 epoch_id rnn_path"
     exit 1
 fi

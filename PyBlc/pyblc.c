@@ -5,7 +5,6 @@
 #include "blc_loader_interf.h"
 #include "blc_sync_interf.h"
 #include "dlcommC.h"
-
 ////////////////////////////////////////////////////////////////////////////////
 static PyObject *
 pyblc_ldrinit(PyObject *self, PyObject *args) {
@@ -1173,7 +1172,7 @@ pyblc_p2pWeiAllreduceMax(PyObject *self, PyObject *args) {
 	  int numel;
 	  if (!PyArg_ParseTuple(args, "ki",&data_ptr, &numel))// k is unsigned long, l is signed long
 	    return NULL;
-	  MPI_Allreduce(MPI_IN_PLACE, (int)* data_ptr, numel, MPI_INT, MPI_MAX, MPI_COMM_WORLD);
+	  allreduce_max(data_ptr, numel);
 	  return Py_BuildValue("l", 1);
 	}
 

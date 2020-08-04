@@ -323,7 +323,7 @@ def epoch(optimizer,source):
             batch += 1
         except:
             print('CUDA Error, skipping batch', maxlen, max_lablen, n_sub)
-            #raise
+            raise
     return totLoss/count
 
 

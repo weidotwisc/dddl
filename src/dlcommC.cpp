@@ -75,6 +75,10 @@ void allreduce(float *buf, int count) {
   MPI_Allreduce(MPI_IN_PLACE, buf, count, MPI_FLOAT, MPI_SUM, MPI_COMM_WORLD);
 }
 
+void allreduce_max(float *buf, int count) {
+  MPI_Allreduce(MPI_IN_PLACE, (int*) buf, count, MPI_INT, MPI_MAX, MPI_COMM_WORLD);
+}
+
 /////////////////
 // SYNC D-PSGD //
 /////////////////

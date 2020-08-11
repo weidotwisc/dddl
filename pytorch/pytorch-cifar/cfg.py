@@ -60,7 +60,9 @@ def allreduce(net):
     pyblc.sncN2Allreduce(bhdld,int(bsize/4),0)
     pyblc.sncDistribBuffers(wdscr,bhdld)
     scale_parms(net,float(1.0/Nranks))
-
+    
+def allreduce_mpi(net):
+     pyblc.sncAllreducemulti(wdscr,bhdld,1.0/Nranks)
     
 def dpsgd_adv_pull_weights(net):
     pyblc.p2p_syncAdvPullWeights(wdscr,bhdld)

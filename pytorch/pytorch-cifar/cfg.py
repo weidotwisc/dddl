@@ -8,6 +8,7 @@ DPT=1
 SYNC=2
 DPSGD_ADV=3
 ADPSGD=4 
+SYNC_MPI=5 # added on 2020-08-10, for nips rebuttal
 
 sync_mode=SINGLE
 
@@ -82,7 +83,7 @@ def pull_weights(net):
         return
     if(sync_mode == DPSGD_ADV):
         pyblc.p2p_syncAdvPullWeights(wdscr, bhdld)
-    elif(sync_mode == SYNC):
+    elif(sync_mode == SYNC or sync_mode == SYNC_MPI):
         pass # sync doesn't need to pull weights
     else:
         print("SYNC_MODE ", sync_mode, "NOT SUPPORTED!")  # TODO
@@ -95,6 +96,8 @@ def push_weights(net):
         pyblc.p2p_syncAdvPushWeights(wdscr, bhdld)
     elif(sync_mode == SYNC):
         allreduce(net)
+    elif(sync_mode == SYNC_MPI):
+        allreduce_mpi(net)
     else:
         print("SYNC_MODE ", sync_mode, "NOT SUPPORTED!")  # TODO
         sys.exit(1)

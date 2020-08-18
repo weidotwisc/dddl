@@ -8,6 +8,7 @@ DPT=1
 SYNC=2
 DPSGD_ADV=3
 ADPSGD=4 
+SYNC_MPI=5 # added on 2020-08-10, for nips rebuttal
 
 sync_mode=SINGLE
 
@@ -60,7 +61,9 @@ def allreduce(net):
     pyblc.sncN2Allreduce(bhdld,int(bsize/4),0)
     pyblc.sncDistribBuffers(wdscr,bhdld)
     scale_parms(net,float(1.0/Nranks))
-
+    
+def allreduce_mpi(net):
+     pyblc.sncAllreducemulti(wdscr,bhdld,1.0/Nranks)
     
 def dpsgd_adv_pull_weights(net):
     pyblc.p2p_syncAdvPullWeights(wdscr,bhdld)
@@ -80,7 +83,7 @@ def pull_weights(net):
         return
     if(sync_mode == DPSGD_ADV):
         pyblc.p2p_syncAdvPullWeights(wdscr, bhdld)
-    elif(sync_mode == SYNC):
+    elif(sync_mode == SYNC or sync_mode == SYNC_MPI):
         pass # sync doesn't need to pull weights
     else:
         print("SYNC_MODE ", sync_mode, "NOT SUPPORTED!")  # TODO
@@ -93,6 +96,8 @@ def push_weights(net):
         pyblc.p2p_syncAdvPushWeights(wdscr, bhdld)
     elif(sync_mode == SYNC):
         allreduce(net)
+    elif(sync_mode == SYNC_MPI):
+        allreduce_mpi(net)
     else:
         print("SYNC_MODE ", sync_mode, "NOT SUPPORTED!")  # TODO
         sys.exit(1)

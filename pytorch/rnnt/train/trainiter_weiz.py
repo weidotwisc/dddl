@@ -182,7 +182,7 @@ def init_optimizer():
         optimizer.param_groups[0]['lr'] *= args.factor
 
     
-def init_setup():
+def init_pyt():
     arrange_cfg()
     create_params_dirs()
     arrange_loggers()
@@ -379,13 +379,21 @@ def train_one_epoch():
     
 
 def main():  
+    # step 1 parse
     parse()
+    
+    # step 2 init dddl
     rank_seed_mapping = lambda x:args.itr # weiz added on 2020-07-30, so that all learners use the same seed
     dddl.init(args.sync_mode, rank_seed_mapping)
-    init_setup()
-     # weiz 2020-07-20 
+    
+    # step 3 init models and datasets
+    init_pyt()
     dddl.flatten_and_bcast(rnn)
+    
+    # step 4 train
     train_one_epoch()
+    
+    # step 5 finalize
     dddl.finalize()
 
 if __name__ == '__main__':

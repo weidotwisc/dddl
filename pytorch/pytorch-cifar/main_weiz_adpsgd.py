@@ -24,7 +24,7 @@ import ckpt
 
 # global variables
 args=None
-
+device=None
 trainloader=None
 testloader=None
 net=None
@@ -57,14 +57,12 @@ def get_parser():
     parser.add_argument('--ckpt_dir_path', default="./ckpts", help="checkpoints dir") # weiz 2020-04-26
     parser.add_argument('--noise', default=0, type=float, help='add noise, it is the standard deviation of the normal distribution')
     # end of weiz 2020-01-09, add differential privacy
+    return parser
 def parse():
     global args
     parser = get_parser()
     args = parser.parse_args(args)
     print(args)
-args = parser.parse_args()
-print(args)
-dddl.init(args.syncmode) # weiz, 2019-12-15, step 1, init dddl
 
 
 best_acc = 0  # best test accuracy
@@ -85,6 +83,7 @@ def init_model_optimizer():
     global net
     global criterion
     global optimizer
+    global device 
     # Model
     device = 'cuda' if torch.cuda.is_available() else 'cpu'
     print('==> Building model..')
@@ -93,7 +92,7 @@ def init_model_optimizer():
     if device == 'cuda':
         if(args.syncmode == dddl.DPT): # weiz 2019-12-15, this is unique for different models
             net = torch.nn.DataParallel(net)
-        cudnn.benchmark = True # not sure if we should turn it off for "more correctness"
+        cudnn.benchmark = True # not sure if we should turn it off for "more correctness" 
     
     # Optimizers
     criterion = nn.CrossEntropyLoss()
@@ -101,7 +100,7 @@ def init_model_optimizer():
     if args.resume:
         start_epoch = int(args.start_epoch) # weiz 2020-04-26  i don't know why  i need int here
         ckpt.load_a_ckpt(net, optimizer, start_epoch, dddl.rank, args.ckpt_dir_path)
-        net.cuda() # weiz ? then do we need that device line
+        net.cuda() # weiz ? then do we need that device line yes as dataloader will need device args to move tensors around
 
 def init_pyt():
         init_dataloaders()
@@ -205,7 +204,7 @@ def train():
         ckpt.save_a_ckpt(net, optimizer, epoch, dddl.rank,args.ckpt_dir_path)
     for epoch in range(start_epoch, args.epochs):
         t1=time.perf_counter()
-        train(epoch)
+        train_one_epoch(epoch)
         t2=time.perf_counter()
         evaluation.eval_loss(net, criterion, testloader, epoch+1)
         t3=time.perf_counter()
@@ -228,7 +227,7 @@ def main():
     
     # step 2 dddl initializaion
     rank_seed_mapping = lambda x:x # x is rank, so it is a mapping of rank->seed 
-    dddl.init(args.sync_mode, rank_seed_mapping)
+    dddl.init(args.syncmode, rank_seed_mapping)
     
     # step 3 init models, optimizers and bcast the models
     init_pyt()

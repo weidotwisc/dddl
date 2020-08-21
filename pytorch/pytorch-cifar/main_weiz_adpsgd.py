@@ -220,7 +220,7 @@ def train():
         ckpt.save_a_ckpt(net, optimizer, epoch+1, dddl.rank,args.ckpt_dir_path)
 
     
-dddl.finalize() # step 5, finalize
+
 
 def main():  
     # step 1 parse

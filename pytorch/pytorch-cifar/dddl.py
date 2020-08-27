@@ -86,6 +86,8 @@ def pull_weights(net):
         pyblc.p2p_syncAdvPullWeights(wdscr, bhdld)
     elif(sync_mode == SYNC or sync_mode == SYNC_MPI):
         pass # sync doesn't need to pull weights
+    elif(sync_mode == ADPSGD):
+        pyblc.p2p_asyncPullWeights(wdscr,bhdld)
     else:
         print("SYNC_MODE ", sync_mode, "NOT SUPPORTED!")  # TODO
         sys.exit(1)
@@ -99,6 +101,8 @@ def push_weights(net):
         allreduce(net)
     elif(sync_mode == SYNC_MPI):
         allreduce_mpi(net)
+    elif(sync_mode == ADPSGD):
+        pyblc.p2p_asyncPushWeights(wdscr, bhdld)
     else:
         print("SYNC_MODE ", sync_mode, "NOT SUPPORTED!")  # TODO
         sys.exit(1)

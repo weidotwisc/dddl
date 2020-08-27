@@ -16,6 +16,7 @@ from models import *
 #from utils import progress_bar
 
 import dddl
+import pyblc
 import dp # weiz 2020-04-20 seperate coding from kdd2020 to dp.py
 import dataloader
 import model_loader
@@ -216,13 +217,16 @@ def adpsgd_adjust_learning_rate(optimizer, epoch):
     else:
         lr = args.lr/100
     for param_group in optimizer.param_groups:
-        param_group['lr'] = args.lr
+        param_group['lr'] = lr
   
     
 def adpsgd_train():
+    adpsgd_train_setup() # setup the number of epochs and minibatches per epoch
     finished=0
-    local_epoch=1
-    global_epoch
+    train_loss = 0
+    correct = 0
+    total = 0
+    net.train()
     while(finished == 0):
         for batch_idx, (inputs, targets) in enumerate(trainloader):
             inputs, targets = inputs.to(device), targets.to(device)
@@ -233,9 +237,10 @@ def adpsgd_train():
             dddl.pull_weights(net) 
             optimizer.step()
             dddl.push_weights(net) #
-            _epoch = pyblc.p2p_asyncSetMinibatchPerEpoch()
+            _epoch = pyblc.p2p_asyncGetEpoch()
             if(_epoch%16==0 and dddl.rank==0):
-                evaluation.eval_loss(net, criterion, testloader, epoch+1)
+                evaluation.eval_loss(net, criterion, testloader, _epoch)
+                net.train()
             adpsgd_adjust_learning_rate(optimizer, _epoch)
             if(_epoch > args.epochs):
                 fnished=1
@@ -244,7 +249,7 @@ def adpsgd_train():
             _, predicted = outputs.max(1)
             total += targets.size(0)
             correct += predicted.eq(targets).sum().item()
-            if(dddl.rank==0 and False):
+            if(dddl.rank==0 and True):
                 print('[%d/%d]Loss: %.3f | Acc: %.3f%% (%d/%d)'
                       % (batch_idx+1, len(trainloader), train_loss/(batch_idx+1), 100.*correct/total, correct, total))
 

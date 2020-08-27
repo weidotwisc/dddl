@@ -167,36 +167,7 @@ def train_one_epoch(epoch):
             print('[%d/%d]Loss: %.3f | Acc: %.3f%% (%d/%d)'
                   % (batch_idx+1, len(trainloader), train_loss/(batch_idx+1), 100.*correct/total, correct, total))
 
-def test_one_epoch(epoch):
-    global best_acc
-    net.eval()
-    test_loss = 0
-    correct = 0
-    total = 0
-    with torch.no_grad():
-        for batch_idx, (inputs, targets) in enumerate(testloader):
-            inputs, targets = inputs.to(device), targets.to(device)
-            outputs = net(inputs)
-            loss = criterion(outputs, targets)
 
-            test_loss += loss.item()
-            _, predicted = outputs.max(1)
-            total += targets.size(0)
-            correct += predicted.eq(targets).sum().item()
-
-            #progress_bar(batch_idx, len(testloader), 'Loss: %.3f | Acc: %.3f%% (%d/%d)'
-            #    % (test_loss/(batch_idx+1), 100.*correct/total, correct, total))
-            if(dddl.rank == 0):
-                print('[%d/%d]Loss: %.3f | Acc: %.3f%% (%d/%d)'
-                      % (batch_idx+1, len(testloader), test_loss/(batch_idx+1), 100.*correct/total, correct, total))
-
-    # Save checkpoint.
-    acc = 100.*correct/total
-    if(dddl.rank == 0):
-        print('epoch%d:test_acc:%.3f' % (epoch, acc))
-    
-
-### chkpt the randomly initialized models
 
 def train():
     epoch=0
@@ -218,7 +189,64 @@ def train():
     if(dddl.rank==0 and dddl.Nranks==1):
         ckpt.save_a_ckpt(net, optimizer, epoch+1, dddl.rank,args.ckpt_dir_path)
 
+ 
+ 
+#  {"p2p_asyncPushWeights", pyblc_p2pAsyncPushWeights, METH_VARARGS, " decentralized asynchronous (atom) push we\
+#             ights"},
+#    {"p2p_asyncPullWeights", pyblc_p2pAsyncPullWeights, METH_VARARGS, " decentralized asynchronous (atom) pull we\
+#                 ights"},
+#   {"p2p_asyncGetEpoch", pyblc_p2pAsyncGetEpoch, METH_VARARGS, " decentralized asynchronous (atom) get epoch number"},
+#   {"p2p_asyncGetMBs", pyblc_p2pAsyncGetMBs, METH_VARARGS, " decentralized asynchronous (atom) get total minibatches"},
+#   {"p2p_asyncSetMinibatchPerEpoch", pyblc_p2pAsyncSetMinibatchPerEpoch, METH_VARARGS, " decentralized asynchronous (atom) set minibatch per epoch"},
+#   {"p2p_asyncSetTotalEpochs", pyblc_p2pAsyncSetTotalEpochs, METH_VARARGS, " decentralized asynchronous (atom) set total epochs"},
+#    
     
+    
+def adpsgd_train_setup():
+    pyblc.p2p_asyncSetMinibatchPerEpoch(int(50000/args.bs+1))
+    pyblc.p2p_asyncSetTotalEpochs(args.epochs)
+
+  
+def adpsgd_adjust_learning_rate(optimizer, epoch):
+    lr = args.lr
+    if(epoch < 160):
+        return
+    elif (epoch < 240):
+        lr = args.lr/10    
+    else:
+        lr = args.lr/100
+    for param_group in optimizer.param_groups:
+        param_group['lr'] = args.lr
+  
+    
+def adpsgd_train():
+    finished=0
+    local_epoch=1
+    global_epoch
+    while(finished == 0):
+        for batch_idx, (inputs, targets) in enumerate(trainloader):
+            inputs, targets = inputs.to(device), targets.to(device)
+            optimizer.zero_grad()
+            outputs = net(inputs)
+            loss = criterion(outputs, targets)
+            loss.backward()
+            dddl.pull_weights(net) 
+            optimizer.step()
+            dddl.push_weights(net) #
+            _epoch = pyblc.p2p_asyncSetMinibatchPerEpoch()
+            if(_epoch%16==0 and dddl.rank==0):
+                evaluation.eval_loss(net, criterion, testloader, epoch+1)
+            adpsgd_adjust_learning_rate(optimizer, _epoch)
+            if(_epoch > args.epochs):
+                fnished=1
+                break
+            train_loss += loss.item()
+            _, predicted = outputs.max(1)
+            total += targets.size(0)
+            correct += predicted.eq(targets).sum().item()
+            if(dddl.rank==0 and False):
+                print('[%d/%d]Loss: %.3f | Acc: %.3f%% (%d/%d)'
+                      % (batch_idx+1, len(trainloader), train_loss/(batch_idx+1), 100.*correct/total, correct, total))
 
 
 def main():  
@@ -229,12 +257,15 @@ def main():
     rank_seed_mapping = lambda x:x # x is rank, so it is a mapping of rank->seed 
     dddl.init(args.syncmode, rank_seed_mapping)
     
-    # step 3 init models, optimizers and bcast the models
+    # step 3 init data loaders models, optimizers and bcast the models
     init_pyt()
     dddl.flatten_and_bcast(net)
     
     # step 4 
-    train()
+    if(args.syncmode == dddl.ADPSGD):
+        adpsgd_train()
+    else:
+        train()
     
     # step 5 dddl finalize
     dddl.finalize()

@@ -296,7 +296,7 @@ def epoch(optimizer,source):
                 pass # weiz 2020-07-28, when using pyblc, i might not to get a max datalength here since i only communicate w/ wieghts
                 #print("DDDL mode dataloader line 284 TODO")
                 #sys.exit(1)
-            n_sub = int(comm[0].item()*comm[1].item()/cfg.max_prod)+1
+            n_sub = min(batchsize, int(comm[0].item()*comm[1].item()/cfg.max_prod)+1) # weiz 2020-08-25 ,  helped by Zoltan
 
             lab_reshaped = reshape_lab(lab, lab_sizes).cuda()
             optimizer.zero_grad()

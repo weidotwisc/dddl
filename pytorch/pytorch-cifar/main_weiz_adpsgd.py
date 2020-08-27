@@ -227,6 +227,7 @@ def adpsgd_train():
     correct = 0
     total = 0
     net.train()
+    _epoch = 1
     while(finished == 0):
         for batch_idx, (inputs, targets) in enumerate(trainloader):
             inputs, targets = inputs.to(device), targets.to(device)
@@ -243,13 +244,14 @@ def adpsgd_train():
                 net.train()
             adpsgd_adjust_learning_rate(optimizer, _epoch)
             if(_epoch > args.epochs):
-                fnished=1
+                print("r" + str(dddl.rank)+" python exiting")
+                finished=1
                 break
             train_loss += loss.item()
             _, predicted = outputs.max(1)
             total += targets.size(0)
             correct += predicted.eq(targets).sum().item()
-            if(dddl.rank==0 and True):
+            if(dddl.rank==0 and False):
                 print('[%d/%d]Loss: %.3f | Acc: %.3f%% (%d/%d)'
                       % (batch_idx+1, len(trainloader), train_loss/(batch_idx+1), 100.*correct/total, correct, total))
 

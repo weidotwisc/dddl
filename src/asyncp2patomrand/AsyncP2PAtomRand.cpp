@@ -56,7 +56,7 @@ int AsyncP2PAtomRand::pickAReciever(){
 	int dist = 1+randValueScaled*2; // dist is [1, 3,5,7,worldisze-1]
 	int r = (rank + dist) % worldSize;
 	//printf("%d picked %d \n", rank, r);
-	std::cout<<"r"<<rank<<" picked r"<<r<<std::endl;
+	//std::cout<<"r"<<rank<<" picked r"<<r<<std::endl;
 	return r;
 }
 
@@ -204,7 +204,7 @@ void AsyncP2PAtomRand::senderThdBody() {
     pthread_cond_signal(&senderPCEmpty);
     pthread_mutex_unlock(&senderPCMtx);
     int recieverRank = pickAReciever();
-    printf("recieverRank for r%d is r%d \n", rank, recieverRank);
+    //printf("recieverRank for r%d is r%d \n", rank, recieverRank);
     fflush(stdout); 
     _senderSend(recieverRank);
 
@@ -289,6 +289,7 @@ void AsyncP2PAtomRand::logisticsThdBody(){
 	    MPI_Send(&_msg, 2, MPI_INT, srcRank, epochTag, logisticsComm); // 2019-01-19, changed to reflect that we send both epoch and totalmbs
 	    if(_epoch > totalEpochs){
 	      notifyJobsDoneNum++;
+	      std::cout<<"rank "<<srcRank<<" is notified about exiting"<<std::endl;
 	      if(notifyJobsDoneNum == worldSize){
 		std::cout<<"[AsyncP2PAtomRand r0] logisticsThdBody() exit"<<std::endl;
 		return;
@@ -443,7 +444,7 @@ void AsyncP2PAtomRand::logMiniBatch(){
 		totalMBsRecieved = _recvMsgs[1];
 		//std::cout<<"[AsyncP2PAtomRand] epoch"<<epoch<<" totalEpochs"<<totalEpochs<<std::endl;
 		if(epoch> totalEpochs){
-		  //std::cout<<"[AsyncP2PAtomRand]rank "<<rank<<" about to gracefully exit"<<std::endl;
+		  std::cout<<"[AsyncP2PAtomRand]rank "<<rank<<" about to gracefully exit"<<std::endl;
 			this->gracefullyExit();
 		}
 	}

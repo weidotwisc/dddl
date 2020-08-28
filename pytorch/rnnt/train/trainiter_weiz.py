@@ -31,7 +31,8 @@ import dddl
 #end of weiz 2020-07-02
 import pyblc
 import weiz_dataloader # weiz 2020-07-28
-
+import sys
+import traceback
 # global variables
 args=None
 logger=None
@@ -330,6 +331,7 @@ def epoch(optimizer,source):
                     break
         except:
             print('CUDA Error, skipping batch', maxlen, max_lablen, n_sub)
+            traceback.print_exc(file=sys.stdout)
             raise
     return totLoss/count
 

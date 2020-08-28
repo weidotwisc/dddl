@@ -263,6 +263,7 @@ def loss(source):
         del fea, lab, lab_sizes, fea_sizes, lab_reshaped
     return loss.data.item()/count.data.item()
 
+g_adpsgd_finished_flag = False
 def epoch(optimizer,source):
     print("weiz aboult to start epoch traiing")
     rnn.train()
@@ -270,6 +271,7 @@ def epoch(optimizer,source):
     count = 0.0
     batch = 0
     weiz_loader_idx=0
+    global g_adpsgd_finished_flag
     for fea, lab, fea_sizes, lab_sizes in source:
         weiz_loader_idx = weiz_loader_idx+1
         try:
@@ -321,6 +323,11 @@ def epoch(optimizer,source):
             count += torch.sum(fea_sizes.data).data.item() # to be comparable with subsampling loss
             logger.debug('batch %d, batchsize %d, n_sub %d, maxlen %d, loss %.2f' % (batch,batchsize,n_sub,maxlen,totLoss/count))
             batch += 1
+            if(dddl.ADPSGD == args.sync_mode): # weiz 2020-08-27 handle adpsgd loop termination
+                if(dddl.adpsgd_get_epoch() > 1):
+                    g_adpsgd_finished_flag=True
+                    print("r"+str(dddl.rank)+" exiting in pyt")
+                    break
         except:
             print('CUDA Error, skipping batch', maxlen, max_lablen, n_sub)
             raise
@@ -328,6 +335,7 @@ def epoch(optimizer,source):
 
 
 def train_one_epoch():
+    global g_adpsgd_finished_flag
     # train model
     logger.debug('Starting epoch %d' % (args.itr))
 
@@ -360,6 +368,8 @@ def train_one_epoch():
         #sys.exit(-1)
     
         trnLoss = epoch(optimizer,trnLoader)
+        if(g_adpsgd_finished_flag == True):
+            break;
         logger.info('epoch= %d part= %d train= %f' % (args.itr, partX, trnLoss))
         if(dddl.DDP == args.sync_mode):
             cache.cleanup()
@@ -391,6 +401,8 @@ def main():
     dddl.flatten_and_bcast(rnn)
     
     # step 4 train
+    if(dddl.ADPSGD == args.sync_mode):
+        dddl.adpsgd_setup(921600, args.batch, 1)
     train_one_epoch()
     
     # step 5 finalize

@@ -84,6 +84,8 @@ def pull_weights(net):
         pyblc.p2p_syncAdvPullWeights(wdscr, bhdld)
     elif(sync_mode == SYNC):
         pass # sync doesn't need to pull weights
+    elif(sync_mode == ADPSGD):
+        pyblc.p2p_asyncPullWeights(wdscr,bhdld)
     else:
         print("SYNC_MODE ", sync_mode, "NOT SUPPORTED!")  # TODO
         sys.exit(1)
@@ -95,11 +97,20 @@ def push_weights(net):
         pyblc.p2p_syncAdvPushWeights(wdscr, bhdld)
     elif(sync_mode == SYNC):
         allreduce(net)
+    elif(sync_mode == ADPSGD):
+        pyblc.p2p_asyncPushWeights(wdscr, bhdld)
     else:
         print("SYNC_MODE ", sync_mode, "NOT SUPPORTED!")  # TODO
         sys.exit(1)
     
+def adpsgd_setup(sample_size, batch_size, num_epochs):
+    minibatches_per_epoch = int(sample_size/batch_size)+1
+    pyblc.p2p_asyncSetMinibatchPerEpoch(minibatches_per_epoch)
+    pyblc.p2p_asyncSetTotalEpochs(num_epochs)
 
+def adpsgd_get_epoch():
+    _epoch = pyblc.p2p_asyncGetEpoch()
+    return _epoch
 
 def init(_sync_mode, rank_seed_mapping=lambda x:x):
     global sync_mode

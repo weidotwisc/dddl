@@ -388,7 +388,8 @@ def train_one_epoch():
     
     
 
-def main():  
+def main():
+    global g_adpsgd_finished_flag  
     # step 1 parse
     parse()
     
@@ -403,7 +404,10 @@ def main():
     # step 4 train
     if(dddl.ADPSGD == args.sync_mode):
         dddl.adpsgd_setup(921600, args.batch, 1)
-    train_one_epoch()
+        while(g_adpsgd_finished_flag == False):
+            train_one_epoch()
+    else:
+        train_one_epoch()
     
     # step 5 finalize
     dddl.finalize()

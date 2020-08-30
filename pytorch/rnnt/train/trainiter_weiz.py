@@ -64,6 +64,7 @@ def get_parser():
     parser.add_argument('--init_blstm',type=str,default=None,help='Pre-trained RNN-T')
     #  weiz 2020-07-02 start working on rnn-t, add sync mode, -1 is Distributed Data Parallel
     parser.add_argument('--sync_mode', type=int , default =dddl.DDP, help='-1:DDP;0:single;1:SYNC;2:dpsgd_adv;3:adpsgd')
+    parser.add_argument('--max_prod', type=int, default=cfg.max_prod, help='knobs to decrease memory footprint')
     # end of weiz 2020-07-02 
     return parser
 
@@ -71,6 +72,7 @@ def parse():
     global args
     parser = get_parser()
     args = parser.parse_args(args)
+    cfg.max_prod = args.max_prod
     
 #@param number_of_samples total samples in dataset
 # @param world_size, rank
@@ -405,7 +407,7 @@ def main():
     
     # step 4 train
     if(dddl.ADPSGD == args.sync_mode):
-        dddl.adpsgd_setup(921600, args.batch, 1)
+        dddl.adpsgd_setup(921600/100*args.partN, args.batch, 1) # weiz 2020-08-29, so that we can test speedup and use smaller partN
         while(g_adpsgd_finished_flag == False):
             train_one_epoch()
     else:

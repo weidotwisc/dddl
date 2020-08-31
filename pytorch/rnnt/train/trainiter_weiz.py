@@ -405,7 +405,7 @@ def main():
     # step 3 init models and datasets
     init_pyt()
     dddl.flatten_and_bcast(rnn)
-    
+    start_t = time.perf_counter()
     # step 4 train
     if(dddl.ADPSGD == args.sync_mode):
         dddl.adpsgd_setup(921600/100*args.partN, args.batch, 1) # weiz 2020-08-29, so that we can test speedup and use smaller partN
@@ -413,7 +413,9 @@ def main():
             train_one_epoch()
     else:
         train_one_epoch()
-    
+    end_t = time.perf_counter()
+    if(dddl.rank==0):
+        print("total time(sec): ", end_t-start_t)
     # step 5 finalize
     dddl.finalize()
 

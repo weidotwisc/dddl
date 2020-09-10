@@ -2,100 +2,100 @@
 #include <Python.h>
 
 #include <numpy/arrayobject.h>
-#include "blc_loader_interf.h"
+//#include "blc_loader_interf.h"
 #include "blc_sync_interf.h"
 #include "dlcommC.h"
 ////////////////////////////////////////////////////////////////////////////////
-static PyObject *
-pyblc_ldrinit(PyObject *self, PyObject *args) {
-  const char *fname;
-  unsigned long cap,augmode,width,height,lblsz,bsz,Nthr,rank,Nranks;
-  
-  if (!PyArg_ParseTuple(args, "kskkkkkkkk", &cap,&fname, &augmode,&width,&height,&lblsz,
-			&Nthr, &bsz, &rank, &Nranks))  
-    return NULL;
-
-  uint64_t rv = blcldr_Init(cap,fname,augmode,width,height,
-			     lblsz,Nthr,bsz,rank,Nranks);                       
-  return Py_BuildValue("k", rv);
-}
+//static PyObject *
+//pyblc_ldrinit(PyObject *self, PyObject *args) {
+//  const char *fname;
+//  unsigned long cap,augmode,width,height,lblsz,bsz,Nthr,rank,Nranks;
+//
+//  if (!PyArg_ParseTuple(args, "kskkkkkkkk", &cap,&fname, &augmode,&width,&height,&lblsz,
+//			&Nthr, &bsz, &rank, &Nranks))
+//    return NULL;
+//
+//  uint64_t rv = blcldr_Init(cap,fname,augmode,width,height,
+//			     lblsz,Nthr,bsz,rank,Nranks);
+//  return Py_BuildValue("k", rv);
+//}
 
 
 
 ////////////////////////////////////////////////////////////////////////////////
-static PyObject *
-pyblc_ldrinitWithBufs(PyObject *self, PyObject *args) {
-  const char *fname;
-  PyArrayObject *ivec,*lvec;
-  unsigned long cap,augmode,width,height,lblsz,bsz,Nthr,rank,Nranks;
-  
-  if (!PyArg_ParseTuple(args, "O!O!kskkkkkkkk", &PyArray_Type,  &ivec,
-			&PyArray_Type,  &lvec,
-			&cap,&fname, &augmode,&width,&height,&lblsz,
-			&Nthr, &bsz, &rank, &Nranks))  
-    return NULL;
-  if (NULL == ivec || NULL==lvec)  {
-    fprintf(stderr,"PYBLC_ERROR ldrInitWithBufs buffer vector was zero");
-    return NULL;
-  }
-  if (ivec->descr->type_num != NPY_UINT64 || lvec->descr->type_num != NPY_UINT64) {
-    fprintf(stderr, "PYBLC ERROR ldinitwithbufs descr type check failed \n");
-    return NULL;                           /* needs to be float */
-  }
-  uint64_t* civec,*clvec;
-  civec = (uint64_t*)ivec->data;
-  clvec = (uint64_t*)lvec->data;
-  
-  uint64_t rv = blcldr_InitWithBufs(civec,clvec,cap,fname,augmode,width,height,
-			     lblsz,Nthr,bsz,rank,Nranks);                       
-  return Py_BuildValue("k", rv);
-}
+//static PyObject *
+//pyblc_ldrinitWithBufs(PyObject *self, PyObject *args) {
+//  const char *fname;
+//  PyArrayObject *ivec,*lvec;
+//  unsigned long cap,augmode,width,height,lblsz,bsz,Nthr,rank,Nranks;
+//
+//  if (!PyArg_ParseTuple(args, "O!O!kskkkkkkkk", &PyArray_Type,  &ivec,
+//			&PyArray_Type,  &lvec,
+//			&cap,&fname, &augmode,&width,&height,&lblsz,
+//			&Nthr, &bsz, &rank, &Nranks))
+//    return NULL;
+//  if (NULL == ivec || NULL==lvec)  {
+//    fprintf(stderr,"PYBLC_ERROR ldrInitWithBufs buffer vector was zero");
+//    return NULL;
+//  }
+//  if (ivec->descr->type_num != NPY_UINT64 || lvec->descr->type_num != NPY_UINT64) {
+//    fprintf(stderr, "PYBLC ERROR ldinitwithbufs descr type check failed \n");
+//    return NULL;                           /* needs to be float */
+//  }
+//  uint64_t* civec,*clvec;
+//  civec = (uint64_t*)ivec->data;
+//  clvec = (uint64_t*)lvec->data;
+//
+//  uint64_t rv = blcldr_InitWithBufs(civec,clvec,cap,fname,augmode,width,height,
+//			     lblsz,Nthr,bsz,rank,Nranks);
+//  return Py_BuildValue("k", rv);
+//}
 
 
 ////////////////////////////////////////////////////////////////////////////////
 //
 ////////////////////////////////////////////////////////////////////////////////
-static PyObject *
-pyblc_ldrnextbatch(PyObject *self, PyObject *args) {
-  uint64_t hdl;
-  if (!PyArg_ParseTuple(args, "k",  &hdl))  
-    return NULL;
-
-  blcldr_batch *ptr= blcldr_NextBatch(hdl);                                   // hdl identifies loader instance
-
-  uint32_t *pL = blcldr_AccessLabels(ptr);
-  float *pI = blcldr_AccessImgs(ptr);
-
-  npy_intp idims[4]={ptr->bsz,ptr->hght,ptr->wdth,ptr->chnls};    
-  npy_intp ldims[2]={ptr->bsz,ptr->lblsz};
-  PyArrayObject *pImgs = (PyArrayObject*)(PyArray_SimpleNewFromData(4, idims, NPY_FLOAT, (void*)(pI)));
-  PyArrayObject *pLbls = (PyArrayObject*)(PyArray_SimpleNewFromData(2,ldims,NPY_FLOAT,(void*)(pL)));
-  
-  return Py_BuildValue("OO",pLbls,pImgs);
-  //  return PyArray_Return(pImgs);
-}
-
-////////////////////////////////////////////////////////////////////////////////
-static PyObject *
-pyblc_ldrnextbatchWithBufs(PyObject *self, PyObject *args) {
-  uint64_t hdl;
-  if (!PyArg_ParseTuple(args, "k",  &hdl))  
-    return NULL;
-
-  uint32_t index = blcldr_NextBatchWithBufs(hdl);                               // hdl identifies loader instance
-
-  return Py_BuildValue("k",index);
-  //  return PyArray_Return(pImgs);
-}
-
-static PyObject *
-pyblc_ldrfinalize(PyObject *self, PyObject *args) {
-  uint64_t rv;
-  if (!PyArg_ParseTuple(args, "k",  &rv))  
-    return NULL;
-  blcldr_Finalize(rv);
-  return Py_BuildValue("k", 1);
-}
+//static PyObject *
+//pyblc_ldrnextbatch(PyObject *self, PyObject *args) {
+//  uint64_t hdl;
+//  if (!PyArg_ParseTuple(args, "k",  &hdl))
+//    return NULL;
+//
+//  blcldr_batch *ptr= blcldr_NextBatch(hdl);                                   // hdl identifies loader instance
+//
+//  uint32_t *pL = blcldr_AccessLabels(ptr);
+//  float *pI = blcldr_AccessImgs(ptr);
+//
+//  npy_intp idims[4]={ptr->bsz,ptr->hght,ptr->wdth,ptr->chnls};
+//  npy_intp ldims[2]={ptr->bsz,ptr->lblsz};
+//  PyArrayObject *pImgs = (PyArrayObject*)(PyArray_SimpleNewFromData(4, idims, NPY_FLOAT, (void*)(pI)));
+//  PyArrayObject *pLbls = (PyArrayObject*)(PyArray_SimpleNewFromData(2,ldims,NPY_FLOAT,(void*)(pL)));
+//
+//  return Py_BuildValue("OO",pLbls,pImgs);
+//  //  return PyArray_Return(pImgs);
+//}
+//
+//////////////////////////////////////////////////////////////////////////////////
+//static PyObject *
+//pyblc_ldrnextbatchWithBufs(PyObject *self, PyObject *args) {
+//  uint64_t hdl;
+//  if (!PyArg_ParseTuple(args, "k",  &hdl))
+//    return NULL;
+//
+//  uint32_t index = blcldr_NextBatchWithBufs(hdl);                               // hdl identifies loader instance
+//
+//  return Py_BuildValue("k",index);
+//  //  return PyArray_Return(pImgs);
+//}
+//
+//static PyObject *
+//pyblc_ldrfinalize(PyObject *self, PyObject *args) {
+//  uint64_t rv;
+//  if (!PyArg_ParseTuple(args, "k",  &rv))
+//    return NULL;
+//  blcldr_Finalize(rv);
+//  return Py_BuildValue("k", 1);
+//}
   
 
 
@@ -1194,11 +1194,11 @@ pyblc_p2pWeiBcast(PyObject *self, PyObject *args) {
  * Set up the method table
  *******************************************************************************/
 static PyMethodDef PyblcMethods[] = {
-  {"ldrInit",pyblc_ldrinit,METH_VARARGS, "create a loader instance, returns handle"},
-  {"ldrInitWithBufs",pyblc_ldrinitWithBufs,METH_VARARGS, "create a loader instance using provided addresses, returns handle"},
-  {"ldrNextbatch",pyblc_ldrnextbatch,METH_VARARGS, "get next batch, returns np arrays of labels and tensors"},
-  {"ldrNextbatchWithBufs",pyblc_ldrnextbatchWithBufs,METH_VARARGS, "get next batch, returns np arrays of labels and tensors"},
-  {"ldrFinalize",pyblc_ldrfinalize,METH_VARARGS, "deconstructs loader instance"},
+//  {"ldrInit",pyblc_ldrinit,METH_VARARGS, "create a loader instance, returns handle"},
+//  {"ldrInitWithBufs",pyblc_ldrinitWithBufs,METH_VARARGS, "create a loader instance using provided addresses, returns handle"},
+//  {"ldrNextbatch",pyblc_ldrnextbatch,METH_VARARGS, "get next batch, returns np arrays of labels and tensors"},
+//  {"ldrNextbatchWithBufs",pyblc_ldrnextbatchWithBufs,METH_VARARGS, "get next batch, returns np arrays of labels and tensors"},
+//  {"ldrFinalize",pyblc_ldrfinalize,METH_VARARGS, "deconstructs loader instance"},
   {"sncQNranks",pyblc_sncQNranks,METH_VARARGS, "obtain number of ranks"},
   {"sncQRank",pyblc_sncQRank,METH_VARARGS, "obtain rank of process"},
   {"sncInitMPI",pyblc_sncInitMPI,METH_VARARGS, "Initialize MPI"},

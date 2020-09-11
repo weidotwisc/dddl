@@ -65,7 +65,7 @@ net = net.to(device)
 if device == 'cuda':
     if(args.syncmode == cfg.DPT): # weiz 2019-12-15, this is unique for different models
         net = torch.nn.DataParallel(net)
-    cudnn.benchmark = True
+    cudnn.benchmark = False
 
 
 

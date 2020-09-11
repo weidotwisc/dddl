@@ -26,17 +26,17 @@ fi
 
 # note dpn92, shufflenetg2 memory wont fit
 # senet18 converge to 10% preactresnet,  converge to 10%
-# declare -a models=("efficientnetb0" "vgg" "resnet"  
-# "googlenet" "mobilenet" "mobilenetv2" 
-# "densenet" "shufflenet" "resnext"
-# "preactresnet" "senet18")
-
-declare -a models=("vgg" "resnet"  
+declare -a models=("efficientnetb0" "vgg" "resnet"  
 "googlenet" "mobilenet" "mobilenetv2" 
 "densenet" "shufflenet" "resnext"
-"senet18")
+"preactresnet" "senet18")
 
-#declare -a models=("efficientnetb0")
+# declare -a models=("vgg" "resnet"  
+# "googlenet" "mobilenet" "mobilenetv2" 
+# "densenet" "shufflenet" "resnext"
+# "senet18")
+
+# declare -a models=("efficientnetb0")
 
 mkdir -p ${sync_name}
 pushd ${sync_name}
@@ -46,7 +46,7 @@ do
    echo "$i"
    mkdir -p ${i}
    pushd ${i}
-   ../../prepare.sh
+   ${DLCOMM_HOME}/pytorch/pytorch-cifar/prepare.sh
    cp ../../run.sh ./
    ./run.sh $i $sync_mode $bs
    popd

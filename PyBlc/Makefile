@@ -11,7 +11,7 @@ else
 	MPI_FLAGS="-lmpi"
 endif
 
-blc_sync_interf.o: blc_sync_interf.cpp blc_sync_interf.h
+
 all:
 	mpic++ -fPIC ${CFLAGS}  -I ${CUDA_HOME}/include -I ${DLCOMM_HOME}/include -I ${NCCL_HOME}/include -c blc_sync_interf.cpp
 
@@ -22,5 +22,6 @@ clean:
 	rm -f *.o libpyblc.so blcldr_cppinterf_t cvlt blcldr_cinterf_t Test_GatherDistrib Test_GatherDistrib2 Test_GatherDistrib3 blcldr_cintwithb_t blcsnc_cinterf_t
 	rm -rf build
 
+blc_sync_interf.o: blc_sync_interf.cpp blc_sync_interf.h
 
 

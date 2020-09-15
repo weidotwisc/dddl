@@ -644,8 +644,8 @@ print("sync_mode:", str(sync_mode))
 # 2020-04-01 by weiz so that batchN 
 cfg.batchN   = args.batchN # commented out 2020-04-01 
 if((args.batch%cfg.batchN!=0) or (args.batch<cfg.batchN)):
-    printf("args.batch should be a multiple of cfg.batchN")
-    syste.exit(-1)
+    print("args.batch should be a multiple of cfg.batchN")
+    sys.exit(-1)
 accumulation_steps = args.batch / cfg.batchN
 print("accumulation_steps : ", accumulation_steps)
     

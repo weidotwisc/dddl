@@ -1,0 +1,29 @@
+ninja_required_version = 1.3
+cxx = c++
+nvcc = /opt/share/cuda-9.1/x86_64/bin/nvcc
+
+cflags = -DTORCH_EXTENSION_NAME=blu -DTORCH_API_INCLUDE_EXTENSION_H -I/speech7/cuix1/testi/952/v08/b64.lr5e-4.ane10.specaug.switchout.adamW.warmup.5/warp_transducer/include -isystem /speech7/ztuske1/bin/venvs/anaconda.20190811/envs/pytorch.20200806/lib/python3.7/site-packages/torch/include -isystem /speech7/ztuske1/bin/venvs/anaconda.20190811/envs/pytorch.20200806/lib/python3.7/site-packages/torch/include/torch/csrc/api/include -isystem /speech7/ztuske1/bin/venvs/anaconda.20190811/envs/pytorch.20200806/lib/python3.7/site-packages/torch/include/TH -isystem /speech7/ztuske1/bin/venvs/anaconda.20190811/envs/pytorch.20200806/lib/python3.7/site-packages/torch/include/THC -isystem /opt/share/cuda-9.1/x86_64/include -isystem /speech7/ztuske1/bin/venvs/anaconda.20190811/envs/pytorch.20200806/include/python3.7m -D_GLIBCXX_USE_CXX11_ABI=0 -fPIC -std=c++14 -fopenmp
+post_cflags = 
+cuda_cflags = -DTORCH_EXTENSION_NAME=blu -DTORCH_API_INCLUDE_EXTENSION_H -I/speech7/cuix1/testi/952/v08/b64.lr5e-4.ane10.specaug.switchout.adamW.warmup.5/warp_transducer/include -isystem /speech7/ztuske1/bin/venvs/anaconda.20190811/envs/pytorch.20200806/lib/python3.7/site-packages/torch/include -isystem /speech7/ztuske1/bin/venvs/anaconda.20190811/envs/pytorch.20200806/lib/python3.7/site-packages/torch/include/torch/csrc/api/include -isystem /speech7/ztuske1/bin/venvs/anaconda.20190811/envs/pytorch.20200806/lib/python3.7/site-packages/torch/include/TH -isystem /speech7/ztuske1/bin/venvs/anaconda.20190811/envs/pytorch.20200806/lib/python3.7/site-packages/torch/include/THC -isystem /opt/share/cuda-9.1/x86_64/include -isystem /speech7/ztuske1/bin/venvs/anaconda.20190811/envs/pytorch.20200806/include/python3.7m -D_GLIBCXX_USE_CXX11_ABI=0 -D__CUDA_NO_HALF_OPERATORS__ -D__CUDA_NO_HALF_CONVERSIONS__ -D__CUDA_NO_HALF2_OPERATORS__ --expt-relaxed-constexpr -gencode=arch=compute_70,code=sm_70 --compiler-options '-fPIC' -std=c++14
+cuda_post_cflags = 
+ldflags = -shared -L/speech7/ztuske1/bin/venvs/anaconda.20190811/envs/pytorch.20200806/lib/python3.7/site-packages/torch/lib -lc10 -lc10_cuda -ltorch_cpu -ltorch_cuda -ltorch -ltorch_python -L/opt/share/cuda-9.1/x86_64/lib64 -lcudart
+
+rule compile
+  command = $cxx -MMD -MF $out.d $cflags -c $in -o $out $post_cflags
+  depfile = $out.d
+  deps = gcc
+
+rule cuda_compile
+  command = $nvcc $cuda_cflags -c $in -o $out $cuda_post_cflags
+
+rule link
+  command = $cxx $in $ldflags -o $out
+
+build binding.o: compile /speech7/cuix1/testi/952/v08/b64.lr5e-4.ane10.specaug.switchout.adamW.warmup.5/warp_transducer/src/binding.cpp
+build rnnt_entrypoint.cuda.o: cuda_compile /speech7/cuix1/testi/952/v08/b64.lr5e-4.ane10.specaug.switchout.adamW.warmup.5/warp_transducer/src/rnnt_entrypoint.cu
+build reduce.cuda.o: cuda_compile /speech7/cuix1/testi/952/v08/b64.lr5e-4.ane10.specaug.switchout.adamW.warmup.5/warp_transducer/src/reduce.cu
+
+build blu.so: link binding.o rnnt_entrypoint.cuda.o reduce.cuda.o
+
+default blu.so
+

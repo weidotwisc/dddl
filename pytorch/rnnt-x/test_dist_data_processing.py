@@ -17,7 +17,6 @@ import time
 from collections import OrderedDict
 import torch
 from torch.utils.data import DataLoader
-from speechdata import scramble
 from speechdata import SubsetSequentialSampler
 from speechdata import SpeechHDF5Dataset
 from torch.autograd import Variable
@@ -38,10 +37,12 @@ def get_dddl_data_loader(data_file_name, rank, world_size):
     trnD = SpeechHDF5Dataset(data_file_name)
     # step 2 get idx list
     num_of_samples=len(trnD)
-    print("num_of_samples ", num_of_samples)
     my_idx_list = get_dddl_data_sampler_idxlist(num_of_samples, rank, world_size)
     # step 3 get sampler
     #print(my_idx_list)
+    if(dddl.rank==0):
+        print(data_file_name)
+        print("rank {0} num_of_samples {1} len(idx_list) {2}".format(dddl.rank, num_of_samples, len(my_idx_list)))
     trnS = SubsetSequentialSampler(my_idx_list)
     # step 4 get data loader
     #trnLoader = DataLoader(trnD,batch_size=cfg.batchN,sampler=trnS,num_workers=3,pin_memory=True)
@@ -139,7 +140,7 @@ def train_one_epoch(args):
     trainData = os.path.join(args.data_path,cfg.trainData)  
     partL = list(range(args.partN))
     #random.shuffle(partL)
-    partL = [0]
+    #partL = [0]
     for partX in partL:
         #ctrainData = cache.cache(trainData+'.'+str(partX))
         #trnD = SpeechHDF5Dataset(ctrainData)
@@ -147,7 +148,8 @@ def train_one_epoch(args):
         #trnLoader = DataLoader(trnD,batch_size=cfg.batchN,shuffle=False,num_workers=4,pin_memory=False,collate_fn=collate,sampler=trnS)
         trnLoader = get_dddl_data_loader(trainData+'.'+str(partX), dddl.rank, dddl.Nranks)
         trnLoss = epoch(trnLoader, args)
-        print('epoch= %d part= %d train= %f' % (args.itr, partX, trnLoss))
+        if(dddl.rank == 0):
+            print('epoch= %d part= %d train= %f' % (args.itr, partX, trnLoss))
         #cache.cleanup()
 
 def get_parser():
@@ -192,8 +194,8 @@ def main(args=None):
     args = parser.parse_args(args)
     dddl.init(args.sync_mode)
     train_one_epoch(args)
-    train_one_epoch(args)
-    train_one_epoch(args)
+    #train_one_epoch(args)
+    #train_one_epoch(args)
     dddl.finalize()
 
 if __name__ == '__main__':

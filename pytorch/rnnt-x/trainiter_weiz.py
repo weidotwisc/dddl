@@ -26,6 +26,7 @@ import torch.optim as optim
 import model_rnnt
 
 import dddl
+import traceback
 
 # weiz 2020-10-05 define globals
 args=None

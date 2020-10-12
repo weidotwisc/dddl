@@ -13,7 +13,6 @@ import time
 from collections import OrderedDict
 import torch
 from torch.utils.data import DataLoader
-from speechdata import scramble
 from speechdata import SubsetSequentialSampler
 from speechdata import SpeechHDF5Dataset
 from torch.autograd import Variable

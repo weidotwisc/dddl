@@ -166,6 +166,13 @@ def init_optimizer():
 trainData = os.path.join(args.data_path,cfg.trainData)
 heldData = os.path.join(args.data_path,cfg.heldData)
 
+def init_pyt():
+    arrange_cfg()
+    create_params_dirs()
+    arrange_loggers()
+    init_model()
+    init_optimizer()
+
 def collate(batch):
     batchN = len(batch)
     max_len = max([batch[i][0].shape[0] for i in range(batchN)]) # bc of random offsets
@@ -293,7 +300,7 @@ def splitTrain():
 #     return totLoss/count
 
 def epoch(optimizer,source):
-    print("weiz aboult to start epoch training")
+    print("weiz about to start epoch training")
     rnn.train()
     totLoss = 0.0
     count = 0.0
@@ -364,51 +371,131 @@ def epoch(optimizer,source):
 
 
 
-
-
-
-
-for itr in range(args.startitr, args.enditr):
-
-    # set the seed for reproducibility
-    torch.manual_seed(itr)
-    random.seed(itr)
-    if torch.cuda.is_available():
-        torch.cuda.manual_seed(itr)
-
-    # anneal after some epochs
-    optimizer.param_groups[0]['lr'] = lrpath[itr]
-
+def train_one_epoch():
+    global g_adpsgd_finished_flag
     # train model
-    logger.debug('Starting epoch %d' % (itr))
+    logger.debug('Starting epoch %d' % (args.itr))
 
+   
+    # weiz 2020-07-20     
     partL = list(range(args.partN))
     random.shuffle(partL)
     for partX in partL:
+        #if partX in [19]: # skip problematic parts
+        #    continue
+        # training data
         logger.debug('Setting up training data access for '+str(partX))
-        cache = tmpcache.TmpCache()
-        ctrainData = cache.cache(trainData+'.'+str(partX))
-        trnD = SpeechHDF5Dataset(ctrainData)
-        splitTrain()
-        dist.barrier()
-        partFile = os.path.join(cfg.paramDir,'part.%d'%(args.rank))
-        trnD = SpeechHDF5Dataset(ctrainData,partFile)
-        indexL = [i for i in range(len(trnD))]
-        trnS = SubsetSequentialSampler(indexL)
-        trnN = len(trnS)
-        logger.debug('Part %d rank %d |trn|= %d' % (partX,args.rank,trnN))
-        trnLoader = DataLoader(trnD,batch_size=cfg.batchN,shuffle=False,num_workers=0,pin_memory=False,collate_fn=collate,sampler=trnS)
+        # ONLY FOR DEBUGGING !!!
+        # weiz 2020-07-06 data loader
+        # don't cache data in /tmp for speed -- class cleans up on exit
+        trainData = os.path.join(args.data_path,cfg.trainData)
+        heldData = os.path.join(args.data_path,cfg.heldData)
+        if(dddl.DDP == args.sync_mode):
+            cache = tmpcache.TmpCache()
+            ctrainData = cache.cache(trainData+'.'+str(partX))
+            trnD = SpeechHDF5Dataset(ctrainData)
+            trnS = torch.utils.data.distributed.DistributedSampler(trnD,args.world_size,args.rank,shuffle=False)
+            trnLoader = DataLoader(trnD,batch_size=cfg.batchN,shuffle=False,num_workers=4,pin_memory=False,collate_fn=collate,sampler=trnS)
+        elif(dddl.SINGLE == args.sync_mode):
+            trnS = None
+            trnLoader = DataLoader(trnD,batch_size=cfg.batchN,shuffle=False,num_workers=4,pin_memory=False,collate_fn=collate,sampler=trnS)
+        else:
+            print("get dataloader for pyblc")
+            trnLoader = get_dddl_data_loader(trainData+'.'+str(partX), dddl.rank, dddl.Nranks)
+        #sys.exit(-1)
+    
         trnLoss = epoch(optimizer,trnLoader)
-        logger.info('epoch= %d part= %d train= %f lr= %f' % (itr, partX, trnLoss, optimizer.param_groups[0]['lr']))
-        cache.cleanup()
-
-    if args.rank == 0:
+        if(g_adpsgd_finished_flag == True):
+            break;
+        logger.info('epoch= %d part= %d train= %f' % (args.itr, partX, trnLoss))
+        if(dddl.DDP == args.sync_mode):
+            cache.cleanup()
+    if dddl.rank == 0:
         # save parameters
-        logger.info('Saving %s'%(os.path.join(cfg.paramDir,'%d.rnn'%(itr+1))))
-        torch.save(rnn.state_dict(), os.path.join(cfg.paramDir,'%d.rnn'%(itr+1)))
-        logger.info('Saving %s'%(os.path.join(cfg.paramDir,'%d.opt'%(itr+1))))
-        torch.save(optimizer.state_dict(), os.path.join(cfg.paramDir,'%d.opt'%(itr+1)))
+        logger.info('rank %d Saving %s'%(dddl.rank, os.path.join(cfg.paramDir,'%d.rnn'%(args.itr+1))))
+        torch.save(rnn.state_dict(), os.path.join(cfg.paramDir,'%d.rnn'%(args.itr+1)))
+        logger.info('rank %d Saving %s'%(dddl.rank, os.path.join(cfg.paramDir,'%d.opt'%(args.itr+1))))
+        torch.save(optimizer.state_dict(), os.path.join(cfg.paramDir,'%d.opt'%(args.itr+1)))
+        #os.remove('init0')
+    else:
+        pass
+        #time.sleep(5) # weiz 2020-07-28 don't know why it crashes towards the very end yet    
+    # weiz 2020-07-06
+    if(dddl.DDP == args.sync_mode):
+        dist.destroy_process_group()
 
 
-print('deinitialize the group')
-dist.destroy_process_group()
+
+
+# for itr in range(args.startitr, args.enditr):
+# 
+#     # set the seed for reproducibility
+#     torch.manual_seed(itr)
+#     random.seed(itr)
+#     if torch.cuda.is_available():
+#         torch.cuda.manual_seed(itr)
+# 
+#     # anneal after some epochs
+#     optimizer.param_groups[0]['lr'] = lrpath[itr]
+# 
+#     # train model
+#     logger.debug('Starting epoch %d' % (itr))
+# 
+#     partL = list(range(args.partN))
+#     random.shuffle(partL)
+#     for partX in partL:
+#         logger.debug('Setting up training data access for '+str(partX))
+#         cache = tmpcache.TmpCache()
+#         ctrainData = cache.cache(trainData+'.'+str(partX))
+#         trnD = SpeechHDF5Dataset(ctrainData)
+#         splitTrain()
+#         dist.barrier()
+#         partFile = os.path.join(cfg.paramDir,'part.%d'%(args.rank))
+#         trnD = SpeechHDF5Dataset(ctrainData,partFile)
+#         indexL = [i for i in range(len(trnD))]
+#         trnS = SubsetSequentialSampler(indexL)
+#         trnN = len(trnS)
+#         logger.debug('Part %d rank %d |trn|= %d' % (partX,args.rank,trnN))
+#         trnLoader = DataLoader(trnD,batch_size=cfg.batchN,shuffle=False,num_workers=0,pin_memory=False,collate_fn=collate,sampler=trnS)
+#         trnLoss = epoch(optimizer,trnLoader)
+#         logger.info('epoch= %d part= %d train= %f lr= %f' % (itr, partX, trnLoss, optimizer.param_groups[0]['lr']))
+#         cache.cleanup()
+# 
+#     if args.rank == 0:
+#         # save parameters
+#         logger.info('Saving %s'%(os.path.join(cfg.paramDir,'%d.rnn'%(itr+1))))
+#         torch.save(rnn.state_dict(), os.path.join(cfg.paramDir,'%d.rnn'%(itr+1)))
+#         logger.info('Saving %s'%(os.path.join(cfg.paramDir,'%d.opt'%(itr+1))))
+#         torch.save(optimizer.state_dict(), os.path.join(cfg.paramDir,'%d.opt'%(itr+1)))
+
+def main():
+    global g_adpsgd_finished_flag  
+    # step 1 parse
+    parse()
+    
+    # step 2 init dddl
+    rank_seed_mapping = lambda x:args.itr # weiz added on 2020-07-30, so that all learners use the same seed
+    dddl.init(args.sync_mode, rank_seed_mapping)
+    
+    # step 3 init models and datasets
+    init_pyt()
+    dddl.flatten_and_bcast(rnn)
+    start_t = time.perf_counter()
+    # step 4 train
+    if(dddl.ADPSGD == args.sync_mode):
+        dddl.adpsgd_setup(1227424, args.batch, 1) # weiz 2020-08-29, so that we can test speedup and use smaller partN
+        while(g_adpsgd_finished_flag == False):
+            train_one_epoch()
+    else:
+        train_one_epoch()
+    end_t = time.perf_counter()
+    if(dddl.rank==0):
+        print("total time(sec): ", end_t-start_t)
+    # step 5 finalize
+    dddl.finalize()
+
+if __name__ == '__main__':
+    main()
+
+
+

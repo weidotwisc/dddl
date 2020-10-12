@@ -84,7 +84,7 @@ def get_parser():
 #     parser.add_argument('--factor',default=math.sqrt(0.5),type=float,
 #                     help='annealing factor')
 #     parser.add_argument('--init_blstm',type=str,default=None,help='Pre-trained RNN-T')
-    args = parser.parse_args()
+    return parser
     
 def parse():
     global args

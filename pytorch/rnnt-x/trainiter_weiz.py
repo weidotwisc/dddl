@@ -351,6 +351,7 @@ def get_dddl_data_loader(data_file_name, rank, world_size):
     trnLoader = DataLoader(trnD,batch_size=cfg.batchN,num_workers=3,pin_memory=True,collate_fn=collate,sampler=trnS)
     return trnLoader
 
+g_adpsgd_finished_flag = False
 def epoch(optimizer,source):
     print("weiz about to start epoch training")
     rnn.train()

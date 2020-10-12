@@ -268,7 +268,7 @@ def loss(source):
 
 g_adpsgd_finished_flag = False
 def epoch(optimizer,source):
-    print("weiz aboult to start epoch traiing")
+    print("weiz about to start epoch traiing")
     rnn.train()
     totLoss = 0.0
     count = 0.0

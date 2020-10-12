@@ -153,7 +153,11 @@ def init_optimizer():
         ckpt = args.itr
         logger.info('Loading %s'%(os.path.join(cfg.paramDir,'%d.opt'%(ckpt))))
         optimizer.load_state_dict(torch.load(os.path.join(cfg.paramDir,'%d.opt'%(ckpt))))
+        
+    # weiz 2020-10-11, make sure our optimizer is using the right learning rate    
+    optimizer.param_groups[0]['lr']=lrpath[args.iter]
 
+    logger.debug('real_lr %f at epoch %d' %(optimizer.param_groups[0]['lr'], args.itr))
     # weiz 2020-10-05 don't use learning rate annealing 
 #     if args.itr >= args.anneal:
 #         optimizer.param_groups[0]['lr'] *= args.factor
@@ -163,8 +167,8 @@ def init_optimizer():
 
     
 # don't cache data in /tmp for speed -- class cleans up on exit
-trainData = os.path.join(args.data_path,cfg.trainData)
-heldData = os.path.join(args.data_path,cfg.heldData)
+# trainData = os.path.join(args.data_path,cfg.trainData)
+# heldData = os.path.join(args.data_path,cfg.heldData)
 
 def init_pyt():
     arrange_cfg()
@@ -241,18 +245,18 @@ def loss(source):
 
 
 
-def splitTrain():
-    offset = random.randint(0,cfg.batchN*args.world_size)
-    print(offset)
-    if args.rank == 0:
-        nlen = (len(trnD)-offset) - (len(trnD)-offset) % args.world_size
-        indexL = [i for i in range(0,nlen)]
-        for i in range(args.world_size):
-            partFile = os.path.join(cfg.paramDir,'part.%d'%(i))
-            with open(partFile,'wb') as partF:
-                subuttL = [ trnD.uttL[i+offset] for i in indexL[i::args.world_size]]
-                pickle.dump(subuttL,partF,pickle.HIGHEST_PROTOCOL)
-    return
+# def splitTrain():
+#     offset = random.randint(0,cfg.batchN*args.world_size)
+#     print(offset)
+#     if args.rank == 0:
+#         nlen = (len(trnD)-offset) - (len(trnD)-offset) % args.world_size
+#         indexL = [i for i in range(0,nlen)]
+#         for i in range(args.world_size):
+#             partFile = os.path.join(cfg.paramDir,'part.%d'%(i))
+#             with open(partFile,'wb') as partF:
+#                 subuttL = [ trnD.uttL[i+offset] for i in indexL[i::args.world_size]]
+#                 pickle.dump(subuttL,partF,pickle.HIGHEST_PROTOCOL)
+#     return
 
 # def epoch(optimizer,source):
 #     rnn.train()
@@ -398,6 +402,10 @@ def train_one_epoch():
             trnLoader = DataLoader(trnD,batch_size=cfg.batchN,shuffle=False,num_workers=4,pin_memory=False,collate_fn=collate,sampler=trnS)
         elif(dddl.SINGLE == args.sync_mode):
             trnS = None
+            # weiz 2020-10-11,  in rnnt branch, i seem have forgotten defining trnD for the single learner case
+            cache = tmpcache.TmpCache()
+            ctrainData = cache.cache(trainData+'.'+str(partX))
+            trnD = SpeechHDF5Dataset(ctrainData)
             trnLoader = DataLoader(trnD,batch_size=cfg.batchN,shuffle=False,num_workers=4,pin_memory=False,collate_fn=collate,sampler=trnS)
         else:
             print("get dataloader for pyblc")

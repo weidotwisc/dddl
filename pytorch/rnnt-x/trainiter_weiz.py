@@ -26,7 +26,7 @@ import torch.optim as optim
 import model_rnnt
 
 import dddl
-import weiz_dataloader # weiz 2020-07-28
+
 # weiz 2020-10-05 define globals
 args=None
 logger=None
@@ -327,6 +327,29 @@ def loss(source):
 #         except:
 #             print('CUDA Error, skipping batch', maxlen, max_lablen, n_sub)
 #     return totLoss/count
+
+# weiz 2020-10-11, for some reason, on f48's python, it doesn't like me to define these two functions in a seperate file
+def get_dddl_data_sampler_idxlist(num_of_samples, rank, world_size):
+    num_of_samples_round_up_per_learner = num_of_samples // world_size + 1
+    my_idx_list = [(i*world_size+rank)%num_of_samples for i in range(num_of_samples_round_up_per_learner)]
+    return my_idx_list
+
+def get_dddl_data_loader(data_file_name, rank, world_size):
+    # step 1 get dataset
+    print(data_file_name)
+    trnD = SpeechHDF5Dataset(data_file_name)
+    # step 2 get idx list
+    num_of_samples=len(trnD)
+    print("num_of_samples ", num_of_samples)
+    my_idx_list = get_dddl_data_sampler_idxlist(num_of_samples, rank, world_size)
+    # step 3 get sampler
+    #print(my_idx_list)
+    trnS = SubsetSequentialSampler(my_idx_list)
+    # step 4 get data loader
+    #trnLoader = DataLoader(trnD,batch_size=cfg.batchN,sampler=trnS,num_workers=3,pin_memory=True)
+    #trnLoader = DataLoader(trnD,batch_size=cfg.batchN,shuffle=False,num_workers=4,pin_memory=False,collate_fn=collate,sampler=trnS)
+    trnLoader = DataLoader(trnD,batch_size=cfg.batchN,num_workers=3,pin_memory=True,collate_fn=collate,sampler=trnS)
+    return trnLoader
 
 def epoch(optimizer,source):
     print("weiz about to start epoch training")

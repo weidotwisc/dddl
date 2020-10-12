@@ -25,6 +25,8 @@ import torch.nn as nn
 import torch.optim as optim
 import model_rnnt
 
+import dddl
+
 # weiz 2020-10-05 define globals
 args=None
 logger=None

@@ -38,8 +38,7 @@ lrpath = [0.00005, 0.0001, 0.00015, 0.0002, 0.00025, 0.0003, 0.00035, 0.0004, 0.
 # handle command-line arguments
 def get_parser():
     parser = argparse.ArgumentParser(__doc__)
-    parser.add_argument('--startitr',default=0,type=int,help='iteration')
-    parser.add_argument('--enditr',default=0,type=int,help='iteration')
+    parser.add_argument('--itr',default=0,type=int,help='iteration')
     parser.add_argument('--rank',default=0,type=int,help='rank')
     parser.add_argument('--world_size',default=1,type=int,help='world_size')
     parser.add_argument('--batch',default=cfg.batchN,type=int,help='batch size')
@@ -51,7 +50,7 @@ def get_parser():
     parser.add_argument('--log',default='INFO',type=str,help='logging level')
     parser.add_argument('--data_path',type=str)
     parser.add_argument('--param_path',type=str)
-    parser.add_argument('--partN',default=30,type=int,
+    parser.add_argument('--partN',default=10,type=int,
                     help='number of parts')
     parser.add_argument('--rand_batch',dest='rand_batch',action='store_true',help='randomize batch order')
     parser.add_argument('--anneal',default=10,type=int,
@@ -59,6 +58,30 @@ def get_parser():
     parser.add_argument('--factor',default=math.sqrt(0.5),type=float,
                     help='annealing factor')
     parser.add_argument('--init_blstm',type=str,default=None,help='Pre-trained RNN-T')
+    #  weiz 2020-07-02 start working on rnn-t, add sync mode, -1 is Distributed Data Parallel
+    parser.add_argument('--sync_mode', type=int , default =dddl.DDP, help='-1:DDP;0:single;1:SYNC;2:dpsgd_adv;3:adpsgd')
+    parser.add_argument('--max_prod', type=int, default=cfg.max_prod, help='knobs to decrease memory footprint')
+    
+    
+#     parser.add_argument('--rank',default=0,type=int,help='rank')
+#     parser.add_argument('--world_size',default=1,type=int,help='world_size')
+#     parser.add_argument('--batch',default=cfg.batchN,type=int,help='batch size')
+#     parser.add_argument('--lr',default=cfg.lr,type=float,help='initial learning rate')
+#     parser.add_argument('--dropout',default=cfg.dropout,type=float,help='dropout rate')
+#     parser.add_argument('--emb_dropout',default=cfg.emb_dropout,type=float,help='embedding dropout rate')
+#     parser.add_argument('--wdropout',default=cfg.wdropout,type=float,help='weight dropout rate')
+#     parser.add_argument('--momentum',default=cfg.momentum,type=float,help='momentum')
+#     parser.add_argument('--log',default='INFO',type=str,help='logging level')
+#     parser.add_argument('--data_path',type=str)
+#     parser.add_argument('--param_path',type=str)
+#     parser.add_argument('--partN',default=30,type=int,
+#                     help='number of parts')
+#     parser.add_argument('--rand_batch',dest='rand_batch',action='store_true',help='randomize batch order')
+#     parser.add_argument('--anneal',default=10,type=int,
+#                     help='Iteration to begin annealing')
+#     parser.add_argument('--factor',default=math.sqrt(0.5),type=float,
+#                     help='annealing factor')
+#     parser.add_argument('--init_blstm',type=str,default=None,help='Pre-trained RNN-T')
     args = parser.parse_args()
     
 def parse():

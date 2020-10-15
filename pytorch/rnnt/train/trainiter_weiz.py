@@ -322,6 +322,7 @@ def epoch(optimizer,source):
             print("optimizer.step() done")
             # weiz 2020-07-06 push weights after weights update
             dddl.push_weights(rnn)
+            torch.cuda.empty_cache() # weiz 2020-10-15 reduce memory footprint
             # weiz end 2020-07-06 push weights after weights update
             count += torch.sum(fea_sizes.data).data.item() # to be comparable with subsampling loss
             logger.debug('batch %d, batchsize %d, n_sub %d, maxlen %d, loss %.2f' % (batch,batchsize,n_sub,maxlen,totLoss/count))

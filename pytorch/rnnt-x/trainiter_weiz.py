@@ -349,7 +349,7 @@ def get_dddl_data_loader(data_file_name, rank, world_size):
     # step 4 get data loader
     #trnLoader = DataLoader(trnD,batch_size=cfg.batchN,sampler=trnS,num_workers=3,pin_memory=True)
     #trnLoader = DataLoader(trnD,batch_size=cfg.batchN,shuffle=False,num_workers=4,pin_memory=False,collate_fn=collate,sampler=trnS)
-    trnLoader = DataLoader(trnD,batch_size=cfg.batchN,num_workers=3,pin_memory=True,collate_fn=collate,sampler=trnS)
+    trnLoader = DataLoader(trnD,batch_size=cfg.batchN,num_workers=0,pin_memory=True,collate_fn=collate,sampler=trnS) # weiz 2020-10-14, set num_workers=0, otherwise hangs ... weird, per xiaodong, George's can set over 0 bug hangs in ddp, his doesnt hang but has to be 0
     return trnLoader
 
 g_adpsgd_finished_flag = False

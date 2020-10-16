@@ -11,7 +11,7 @@ rnnDepth_pr     = 1
 rnnHid_pr       = 1024
 bidir_pr        = False
 projDim_joint   = 256
-outDim          = 42 
+outDim          = 46
 initscale       = 1
 
 batchN          = 15 

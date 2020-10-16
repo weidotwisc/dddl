@@ -3,7 +3,7 @@ then
     echo "ENV DLCOMM_HOME must be set"
     exit 1
 fi
-cp ${DLCOMM_HOME}/pytorch/rnnt-x/*.py ./
+yes | cp ${DLCOMM_HOME}/pytorch/rnnt-x/*.py ./
 cp -r ${DLCOMM_HOME}/pytorch/rnnt-x/warp_transducer ./
 mkdir -p data
 ln -s /mnt/nfs/d3nvme0/userhomes/weiz/data/rnnt-swb300/0.rnn ./

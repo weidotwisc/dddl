@@ -168,7 +168,7 @@ def init_optimizer():
     # initialize the optimizer and loss, with annealing
     logger.debug('Initializing optimizer')
     # weiz 2020-10-05, use a fixed learning rate schedule
-    cfg.lr = lrpath[args.itr]
+    cfg.lr = lrpath[args.itr] / (args.batch) # weiz 2020-10-22, decrease learning rate by args.batch to match with Xiaodong's recipe
     # weiz 2020-10-05, use AdamW optimizer
 #     optimizer = optim.SGD(rnn.parameters(),cfg.lr,cfg.momentum,
 #                           cfg.dampening,cfg.weight_decay,cfg.nesterov)
@@ -181,7 +181,7 @@ def init_optimizer():
         optimizer.load_state_dict(torch.load(os.path.join(cfg.paramDir,'%d.opt'%(ckpt))))
         
     # weiz 2020-10-11, make sure our optimizer is using the right learning rate    
-    optimizer.param_groups[0]['lr']=lrpath[args.itr]
+    optimizer.param_groups[0]['lr']=lrpath[args.itr]/(args.batch) # weiz 2020-10-22, decrease learning rate by args.batch to match with Xiaodong's recipe
 
     logger.debug('real_lr %f at epoch %d' %(optimizer.param_groups[0]['lr'], args.itr))
     # weiz 2020-10-05 don't use learning rate annealing 

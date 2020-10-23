@@ -183,7 +183,7 @@ def init_optimizer():
     # weiz 2020-10-11, make sure our optimizer is using the right learning rate    
     optimizer.param_groups[0]['lr']=lrpath[args.itr]/(args.batch) # weiz 2020-10-22, decrease learning rate by args.batch to match with Xiaodong's recipe
 
-    logger.debug('real_lr %f at epoch %d' %(optimizer.param_groups[0]['lr'], args.itr))
+    logger.debug('real_lr %.10f at epoch %d' %(optimizer.param_groups[0]['lr'], args.itr))
     # weiz 2020-10-05 don't use learning rate annealing 
 #     if args.itr >= args.anneal:
 #         optimizer.param_groups[0]['lr'] *= args.factor

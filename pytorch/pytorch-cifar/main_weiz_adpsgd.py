@@ -9,6 +9,7 @@ import torchvision
 import torchvision.transforms as transforms
 
 import os
+import sys
 import time
 import argparse
 from models import *
@@ -39,7 +40,7 @@ def get_parser():
     parser.add_argument('--resume', '-r', action='store_true', help='resume from checkpoint')
     parser.add_argument('--start_epoch', default=0, help='from which epoch to restart') # weiz 2020-04-26 only assigned when resume is true
     ## weiz 2019-12-09 starts to add stuff
-    parser.add_argument('--syncmode', type=int, help='0:single;1:DataParallelTable;2:SYNC;3:dpsgd_adv;4:adpsgd;5:sync_mpi')
+    parser.add_argument('--syncmode', type=int, default=0, help='0:single;1:DataParallelTable;2:SYNC;3:dpsgd_adv;4:adpsgd;5:sync_mpi')
     parser.add_argument('--epochs', default=320, type=int,help='epochs')
     parser.add_argument('--bs', default=128, type=int, help='batch size per gpu')
     ## weiz 2019-12-09
@@ -58,6 +59,7 @@ def get_parser():
     parser.add_argument('--ckpt_dir_path', default="./ckpts", help="checkpoints dir") # weiz 2020-04-26
     parser.add_argument('--noise', default=0, type=float, help='add noise, it is the standard deviation of the normal distribution')
     # end of weiz 2020-01-09, add differential privacy
+    parser.add_argument('--solver', default='sgd', type=str, help="sgd|adagrad|adam|adamw") # weiz, 2020-11-08
     return parser
 def parse():
     global args
@@ -97,7 +99,18 @@ def init_model_optimizer():
     
     # Optimizers
     criterion = nn.CrossEntropyLoss()
-    optimizer = optim.SGD(net.parameters(), lr=args.lr, momentum=0.9, weight_decay=5e-4)
+    if(args.solver == 'sgd'):
+        optimizer = optim.SGD(net.parameters(), lr=args.lr, momentum=0.9, weight_decay=5e-4)
+    elif(args.solver == 'adagrad'):
+         optimizer = optim.Adagrad(net.parameters(), lr=args.lr)
+    elif(args.solver == 'adam'):
+        optimizer = optim.Adam(net.parameters(), lr=args.lr)
+    elif(args.solver == 'adamw'):
+        optimizer = optim.AdamW(rnn.parameters(),cfg.lr)
+    else:
+        print("Unsupported optimizer ", args.solver)
+        sys.exit(-1)
+    
     if args.resume:
         start_epoch = int(args.start_epoch) # weiz 2020-04-26  i don't know why  i need int here
         ckpt.load_a_ckpt(net, optimizer, start_epoch, dddl.rank, args.ckpt_dir_path)
@@ -184,10 +197,10 @@ def train():
             print("train %3d epochs time: %4.2f sec" % (dddl.Nranks, t2-t1))
             print("test time: %4.2f sec" % (t3-t2))
         
-        if(dddl.rank==0 and dddl.Nranks > 1):
+        if(dddl.rank==0 and dddl.Nranks > 1 and False): # weiz 2020-11-08, dont checkpoint
             ckpt.save_a_ckpt(net, optimizer, epoch+1, dddl.rank,args.ckpt_dir_path)
         
-    if(dddl.rank==0 and dddl.Nranks==1):
+    if(dddl.rank==0 and dddl.Nranks==1 and False): # weiz 2020-11-08, don't checkpoint
         ckpt.save_a_ckpt(net, optimizer, epoch+1, dddl.rank,args.ckpt_dir_path)
 
  

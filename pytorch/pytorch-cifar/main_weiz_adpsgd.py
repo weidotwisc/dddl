@@ -106,7 +106,7 @@ def init_model_optimizer():
     elif(args.solver == 'adam'):
         optimizer = optim.Adam(net.parameters(), lr=args.lr)
     elif(args.solver == 'adamw'):
-        optimizer = optim.AdamW(rnn.parameters(),cfg.lr)
+        optimizer = optim.AdamW(net.parameters(),lr=args.lr)
     else:
         print("Unsupported optimizer ", args.solver)
         sys.exit(-1)

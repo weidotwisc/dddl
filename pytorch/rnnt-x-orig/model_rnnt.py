@@ -100,7 +100,7 @@ class RNNTModel(nn.Module):
         self.clipN = 0
         self.batch_size = batch_size
         self.init_weights(initscale)
-        self.criterion = RNNTLoss(blank=0,reduction='sum')
+        self.criterion = RNNTLoss(blank=0,reduction='mean') # weiz 2020-11-17, from now on, we stick with mean loss
         return
 
     def init_weights(self,initscale):

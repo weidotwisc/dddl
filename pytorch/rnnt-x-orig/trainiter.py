@@ -48,11 +48,17 @@ parser.add_argument('--anneal',default=10,type=int,
 parser.add_argument('--factor',default=math.sqrt(0.5),type=float,
                     help='annealing factor')
 parser.add_argument('--init_blstm',type=str,default=None,help='Pre-trained RNN-T')
+parser.add_argument('--lr_ratio', type=float, default=1.0, help='scaling factor for learning rate') # weiz 2020-11-17
 args = parser.parse_args()
 
 lrpath = [0.00005, 0.0001, 0.00015, 0.0002, 0.00025, 0.0003, 0.00035, 0.0004, 0.00045, 0.0005, 0.0005, 0.0005, 0.0005, 0.0005, 0.0005, 0.00035, 0.00025, 0.00018, 0.00013, 0.00009, 0.00006, 0.00004, 0.00003, 0.00002, 0.000015, 0.00001, 0.000007, 0.000005, 0.000003, 0.000002 ]
+lrpath_new = [i*args.lr_ratio for i in lrpath]
+lrpath = lrpath_new # weiz 2020-11-17 add lr path scaling
 # initialize the process group
-dist.init_process_group(backend='nccl',init_method='file:/speech7/cuix1/testi/952/v08/b64.lr5e-4.ane10.specaug.switchout.adamW.warmup.5/init0',world_size=args.world_size,rank=args.rank)
+if(args.world_size > 1):
+    cur_path= os.getcwd()
+    init_path = cur_path +"/init0"
+    dist.init_process_group(backend='nccl',init_method=init_path,world_size=args.world_size,rank=args.rank)
 
 # configuration modifier
 cfg.batchN   = args.batch
@@ -144,8 +150,10 @@ def splitTrain():
     return
 
 # synchronize and normalize gradients
+# weiz 2020-11-17, only when args.world_size > 1 synchronizedGrad is called
 def synchronizeGrad(gradN,rnn):
-    dist.all_reduce(gradN,op=dist.ReduceOp.SUM)
+    assert args.world_size > 1
+    dist.all_reduce(gradN,op=dist.ReduceOp.SUM) 
     flatvec = []
     for layer in rnn.parameters():
         if layer.grad is None:
@@ -154,9 +162,8 @@ def synchronizeGrad(gradN,rnn):
             param = layer.grad.data.view(-1)
             flatvec.append(param)
     flatparams = torch.cat(flatvec, 0)
-    flatparams.cpu()
+    flatparams.cuda() # weiz 2020-11-17, fix it , it used to be .cpu()
     dist.all_reduce(flatparams,op=dist.ReduceOp.SUM)
-    flatparams.cuda() 
     offset = 0
     for layer in rnn.parameters():
         if layer.grad is None:
@@ -165,7 +172,7 @@ def synchronizeGrad(gradN,rnn):
             numel = layer.numel()
             layer.grad.data = flatparams[offset:offset+numel].view_as(layer.grad.data)
             offset += numel
-            layer.grad.data.div_(args.batch*args.world_size)
+            #layer.grad.data.div_(args.batch*args.world_size) # weiz 2020-11-17, now that we stick to "mean", we don't divide batch size
     return
 
 def loss(source):
@@ -219,7 +226,8 @@ def epoch(optimizer,source):
                 loss.backward()
                 currLoss[0] += loss.data.item()
             currLoss[1] += torch.sum(fea_sizes.data).data.item() # to be comparable with subsampling loss
-            synchronizeGrad(currLoss,rnn)
+            if(args.world_size > 1): # weiz 2020-11-17, only when we use multi-learner we use synchronizeGrad
+                synchronizeGrad(currLoss,rnn)
             total_norm = nn.utils.clip_grad_norm(rnn.parameters(), cfg.clip)
             optimizer.step()
             totLoss += currLoss[0]
@@ -289,7 +297,8 @@ for itr in range(args.startitr, args.enditr):
         ctrainData = cache.cache(trainData+'.'+str(partX))
         trnD = SpeechHDF5Dataset(ctrainData)
         splitTrain()
-        dist.barrier()
+        if(args.world_size > 1):
+            dist.barrier()
         partFile = os.path.join(cfg.paramDir,'part.%d'%(args.rank))
         trnD = SpeechHDF5Dataset(ctrainData,partFile)
         indexL = [i for i in range(len(trnD))]
@@ -309,5 +318,6 @@ for itr in range(args.startitr, args.enditr):
         torch.save(optimizer.state_dict(), os.path.join(cfg.paramDir,'%d.opt'%(itr+1)))
 
 
-print('deinitialize the group')
-dist.destroy_process_group()
+if(args.world_size > 1):
+    print('deinitialize the group')
+    dist.destroy_process_group()

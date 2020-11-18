@@ -232,7 +232,7 @@ def epoch(optimizer,source):
             optimizer.step()
             totLoss += currLoss[0]
             count += currLoss[1]
-            logger.debug('batch %d, batchsize %d, n_sub %d, maxlen %d, loss %.2f' % (batch,batchsize,n_sub,maxlen,totLoss/count))
+            logger.debug('batch %d, batchsize %d, n_sub %d, maxlen %d, loss %.5f' % (batch,batchsize,n_sub,maxlen,totLoss/count))
             batch += 1
         except:
             print('CUDA Error, skipping batch', maxlen, max_lablen, n_sub)

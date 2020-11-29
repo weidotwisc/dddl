@@ -127,7 +127,6 @@ def adjust_learning_rate(optimizer, epoch):
 
 # Training
 def train_one_epoch(epoch):
-    print('\nEpoch: %d' % epoch)
     adpsgd_adjust_learning_rate(optimizer, epoch) # weiz 2020-11-28, now epoch is epoch in the single learner sense
     net.train()
     train_loss = 0
@@ -140,25 +139,19 @@ def train_one_epoch(epoch):
         loss = criterion(outputs, targets)
         loss.backward()
         dddl.pull_weights(net) # weiz 2019-12-15, pull weights
-       
         optimizer.step()
-      
         dddl.push_weights(net) # weiz 2019-12-15, push weights
        
         train_loss += loss.item()
         _, predicted = outputs.max(1)
         total += targets.size(0)
         correct += predicted.eq(targets).sum().item()
-        if(dddl.rank==0 and False):
-            print('[%d/%d]Loss: %.3f | Acc: %.3f%% (%d/%d)'
-                  % (batch_idx+1, len(trainloader), train_loss/(batch_idx+1), 100.*correct/total, correct, total))
+        
 
 
 
 def train():
     epoch=0
-    if(dddl.rank == 0):    
-        ckpt.save_a_ckpt(net, optimizer, epoch, dddl.rank,args.ckpt_dir_path)
     for epoch in range(start_epoch, args.epochs):
         if(trainsampler is not None): # weiz 2020-11-20
             trainsampler.set_epoch(epoch)
@@ -168,7 +161,7 @@ def train():
         evaluation.eval_loss(net, criterion, testloader, epoch+1)
         t3=time.perf_counter()
         if(dddl.rank==0):
-            print("train %3d epochs time: %4.2f sec" % (dddl.Nranks, t2-t1))
+            print("train %3d-th epoch time: %4.2f sec" % (epoch, t2-t1))
             print("test time: %4.2f sec" % (t3-t2))
         
         if(dddl.rank==0 and dddl.Nranks > 1 and False): # weiz 2020-11-08, dont checkpoint

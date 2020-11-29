@@ -73,7 +73,7 @@ parser.add_argument('--gpu', default=None, type=int,
 
 parser.add_argument('--accumulation_steps', default=1, type=int, help='accumulation steps')
 parser.add_argument('--warmup', default=-1, type=int, help='lr warmup epochs')
-parser.add_argument('--syncmode', type=str, default='single', 
+parser.add_argument('--syncmode', default='single', type=str, 
                     help='DDP(-2)|DPT(-1)|single(0)|sync(1)|dpsgd(2)|adpsgd(3)|d1d(4)|sync_mpi(5)' )
 best_acc1 = 0
 
@@ -86,15 +86,15 @@ def main():
     dddl.init(args.syncmode, rank_seed_mapping)
     if(dddl.rank ==0):
         print(args)
-    main_worker(args.gpu, ngpus_per_node, args)
+    main_worker(args)
     
     # step 5 DDDL finalize
     dddl.finalize()
 
 
-def main_worker(gpu, ngpus_per_node, args):
+def main_worker(args):
     global best_acc1
-    args.gpu = gpu
+   
 
     # create model
     if args.pretrained:
@@ -110,17 +110,19 @@ def main_worker(gpu, ngpus_per_node, args):
     if args.resume:
         if os.path.isfile(args.resume):
             print("=> loading checkpoint '{}'".format(args.resume))
-            if args.gpu is None:
-                checkpoint = torch.load(args.resume)
-            else:
-                # Map model to be loaded to specified single gpu.
-                loc = 'cuda:{}'.format(args.gpu)
-                checkpoint = torch.load(args.resume, map_location=loc)
+            checkpoint = torch.load(args.resume) # weiz 2020-11-29, just load checkpoint w/o worrying about which gpu
+#             if args.gpu is None:
+#                 checkpoint = torch.load(args.resume)
+#             else:
+#                 # Map model to be loaded to specified single gpu.
+#                 loc = 'cuda:{}'.format(args.gpu)
+#                 checkpoint = torch.load(args.resume, map_location=loc)
             args.start_epoch = checkpoint['epoch']
             best_acc1 = checkpoint['best_acc1']
-            if args.gpu is not None:
-                # best_acc1 may be from a checkpoint from a different GPU
-                best_acc1 = best_acc1.to(args.gpu)
+#           weiz 2020-11-29, just dont worry about gpu id
+#             if args.gpu is not None:
+#                 # best_acc1 may be from a checkpoint from a different GPU
+#                 best_acc1 = best_acc1.to(args.gpu)
             model.load_state_dict(checkpoint['state_dict'])
             optimizer.load_state_dict(checkpoint['optimizer'])
             print("=> loaded checkpoint '{}' (epoch {})"
@@ -237,10 +239,13 @@ def train(train_loader, model, criterion, optimizer, epoch, args):
         # measure data loading time
         data_time.update(time.time() - end)
 
-        if args.gpu is not None:
-            images = images.cuda(args.gpu, non_blocking=True)
-        if torch.cuda.is_available():
-            target = target.cuda(args.gpu, non_blocking=True)
+#         if args.gpu is not None:
+#             images = images.cuda(args.gpu, non_blocking=True)
+#         if torch.cuda.is_available():
+#             target = target.cuda(args.gpu, non_blocking=True)
+
+        images.cuda() # weiz 2020-11-29
+        target.cuda() # weiz 2020-11-29
 
         # compute output
         output = model(images)
@@ -286,10 +291,12 @@ def validate(val_loader, model, criterion, args):
     with torch.no_grad():
         end = time.time()
         for i, (images, target) in enumerate(val_loader):
-            if args.gpu is not None:
-                images = images.cuda(args.gpu, non_blocking=True)
-            if torch.cuda.is_available():
-                target = target.cuda(args.gpu, non_blocking=True)
+#             if args.gpu is not None:
+#                 images = images.cuda(args.gpu, non_blocking=True)
+#             if torch.cuda.is_available():
+#                 target = target.cuda(args.gpu, non_blocking=True)
+            images.cuda() # weiz 2020-11-29
+            target.cuda() # weiz 2020-11-29
 
             # compute output
             output = model(images)

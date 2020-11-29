@@ -7,4 +7,4 @@ fi
 
 
 yes | cp ${DLCOMM_HOME}/pytorch/imagenet/*.py ./
-yes | cp ${DLCOMM_HOME}/pytorch/imagenet/*.sh ./
+yes | cp ${DLCOMM_HOME}/pytorch/imagenet/run*.sh ./

@@ -37,6 +37,7 @@ criterion=None
 def get_parser():
     parser = argparse.ArgumentParser(description='PyTorch CIFAR10 Training')
     parser.add_argument('--lr', default=0.1, type=float, help='learning rate')
+    parser.add_argument('--ckpt_dir_path', default="./ckpts", help="checkpoints dir") # weiz 2020-04-26
     parser.add_argument('--resume', '-r', action='store_true', help='resume from checkpoint')
     parser.add_argument('--start_epoch', default=0, help='from which epoch to restart') # weiz 2020-04-26 only assigned when resume is true
     ## weiz 2019-12-09 starts to add stuff
@@ -56,7 +57,6 @@ def get_parser():
     parser.add_argument('--b', default=0, type=float, help='the b parameter for algo 2')
     parser.add_argument('--js', action='store_true', help='JS denoise')
     parser.add_argument('--th', action='store_true', help='TH denoise')
-    parser.add_argument('--ckpt_dir_path', default="./ckpts", help="checkpoints dir") # weiz 2020-04-26
     parser.add_argument('--noise', default=0, type=float, help='add noise, it is the standard deviation of the normal distribution')
     # end of weiz 2020-01-09, add differential privacy
     parser.add_argument('--solver', default='sgd', type=str, help="sgd|adagrad|adam|adamw") # weiz, 2020-11-08

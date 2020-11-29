@@ -38,6 +38,7 @@ criterion=None
 def get_parser():
     parser = argparse.ArgumentParser(description='PyTorch CIFAR10 Training')
     parser.add_argument('--lr', default=0.1, type=float, help='learning rate')
+    parser.add_argument('--ckpt_dir_path', default="./ckpts", help="checkpoints dir") # weiz 2020-04-26
     parser.add_argument('--resume', '-r', action='store_true', help='resume from checkpoint')
     parser.add_argument('--start_epoch', default=0, help='from which epoch to restart') # weiz 2020-04-26 only assigned when resume is true
     ## weiz 2019-12-09 starts to add stuff

@@ -31,6 +31,7 @@ parser.add_argument('--syncmode', type=int, help='0:single;1:DataParallelTable;2
 parser.add_argument('--epochs', default=320, type=int,help='epochs')
 parser.add_argument('--bs', default=128, type=int, help='batch size per gpu')
 parser.add_argument('--model',default='resnet',type=str, help='models:vgg|resnet|preactres')
+parser.add_argument('--ckpt_dir_path', default="./ckpts", help="checkpoints dir") # weiz 2020-04-26
 ## weiz 2019-12-09
 # weiz 2020-01-09, add differential privacy
 parser.add_argument('--algo', default=0, type=int, help='0:baseline, 1-6, per Jie pdf')
@@ -43,7 +44,6 @@ parser.add_argument('--gmax', default=0, type=float, help='gamma max for algo 2'
 parser.add_argument('--b', default=0, type=float, help='the b parameter for algo 2')
 parser.add_argument('--js', action='store_true', help='JS denoise')
 parser.add_argument('--th', action='store_true', help='TH denoise')
-parser.add_argument('--ckpt_dir_path', default="./ckpts", help="checkpoints dir") # weiz 2020-04-26
 parser.add_argument('--noise', default=0, type=float, help='add noise, it is the standard deviation of the normal distribution')
 # end of weiz 2020-01-09, add differential privacy
 args = parser.parse_args()

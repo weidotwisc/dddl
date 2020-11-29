@@ -277,7 +277,7 @@ def train(train_loader, model, criterion, optimizer, epoch, args):
 
     # switch to train mode
     model.train()
-    optimizer.zeor_grad() # weiz 2020-11-29 zero gradients before training
+    optimizer.zero_grad() # weiz 2020-11-29 zero gradients before training
     end = time.time()
     for i, (images, target) in enumerate(train_loader):
         # measure data loading time

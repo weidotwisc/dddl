@@ -104,7 +104,7 @@ def main_worker(args):
         print("=> creating model '{}'".format(args.arch))
         model = models.__dict__[args.arch]()
 
-    model.cuda() # weiz 2020-11-29
+    model = model.cuda() # weiz 2020-11-29
 
     # optionally resume from a checkpoint
     if args.resume:
@@ -244,8 +244,8 @@ def train(train_loader, model, criterion, optimizer, epoch, args):
 #         if torch.cuda.is_available():
 #             target = target.cuda(args.gpu, non_blocking=True)
 
-        images.cuda() # weiz 2020-11-29
-        target.cuda() # weiz 2020-11-29
+        images = images.cuda() # weiz 2020-11-29
+        target = target.cuda() # weiz 2020-11-29
 
         # compute output
         output = model(images)
@@ -295,8 +295,8 @@ def validate(val_loader, model, criterion, args):
 #                 images = images.cuda(args.gpu, non_blocking=True)
 #             if torch.cuda.is_available():
 #                 target = target.cuda(args.gpu, non_blocking=True)
-            images.cuda() # weiz 2020-11-29
-            target.cuda() # weiz 2020-11-29
+            images = images.cuda() # weiz 2020-11-29
+            target = target.cuda() # weiz 2020-11-29
 
             # compute output
             output = model(images)

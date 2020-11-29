@@ -18,6 +18,7 @@ import torchvision.transforms as transforms
 import torchvision.datasets as datasets
 import torchvision.models as models
 # weiz 2020-11-29
+import dddl
 from dddl_sampler import DddlSampler
 model_names = sorted(name for name in models.__dict__
     if name.islower() and not name.startswith("__")

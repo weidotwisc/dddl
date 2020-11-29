@@ -3,7 +3,7 @@ import torch
 import torchvision
 import torchvision.transforms as transforms
 import dddl
-import dddl_sampler.DddlSampler as DddlSampler
+from dddl_sampler import DddlSampler
 
 # return train loader, trainsampler and testloader.
 # trainsampler is used by dddl sampler to set epoch and reshuffle each time

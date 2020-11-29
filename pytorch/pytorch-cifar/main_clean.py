@@ -44,6 +44,7 @@ def get_parser():
     parser.add_argument('--syncmode', type=str, default='single', help='DDP(-2)|DPT(-1)|single(0)|sync(1)|dpsgd(2)|adpsgd(3)|d1d(4)|sync_mpi(5)') # weiz 2020-11-28, use string as sync mode and let dddl.py assign the integer
     parser.add_argument('--epochs', default=320, type=int,help='epochs')
     parser.add_argument('--bs', default=128, type=int, help='batch size per gpu')
+    parser.add_argument('--model',default='resnet',type=str, help='models:vgg|resnet|preactres')
     parser.add_argument('--solver', default='sgd', type=str, help="sgd|adagrad|adam|adamw") # weiz, 2020-11-08
     parser.add_argument('--accumulation_steps', type=int, default=1) # weiz 2020-11-28, accumulate large batch
     return parser

@@ -30,6 +30,7 @@ parser.add_argument('--start_epoch', default=0, help='from which epoch to restar
 parser.add_argument('--syncmode', type=int, help='0:single;1:DataParallelTable;2:SYNC;3:dpsgd_adv;4:adpsgd')
 parser.add_argument('--epochs', default=320, type=int,help='epochs')
 parser.add_argument('--bs', default=128, type=int, help='batch size per gpu')
+parser.add_argument('--model',default='resnet',type=str, help='models:vgg|resnet|preactres')
 ## weiz 2019-12-09
 # weiz 2020-01-09, add differential privacy
 parser.add_argument('--algo', default=0, type=int, help='0:baseline, 1-6, per Jie pdf')
@@ -37,7 +38,6 @@ parser.add_argument('--stop_clipping', action='store_true', help='turned on when
 parser.add_argument('--clipping', '-c', default=0, type=float, help='clipping parameter, if 0 it means no clipping')
 parser.add_argument('--sigma', '-s', default=0, type=float, help='sigma')
 parser.add_argument('--stats', action='store_true', help='collect min, max, 2-norm of gradients, for each learner')
-parser.add_argument('--model',default='resnet',type=str, help='models:vgg|resnet|preactres')
 parser.add_argument('--gmin', default=0, type=float, help='gamma min for algo 2')
 parser.add_argument('--gmax', default=0, type=float, help='gamma max for algo 2')
 parser.add_argument('--b', default=0, type=float, help='the b parameter for algo 2')

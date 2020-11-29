@@ -168,8 +168,8 @@ def main_worker(args):
 #     train_loader = torch.utils.data.DataLoader(
 #         train_dataset, batch_size=args.batch_size, shuffle=(train_sampler is None),
 #         num_workers=args.workers, pin_memory=True, sampler=train_sampler)
-    train_sampler = DddlSampler(trainset)
-    train_loader = torch.utils.data.DataLoader(trainset, batch_size=args.batch_size, 
+    train_sampler = DddlSampler(train_dataset)
+    train_loader = torch.utils.data.DataLoader(train_dataset, batch_size=args.batch_size, 
                                               shuffle=(train_sampler is None), num_workers=args.workers, 
                                               pin_memory=True, sampler= train_sampler)
     

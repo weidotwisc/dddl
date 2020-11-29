@@ -29,4 +29,5 @@ time mpirun -mca btl_tcp_if_include ens3f1 --prefix $MPI_HOME \
 --oversubscribe \
 python main_dddl.py  -a $model --batch-size $bs --accumulation_steps ${a_s} --lr $lr \ 
 --syncmode $syncmode --epochs $epochs  \
+/mnt/nfs/d3nvme0/userhomes/weiz/pyt_imagenet_data \
 > >(tee -a log.stdout) 2> >(tee -a log.stderr >&2) 

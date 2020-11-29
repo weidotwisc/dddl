@@ -24,6 +24,7 @@ bhdld=0
 net_numel=0
 
 def set_sync_mode_id(sync_mode_name):
+    global sync_mode
     sync_mode=sync_mode_id_maps[sync_mode_name]
 
 def bld_descr(model):

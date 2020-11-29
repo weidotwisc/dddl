@@ -1,25 +1,36 @@
-if [ $# -ne 3 ]; then 
+#!/usr/bin/env bash
+if [[ -z "${DLCOMM_HOME}" ]]; 
+then
+    echo "ENV DLCOMM_HOME must be set"
+    echo "You can set DLCOMM_HOME by"
+    echo "source dddl.profile"
+    exit 1
+fi
+if [ $# -ne 5 ]; then 
     echo "illegal number of parameters"
-    echo "$0 model_name sync_mode batch_size"
+    echo "$0 model_name sync_mode batch_size lr epochs"
     exit 1
 fi
 
 
-export OMP_NUM_THREADS=4
 
-
-
-
-mkdir -p ./stats
-
-jobid=$1
+model=$1
 sync=$2
 bs=$3
-
-lr=0.7
-epoch=20
+lr=$4
+epoch=$5
+export OMP_NUM_THREADS=4
 export DLCOMM_HALF="TRUE"
 export DLCOMM_RAND="TRUE"
 
-(time mpirun -mca btl_tcp_if_include ens3f1 --prefix $MPI_HOME -x DDL_OPTIONS="-mode b:4x4" -x OMP_NUM_THREADS -x DLCOMM_HALF -x DLCOMM_RAND -x NCCL_IB_DISABLE=1  -x PATH -x LD_LIBRARY_PATH --host d9,d10 -n 16 --oversubscribe  -x NCCL_IB_DISABLE=1  python main_weiz.py  --bs $bs --lr $lr --syncmode $sync --epochs $epoch  --model $jobid > $jobid.stdout) &> $jobid.stderr
+
+rm -fr log.stdout
+rm -fr log.stderr
+time mpirun -mca btl_tcp_if_include ens3f1 --prefix $MPI_HOME \
+-x OMP_NUM_THREADS -x NCCL_IB_DISABLE=1 \
+-x DLCOMM_HALF -x DLCOMM_RAND   -x PATH -x LD_LIBRARY_PATH --host d9,d10 -n 16 \
+--oversubscribe \
+python main_weiz.py  --bs $bs --lr $lr --syncmode $sync --epochs $epoch  --model $model \
+> >(tee -a log.stdout) 2> >(tee -a log.stderr >&2) 
+
 

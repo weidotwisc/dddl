@@ -4,13 +4,15 @@ import torch
 import numpy as np
 import sys
 import random
+DDP=-2
+DPT=-1
 SINGLE=0
-DPT=1
-SYNC=2
-DPSGD_ADV=3
-ADPSGD=4 
+SYNC=1
+DPSGD=2
+ADPSGD=3 
+D1D=4
 SYNC_MPI=5 # added on 2020-08-10, for nips rebuttal
-
+sync_mode_id_maps={"ddp":DDP, "dpt":DPT, "single":SINGLE, "sync":SYNC, "dpsgd":DPSGD, "adpsgd":ADPSGD, "d1d":D1D, "sync_mpi":SYNC_MPI}
 sync_mode=SINGLE
 
 Nranks=1
@@ -20,6 +22,10 @@ wdscr=[]
 bsize=0
 bhdld=0
 net_numel=0
+
+def set_sync_mode_id(sync_mode_name):
+    sync_mode=sync_mode_id_maps[sync_mode_name]
+
 def bld_descr(model):
     global net_numel
     L = []
@@ -142,7 +148,7 @@ def init(_sync_mode, rank_seed_mapping=lambda x:x):
     global rank # sick python scoping
     global Nranks
     global gpuid
-    sync_mode = _sync_mode
+    set_sync_mode_id(_sync_mode) # weiz 2020-11-28, set sync mode via name
     print("sync_mode", sync_mode)
     if(blc_ignored(sync_mode)):
         return

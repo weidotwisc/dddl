@@ -372,7 +372,7 @@ class ProgressMeter(object):
 def adjust_learning_rate(optimizer, epoch, args):
     """Sets the learning rate to the initial LR decayed by 10 every 30 epochs"""
     lr_base = args.lr * (0.1 ** (epoch // 30))
-    lr = lr_base * args.accumulation_steps # weiz 2020-11-29, linear scaling
+    lr = lr_base * (args.batch_size * args.accumulation_steps * dddl.Nranks / 256 ) # weiz 2020-11-29, linear scaling, 2020-11
     if(epoch < args.warmup): # weiz 2020-11-29, learning rate warmup 
         lr = (1 + float((args.accumulation_steps-1))/float(args.warmup)*epoch) * lr_base
     for param_group in optimizer.param_groups:

@@ -32,8 +32,8 @@ parser.add_argument('-a', '--arch', metavar='ARCH', default='resnet18',
                     help='model architecture: ' +
                         ' | '.join(model_names) +
                         ' (default: resnet18)')
-parser.add_argument('-j', '--workers', default=1, type=int, metavar='N',
-                    help='number of data loading workers (default: 1)') # weiz 2020-11-29, in dddl, each gpu has 2 io processes
+parser.add_argument('-j', '--workers', default=3, type=int, metavar='N',
+                    help='number of data loading workers (default: 3)') # weiz 2020-11-29, in dddl, each gpu has 4 (good number on f48) io processes
 parser.add_argument('--epochs', default=90, type=int, metavar='N', 
                     help='number of total epochs to run') 
 parser.add_argument('--start-epoch', default=0, type=int, metavar='N',
@@ -377,7 +377,7 @@ def adjust_learning_rate(optimizer, epoch, args):
         lr = (1 + float((args.accumulation_steps-1))/float(args.warmup)*epoch) * lr_base
     for param_group in optimizer.param_groups:
         param_group['lr'] = lr
-    print("Epoch: {}, lr_base: {:.2f}, lr: {:.2f}".format(epoch, lr_base, lr))
+    print("Epoch: {}, lr_base: {:.4f}, lr: {:.4f}".format(epoch, lr_base, lr))
 
 
 def accuracy(output, target, topk=(1,)):

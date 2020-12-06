@@ -76,6 +76,7 @@ parser.add_argument('--multiprocessing-distributed', action='store_true',
 
 parser.add_argument('--accumulation_steps', default=1, type=int, help='accumulation steps')
 parser.add_argument('--warmup', default=-1, type=int, help='lr warmup epochs')
+parser.add_argument('--warmup_policy', default='epoch', type=str, help="warmup per epoch or iteration")
 best_acc1 = 0
 
 
@@ -241,7 +242,8 @@ def main_worker(gpu, ngpus_per_node, args):
     for epoch in range(args.start_epoch, args.epochs):
         if args.distributed:
             train_sampler.set_epoch(epoch)
-        adjust_learning_rate(optimizer, epoch, args)
+        if(args.warmup_policy=='epoch'):
+            adjust_learning_rate(optimizer, epoch, args)
 
         # train for one epoch
         train(train_loader, model, criterion, optimizer, epoch, args)
@@ -274,7 +276,7 @@ def train(train_loader, model, criterion, optimizer, epoch, args):
         len(train_loader),
         [batch_time, data_time, losses, top1, top5],
         prefix="Epoch: [{}]".format(epoch))
-
+    data_loader_len=len(train_loader) # weiz 2020-12-05
     # switch to train mode
     model.train()
     optimizer.zero_grad() # weiz 2020-11-29 zero gradients before training
@@ -301,6 +303,8 @@ def train(train_loader, model, criterion, optimizer, epoch, args):
             losses.update(loss.item(), images.size(0))
             top1.update(acc1[0], images.size(0))
             top5.update(acc5[0], images.size(0))
+            if(args.warmup_policy=='iteration'): # weiz 2020-12-05
+                adjust_learning_rate_per_iter(optimizer, epoch, args, i, data_loader_len)
             # compute gradient and do SGD step
             optimizer.step()
             optimizer.zero_grad()
@@ -407,13 +411,29 @@ class ProgressMeter(object):
 
 def adjust_learning_rate(optimizer, epoch, args):
     """Sets the learning rate to the initial LR decayed by 10 every 30 epochs"""
+    ratio=args.accumulation_steps # note we made the assumption that the args.batch_size is always 256, thus accmulation_steps is the linear scaling ratio
     lr_base = args.lr * (0.1 ** (epoch // 30))
-    lr = lr_base * args.accumulation_steps # weiz 2020-11-29, linear scaling
+    lr = lr_base * args.ratio # weiz 2020-11-29, linear scaling
     if(epoch < args.warmup): # weiz 2020-11-29, learning rate warmup 
-        lr = (1 + float((args.accumulation_steps-1))/float(args.warmup)*epoch) * lr_base
+        lr = (1 + float((ratio-1))/float(args.warmup)*epoch) * lr_base
     for param_group in optimizer.param_groups:
         param_group['lr'] = lr
-    print("Epoch: {}, lr_base: {:.2f}, lr: {:.2f}".format(epoch, lr_base, lr))
+    print("Epoch: {}, lr_base: {:.4f}, lr: {:.4f}".format(epoch, lr_base, lr))
+    
+    
+def adjust_learning_rate_per_iter(optimizer, epoch, args, i, data_loader_len):
+    """Sets the learning rate to the initial LR decayed by 10 every 30 epochs"""
+    lr_base = args.lr * (0.1 ** (epoch // 30))
+    ratio = args.accumulation_steps
+    if(epoch < args.warmup): # weiz 2020-11-29, learning rate warmup 
+        lr_iter_start = (1 + float((ratio-1))/float(args.warmup)*epoch) * lr_base
+        lr_iter_end = (1 + float((ratio-1))/float(args.warmup)*(epoch+1)) * lr_base
+        lr = lr_iter_start + (lr_iter_end - lr_iter_start)/data_loader_len*i
+    else:
+        lr = lr_base * (ratio ) # weiz 2020-11-29, linear scaling
+    for param_group in optimizer.param_groups:
+        param_group['lr'] = lr
+    print("Epoch: {}, lr_base: {:.4f}, lr: {:.4f}".format(epoch, lr_base, lr))
 
 
 def accuracy(output, target, topk=(1,)):

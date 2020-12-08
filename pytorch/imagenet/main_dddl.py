@@ -256,7 +256,7 @@ def train(train_loader, model, criterion, optimizer, epoch, args):
         
 
         loss.backward()
-        if (i+1)% args.accumulation_steps == 0:
+        if ((i+1)% args.accumulation_steps == 0) or (i+1)==data_loader_len: # weiz 2020-12-08,(i+1) == data_loader_len so when batch size is large, we dont miss any data
             # measure accuracy and record loss
             acc1, acc5 = accuracy(output, target, topk=(1, 5))
             losses.update(loss.item(), images.size(0))

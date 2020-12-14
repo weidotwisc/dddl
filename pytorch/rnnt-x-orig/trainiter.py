@@ -223,6 +223,7 @@ def epoch(optimizer,source):
                 end = int((k+1)*batchsize/n_sub)
                 this_loss = rnn(fea[beg:end], lab_reshaped[beg:end], fea_sizes[beg:end], lab_sizes[beg:end])
                 loss = torch.sum(this_loss)
+                loss = loss / n_sub # weiz 2020-12-14, measure it is now compitable with "mean reduction"
                 loss.backward()
                 currLoss[0] += loss.data.item()
             currLoss[1] += torch.sum(fea_sizes.data).data.item() # to be comparable with subsampling loss

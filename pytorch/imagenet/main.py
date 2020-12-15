@@ -419,7 +419,7 @@ def adjust_learning_rate(optimizer, epoch, args):
         lr = lr_base * ratio # weiz 2020-11-29, linear scaling
     for param_group in optimizer.param_groups:
         param_group['lr'] = lr
-    print("Epoch: {}, lr_base: {:.4f}, lr: {:.4f}".format(epoch, lr_base, lr))
+    print("Epoch: {}, lr_base: {:.6f}, lr: {:.6f}".format(epoch, lr_base, lr))
     
     
 def adjust_learning_rate_per_iter(optimizer, epoch, args, i, data_loader_len):
@@ -434,7 +434,7 @@ def adjust_learning_rate_per_iter(optimizer, epoch, args, i, data_loader_len):
         lr = lr_base * (ratio ) # weiz 2020-11-29, linear scaling
     for param_group in optimizer.param_groups:
         param_group['lr'] = lr
-    print("Epoch: {}, lr_base: {:.4f}, lr: {:.4f}".format(epoch, lr_base, lr))
+    print("Epoch: {}, lr_base: {:.6f}, lr: {:.6f}".format(epoch, lr_base, lr))
 
 
 def accuracy(output, target, topk=(1,)):

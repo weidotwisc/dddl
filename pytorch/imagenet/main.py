@@ -416,7 +416,7 @@ def adjust_learning_rate(optimizer, epoch, args):
     if(epoch < args.warmup): # weiz 2020-11-29, learning rate warmup 
         lr = (1 + float((ratio-1))/float(args.warmup)*epoch) * lr_base
     else:
-        lr = lr_base * args.ratio # weiz 2020-11-29, linear scaling
+        lr = lr_base * ratio # weiz 2020-11-29, linear scaling
     for param_group in optimizer.param_groups:
         param_group['lr'] = lr
     print("Epoch: {}, lr_base: {:.4f}, lr: {:.4f}".format(epoch, lr_base, lr))

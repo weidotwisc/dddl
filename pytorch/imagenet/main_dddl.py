@@ -125,6 +125,7 @@ def main_worker(args):
 #                 checkpoint = torch.load(args.resume, map_location=loc)
             args.start_epoch = checkpoint['epoch']
             best_acc1 = checkpoint['best_acc1']
+            best_acc1 = best_acc1.to(dddl.gpuid) # weiz 2020-12-15, move the checkpoint to the current gpu so that we can compare the two numbers later
 #           weiz 2020-11-29, just dont worry about gpu id
 #             if args.gpu is not None:
 #                 # best_acc1 may be from a checkpoint from a different GPU

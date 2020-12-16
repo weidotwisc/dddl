@@ -106,7 +106,12 @@ def main_worker(args):
         model = models.__dict__[args.arch]()
 
     model = model.cuda() # weiz 2020-11-29
+    criterion = nn.CrossEntropyLoss().cuda() # weiz 2020-11-29
 
+    optimizer = torch.optim.SGD(model.parameters(), args.lr,
+                                momentum=args.momentum,
+                                weight_decay=args.weight_decay)
+    cudnn.benchmark = True
     # optionally resume from a checkpoint
     if args.resume:
         if os.path.isfile(args.resume):
@@ -135,12 +140,7 @@ def main_worker(args):
     dddl.flatten_and_bcast(model)
     # define loss function (criterion) and optimizer
     #criterion = nn.CrossEntropyLoss().cuda(args.gpu)
-    criterion = nn.CrossEntropyLoss().cuda() # weiz 2020-11-29
-
-    optimizer = torch.optim.SGD(model.parameters(), args.lr,
-                                momentum=args.momentum,
-                                weight_decay=args.weight_decay)
-    cudnn.benchmark = True
+   
 
 
    

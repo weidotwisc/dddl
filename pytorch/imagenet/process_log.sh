@@ -10,7 +10,10 @@ if [ $# -ne 1 ]; then
     exit 1
 fi
 L=$1
-rm -fr acc_raw.log
-rm -fr acc.log
+rm -fr acc_raw*.log
+rm -fr acc*.log
+grep "* Acc" log.stdout | cut -d' ' -f7 | xargs -L $L > acc_raw_top5.log
+python ${DLCOMM_HOME}/pytorch/imagenet/process_log.py acc_raw_top5.log
+mv acc.log acc_top5.log
 grep "* Acc" log.stdout | cut -d' ' -f5 | xargs -L $L > acc_raw.log
 python ${DLCOMM_HOME}/pytorch/imagenet/process_log.py acc_raw.log

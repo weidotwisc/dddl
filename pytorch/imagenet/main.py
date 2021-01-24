@@ -17,6 +17,7 @@ import torch.utils.data.distributed
 import torchvision.transforms as transforms
 import torchvision.datasets as datasets
 import torchvision.models as models
+import dp # weiz 2021-01-24 add noise-injection logic
 
 model_names = sorted(name for name in models.__dict__
     if name.islower() and not name.startswith("__")
@@ -77,6 +78,7 @@ parser.add_argument('--multiprocessing-distributed', action='store_true',
 parser.add_argument('--accumulation_steps', default=1, type=int, help='accumulation steps')
 parser.add_argument('--warmup', default=-1, type=int, help='lr warmup epochs')
 parser.add_argument('--warmup_policy', default='epoch', type=str, help="warmup per epoch or iteration")
+parser.add_argument('--noise', default=0, type=float, help='add noise, it is the standard deviation of the normal distribution')
 best_acc1 = 0
 
 
@@ -308,7 +310,8 @@ def train(train_loader, model, criterion, optimizer, epoch, args):
             # compute gradient and do SGD step
             optimizer.step()
             optimizer.zero_grad()
-            
+            if(args.noise !=0 ): # weiz 2021-01-24 add noise to see if sync can jump out training trap
+                dp.weiz_perturb_weights(model, args.noise)
         # measure elapsed time
         batch_time.update(time.time() - end)
         end = time.time()

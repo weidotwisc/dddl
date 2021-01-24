@@ -1,5 +1,5 @@
 import torch
-import cfg
+import dddl as cfg # weiz 2021-01-24 just fake the cfg.rank here, as we don't reall need it in noise injection for imagenet
 def weiz_gen_laplace(sz, scale):
     #print("sz laplace ", sz)
     m = torch.distributions.laplace.Laplace(torch.tensor(0.0), torch.tensor(scale))

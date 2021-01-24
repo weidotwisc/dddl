@@ -13,15 +13,15 @@ fi
 
 model=$1
 lr=$2
-epoch=$3
+epochs=$3
 
                                                                                               
 for i in 10.24 5.12 2.56 1.28 0.64 0.32 0.16 0.08 0.04 0.02 0.0064 0.0032 0.0004 0.0001                           
 do
 	echo "noise: $i"
-	echo "epoch: $epoch"
-	mkdir -p "noise${i}_epoch${epoch}"
-	pushd noise${i}_epoch${epoch}
+	echo "epoch: $epochs"
+	mkdir -p "noise${i}_epochs${epochs}"
+	pushd noise${i}_epochs${epochs}
 	${DLCOMM_HOME}/pytorch/imagenet/prep.sh
 	cp ${DLCOMM_HOME}/pytorch/imagenet/scripts/run_dpt_warmup_noise.sh ./
 	# echo "$0 model_name accumulation_steps lr epochs noise_sigma"

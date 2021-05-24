@@ -335,6 +335,11 @@ def epoch(net,optimizer,criterion,source):
             #s = time.perf_counter()
             loss = loss / accumulation_steps # weiz 2020-04-01 assuming loss function is averaging, so we keep learning rate consistent w/ args.batch_size
             loss.backward()
+            # weiz 2021-05-23, straggler beginning
+            if(args.delay != 0):
+                if(args.delay_rank == _rank):
+                    time.sleep(args.delay)
+            # weiz 2021-05-23, stragger end
             #e = time.perf_counter()
             #logger.debug("backward time = {:.12f}s".format(e-s))
             
@@ -634,6 +639,10 @@ parser.add_argument('--stats', action='store_true', help='collect min, max, 2-no
 parser.add_argument('--k_step', '-k', default=1, type=int, help='how many steps of weights update before communiation') # added 2020-03-23
 parser.add_argument('--noise', default=0, type=float, help='add noise, it is the standard deviation of the normal distribution') # added 2020-05-20 introduce noise and see if it can help jump out of sync large batch 
 
+# weiz 2021-05-23 add straggler effect beginning
+parser.add_argument('--delay', default=0, type=float, "create straggler time ")
+parser.add_argument('--delay_rank', default=1, type=int, "create straggler rank")
+# weiz 2021-05-23 add stragger effect end
 args = parser.parse_args()
 
 sync_mode=args.syncmode # added by Wei 2018-10-11

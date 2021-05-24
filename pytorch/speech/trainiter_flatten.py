@@ -640,8 +640,8 @@ parser.add_argument('--k_step', '-k', default=1, type=int, help='how many steps 
 parser.add_argument('--noise', default=0, type=float, help='add noise, it is the standard deviation of the normal distribution') # added 2020-05-20 introduce noise and see if it can help jump out of sync large batch 
 
 # weiz 2021-05-23 add straggler effect beginning
-parser.add_argument('--delay', default=0, type=float, "create straggler time ")
-parser.add_argument('--delay_rank', default=1, type=int, "create straggler rank")
+parser.add_argument('--delay', default=0, type=float, help="create straggler time ")
+parser.add_argument('--delay_rank', default=1, type=int, help="create straggler rank")
 # weiz 2021-05-23 add stragger effect end
 args = parser.parse_args()
 

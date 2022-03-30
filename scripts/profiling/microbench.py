@@ -32,7 +32,7 @@ def summarize_log(src):
     if(end_iter != 0):
         data=data[:,start_iter:end_iter+1]
     data_summary = np.mean(data, axis=1) # now each element in this vector is a mean of iters
-    data_summary_matrix=np.reshape(data_summary, (num_events, worldSize)) # row: event_id, column: learner_id
+    data_summary_matrix=np.reshape(data_summary, (int(num_events), int(worldSize))) # row: event_id, column: learner_id
     data_summary_matrix = data_summary_matrix.T # row: learner_id, column: event_id
     print(data_summary_matrix)
     print("----mean across learners ----")

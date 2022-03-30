@@ -48,6 +48,7 @@ def get_parser():
     parser.add_argument('--model',default='resnet',type=str, help='models:vgg|resnet|preactres')
     parser.add_argument('--solver', default='sgd', type=str, help="sgd|adagrad|adam|adamw") # weiz, 2020-11-08
     parser.add_argument('--accumulation_steps', type=int, default=1) # weiz 2020-11-28, accumulate large batch
+    parser.add_argument('--eval_epochs', type=int, default=1) # weiz 2022-03-30, added to allow flexible test frequency
     return parser
 
 def parse():
@@ -133,6 +134,8 @@ def train_one_epoch(epoch):
     correct = 0
     total = 0
     for batch_idx, (inputs, targets) in enumerate(trainloader):
+        # if(dddl.rank==1):
+        #     time.sleep(1)
         inputs, targets = inputs.to(device), targets.to(device)
         optimizer.zero_grad()
         outputs = net(inputs)
@@ -157,12 +160,13 @@ def train():
             trainsampler.set_epoch(epoch)
         t1=time.perf_counter()
         train_one_epoch(epoch)
-        t2=time.perf_counter()
-        evaluation.eval_loss(net, criterion, testloader, epoch+1)
-        t3=time.perf_counter()
         if(dddl.rank==0):
+            t2=time.perf_counter()
             print("train %3d-th epoch time: %4.2f sec" % (epoch, t2-t1))
-            print("test time: %4.2f sec" % (t3-t2))
+            if(((epoch+1)%args.eval_epochs) == 0):
+                evaluation.eval_loss(net, criterion, testloader, epoch+1)
+                t3=time.perf_counter()
+                print("test time: %4.2f sec" % (t3-t2))
         
         if(dddl.rank==0 and dddl.Nranks > 1 and False): # weiz 2020-11-08, dont checkpoint
             ckpt.save_a_ckpt(net, optimizer, epoch+1, dddl.rank,args.ckpt_dir_path)
@@ -208,8 +212,13 @@ def adpsgd_train():
     total = 0
     net.train()
     _epoch = 1
+    last_eval_epoch = 0
+    last_known_epoch = 1
+    t1=time.perf_counter() 
     while(finished == 0):
         for batch_idx, (inputs, targets) in enumerate(trainloader):
+            # if(dddl.rank==1):
+            #     time.sleep(1)
             inputs, targets = inputs.to(device), targets.to(device)
             optimizer.zero_grad()
             outputs = net(inputs)
@@ -219,9 +228,16 @@ def adpsgd_train():
             optimizer.step()
             dddl.push_weights(net) #
             _epoch = pyblc.p2p_asyncGetEpoch()
-            if(_epoch%16==0 and dddl.rank==0):
+            if(_epoch > last_known_epoch and dddl.rank == 0):
+                t2=time.perf_counter()
+                one_epoch_training_time=(t2-t1)/(_epoch - last_known_epoch)
+                print("train %3d-th epoch time: %4.2f sec" % (_epoch, one_epoch_training_time))
+                last_known_epoch=_epoch
+                t1=time.perf_counter()
+            if(_epoch%args.eval_epochs==0 and (_epoch != last_eval_epoch) and dddl.rank==0):
                 evaluation.eval_loss(net, criterion, testloader, _epoch)
                 net.train()
+                last_eval_epoch = _epoch
             adpsgd_adjust_learning_rate(optimizer, _epoch)
             if(_epoch > args.epochs):
                 print("r" + str(dddl.rank)+" python exiting")
@@ -234,7 +250,8 @@ def adpsgd_train():
             if(dddl.rank==0 and False):
                 print('[%d/%d]Loss: %.3f | Acc: %.3f%% (%d/%d)'
                       % (batch_idx+1, len(trainloader), train_loss/(batch_idx+1), 100.*correct/total, correct, total))
-
+            if(trainsampler is not None): # weiz 2022-03-30, added reshuffle
+                trainsampler.set_epoch(_epoch)
 
 def main():  
     # step 1 parse

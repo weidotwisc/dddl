@@ -66,4 +66,4 @@ export LD_LIBRARY_PATH="${CUDA_HOME}/lib64:${MPI_HOME}/lib:${NCCL_HOME}/lib/:"$L
 ---- summation ----
 0.204329732143
 ```
-![comm.pdf](./demos/micro/comm.pdf)
+![comm.pdf](../demos/micro/comm.pdf)

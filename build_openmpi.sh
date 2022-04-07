@@ -1,0 +1,1 @@
+./configure --prefix=/Volume0/userhomes/weiz/openmpi-3.1.6/install --enable-mpi-cxx --enable-shared  --with-slurm --enable-event-thread-support --enable-opal-multi-threads --enable-orte-progress-threads --enable-mpi-thread-multiple --enable-mpi-ext=affinity,cuda --with-cuda=/usr/local/cuda-11.0/

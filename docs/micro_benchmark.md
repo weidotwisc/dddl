@@ -1,8 +1,5 @@
-# dddl
-decentralized distributed deep learning 
-
-## micro-benmark
-### src
+# micro-benmark
+## src
 * utils 
   * Timer.cpp (Timer) Four timers are of special interests: D2H, COMM, SUM, H2D.
   * CommUtils.cpp (Implements different *communication pattern*, e.g., FIXED, ALTERNATING, RANDOME, WORST)
@@ -14,7 +11,7 @@ decentralized distributed deep learning
   * P2PHalf.cpp (the communicatoin pattern used in ADPSGD)
   * P2PWhole.cpp (the communication pattern used in DPSGD, TODO)
   * MicroDriver.cpp (**main function**)
-### build
+## build
 1. *source dlcomm.profile* (in repo)
 2. *source speech.profile* (specific to each user, the following example is on dyce cluster)
 ```

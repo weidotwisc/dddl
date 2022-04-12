@@ -1,7 +1,4 @@
-
-
 CUDA_HOME?=/usr/local/cuda-9.1
-#BLC_PY_OPENMPI?=/usr/local/OpenMPI3.0.0_cuda9.1/
 BLC_PY_OPENMPI?=${MPI_HOME}
 DLCOMM_HOME?=/mnt/glusterfs/GVolStrp1/userhomes/weiz/dddl
 CFLAGS=-O3

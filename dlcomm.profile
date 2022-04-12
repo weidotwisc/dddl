@@ -2,8 +2,8 @@ if [[ -z "${CUDA_HOME}"  ||  -z "${MPI_HOME}" || -z "{NCCL_HOME}" ]];
 then
     echo "ENV CUDA_HOME MPI_HOME NCCL_HOME must be set! E.g.,"
     echo "export CUDA_HOME=/usr/local/cuda-11.0"
-    echo "export MPI_HOME=/Volume0/userhomes/weiz/openmpi-3.1.6/install"
-    echo "export NCCL_HOME=/Volume0/userhomes/weiz/nccl/nccl_latest/src/nccl/build"
+    echo "export MPI_HOME=/mnt/nfs/d3nvme0/userhomes/weiz/installs/openmpi-3.1.6"
+    echo "export NCCL_HOME=/mnt/nfs/d3nvme0/userhomes/weiz/src/nccl/build"
     return -1
 fi
 

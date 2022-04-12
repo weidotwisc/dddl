@@ -1,6 +1,4 @@
-# Installation
-
-## Dependencies:
+# Dependencies:
 1. CUDA (we assume that CUDA compiler has been installed somewhere in the system):
   * E.g.,
   ```
@@ -28,11 +26,11 @@ da=/usr/local/cuda-11.0/
   ```
 
 
-## DDDL library installation:
+# DDDL library installation:
 1. Build libcomm.so.
-- Export 3 environment variables: CUDA_HOME, MPI_HOME, NCCL_HOME. Then, in the checkedout dddl repo, do the following 
+- Export 3 environment variables: CUDA_HOME, MPI_HOME, NCCL_HOME. Then, in the checkedout dddl repo, do the following (dlcomm.profile will pickup enviroment variables and setup proper  env variable (e.g., DLCOMM_HOME) for building and running)
 ```
-source dlcomm.profile
+source dlcomm.profile 
 make
 ```
 2. Install PyBLC plug in your python virtual env.
@@ -41,6 +39,18 @@ cd PyBLC
 make 
 python setup_loader.py install
 ```
+
+# Run CIFAR-10 Demo (ADPSGD)
+1. Prepare CIFAR-10 experiment in your working directory (e.g., /tmp/cifar10), 
+```
+mkdir -p /tmp/cifar10
+cd /tmp/cifar10
+${DLCOMM_HOME}/pytorch/pytorch-cifar/prep.sh
+./run_f48.sh resnet adpsgd 128 0.1 320 1
+```
+Note, most likely, you need to change the hostname (e.g. d2 and d3), port number (e.g., ens3f1) in run_f48.sh to work on your cluster.
+
+2. TODO (demo a straggler case against sync mode)
 
 
 

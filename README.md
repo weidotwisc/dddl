@@ -2,7 +2,7 @@
 decentralized distributed deep learning 
 
 ## Installation
-[[Doc]](./doc/installation.md)
+[[Doc]](./docs/installation.md)
 
 ## Publication
 

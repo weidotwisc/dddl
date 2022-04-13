@@ -1,5 +1,5 @@
 # Publications 
-1. Can Decentralized Algorithms Outperform Centralized Algorithms? {A} Case Study for Decentralized Parallel Stochastic Gradient Descent Lian et.al. NIPS'2017 [[bib]](./bibs/dpsgd.bib) [[paper]](https://arxiv.org/pdf/1705.09056.pdf) 
+1. Can Decentralized Algorithms Outperform Centralized Algorithms? A Case Study for Decentralized Parallel Stochastic Gradient Descent Lian et.al. NIPS'2017 [[bib]](./bibs/dpsgd.bib) [[paper]](https://arxiv.org/pdf/1705.09056.pdf) 
 2. Asynchronous Decentralized Parallel Stochastic Gradient Descent Lian et.al. ICML'2018 [[bib]](./bibs/adpsgd.bib) [[paper]](https://arxiv.org/pdf/1710.06952.pdf)
 3. Distributed Deep Learning Strategies For Automatic Speech Recognition Zhang et.al. ICASSP'19 [[bib]](./bibs/icassp19.bib) [[paper]](https://arxiv.org/pdf/1904.04956.pdf)
 4. A Highly Efficient Distributed Deep Learning System For Automatic Speech Recognition Zhang et.al. Interspeech'19[[bib]](./bibs/interspeech19.bib) [[paper]](https://arxiv.org/pdf/1907.05701.pdf)

@@ -11,7 +11,7 @@
 #include <mpi.h>
 #include "MicroBench.h"
 #include "P2PHalf.h"
-#include "P2P.h"
+#include "P2PChunk.h"
 #include "NCCL.h"
 #include "../utils/CommUtils.h"
 
@@ -47,7 +47,16 @@ int main(int argc, char **argv){
 			bench= new dlcomm::P2PHalf(rank, worldSize,nbytes, WORST_COMM_PATTERN);
 			break;
 		case 11:
-			bench = new dlcomm::P2P(rank, worldSize,nbytes, FIXED_COMM_PATTERN);
+			bench = new dlcomm::P2PChunk(rank, worldSize,nbytes, FIXED_COMM_PATTERN);
+			break;
+		case 12:
+			bench = new dlcomm::P2PChunk(rank, worldSize,nbytes, ALTERNATING_COMM_PATTERN);
+			break;
+		case 13:
+			bench = new dlcomm::P2PChunk(rank, worldSize,nbytes, RANDOM_COMM_PATTERN);
+			break;
+		case 14:
+			bench = new dlcomm::P2PChunk(rank, worldSize,nbytes, WORST_COMM_PATTERN);
 			break;
 		default:
 			fprintf(stderr, "unknown bench ID! \n");

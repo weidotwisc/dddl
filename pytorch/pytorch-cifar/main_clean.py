@@ -42,7 +42,7 @@ def get_parser():
     parser.add_argument('--resume', '-r', action='store_true', help='resume from checkpoint')
     parser.add_argument('--start_epoch', default=0, help='from which epoch to restart') # weiz 2020-04-26 only assigned when resume is true
     ## weiz 2019-12-09 starts to add stuff
-    parser.add_argument('--syncmode', type=str, default='single', help='DDP(-2)|DPT(-1)|single(0)|sync(1)|dpsgd(2)|adpsgd(3)|d1d(4)|sync_mpi(5)') # weiz 2020-11-28, use string as sync mode and let dddl.py assign the integer
+    parser.add_argument('--syncmode', type=str, default='single', help='DDP(-2)|DPT(-1)|single(0)|sync(1)|dpsgd(2)|adpsgd(3)|d1d(4)|sync_mpi(5)|sync_grad(6)') # weiz 2020-11-28, use string as sync mode and let dddl.py assign the integer
     parser.add_argument('--epochs', default=320, type=int,help='epochs')
     parser.add_argument('--bs', default=128, type=int, help='batch size per gpu')
     parser.add_argument('--model',default='resnet',type=str, help='models:vgg|resnet|preactres')

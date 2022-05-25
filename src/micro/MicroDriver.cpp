@@ -13,6 +13,7 @@
 #include "P2PHalf.h"
 #include "P2PChunk.h"
 #include "NCCL.h"
+#include "NCCL_DPSGD.h"
 #include "../utils/CommUtils.h"
 
 
@@ -57,6 +58,9 @@ int main(int argc, char **argv){
 			break;
 		case 14:
 			bench = new dlcomm::P2PChunk(rank, worldSize,nbytes, WORST_COMM_PATTERN);
+			break;
+		case 21:
+			bench = new dlcomm::NCCL_DPSGD(rank, worldSize,nbytes);
 			break;
 		default:
 			fprintf(stderr, "unknown bench ID! \n");

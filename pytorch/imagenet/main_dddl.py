@@ -74,7 +74,7 @@ parser.add_argument('--gpu', default=None, type=int,
 parser.add_argument('--accumulation_steps', default=1, type=int, help='accumulation steps')
 parser.add_argument('--warmup', default=-1, type=int, help='lr warmup epochs')
 parser.add_argument('--syncmode', default='single', type=str, 
-                    help='DDP(-2)|DPT(-1)|single(0)|sync(1)|dpsgd(2)|adpsgd(3)|d1d(4)|sync_mpi(5)' )
+                    help='DDP(-2)|DPT(-1)|single(0)|sync(1)|dpsgd(2)|adpsgd(3)|d1d(4)|sync_mpi(5)|sync_grad(6)' ) # weiz 2022-06-03 add sync gradients support
 parser.add_argument('--warmup_policy', default='epoch', type=str, help="warmup per epoch or iteration")
 best_acc1 = 0
 

@@ -29,7 +29,7 @@ rm -fr log.stdout
 rm -fr log.stderr
 time mpirun -mca btl_tcp_if_include ens3f1 --prefix $MPI_HOME \
 -x OMP_NUM_THREADS -x NCCL_IB_DISABLE=1 -x NCCL_SOCKET_IFNAME=ens3f1 \
--x DLCOMM_HALF -x DLCOMM_RAND   -x PATH -x LD_LIBRARY_PATH --host d2,d3 -n 16 \
+-x DLCOMM_HALF -x DLCOMM_RAND   -x PATH -x LD_LIBRARY_PATH --host f2,f3 -n 16 \
 --oversubscribe \
 python main_clean.py  --bs $bs --lr $lr --syncmode $sync --epochs $epoch  --model $model --eval_epochs $eval_epochs \
 > >(tee -a log.stdout) 2> >(tee -a log.stderr >&2) 
